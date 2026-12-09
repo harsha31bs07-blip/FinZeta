@@ -9,7 +9,7 @@ risk-managed **paper** portfolio, then explains it in plain language.
 > probability is not a promise. FinZeta works from live Indian market data and cites the source of every fact
 > (see [Data sources](#data-sources)).
 
-**Status (Round 1 checkpoint, Dec 9):** running on live Indian market data: NSE filings and results with their PDF text,
+**Status (final submission, Dec 10):** running on live Indian market data: NSE filings and results with their PDF text,
 RBI policy releases, news feeds and five years of NIFTY 50 prices, kept in a compressed snapshot under `data/`
 (`python -m desk fetch` rebuilds it; while the app runs, items added to the live feed are checked against NSE and RBI
 live, and prices stay as of the snapshot). `outputs/` holds the batch run over all 50 companies, and `python -m pytest`
