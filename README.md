@@ -2,7 +2,7 @@
 
 FinZeta is a multi-agent research desk for first-time investors
 that is **right, sourced and hard to fool**. It researches companies, makes analysts with different views argue,
-commits to calibrated probabilities, cites every claim down to the passage, refuses manipulation, and builds a
+commits to calibrated probabilities, cites every verified claim to its source passage or price metric, refuses manipulation, and builds a
 risk-managed **paper** portfolio, then explains it in plain language.
 
 > **Research and education only, not investment advice.** Paper trades only. No returns are promised. A
@@ -13,8 +13,9 @@ risk-managed **paper** portfolio, then explains it in plain language.
 RBI policy releases, news feeds and five years of NIFTY 50 prices, kept in a compressed snapshot under `data/`
 (`python -m desk fetch` rebuilds it; while the app runs, items added to the live feed are checked against NSE and RBI
 live, and prices stay as of the snapshot). `outputs/` holds the batch run over all 50 companies, and `python -m pytest`
-runs 146 tests (the Market Shock drills and the web UI accessibility checks among them) on a small **synthetic test
-market** under `tests/` (made-up companies, used only by the tests and never reported as results).
+runs 146 tests (the Market Shock drills and the web UI accessibility checks among them), mostly on a small **synthetic
+test market** under `tests/` (made-up companies, used only by the tests and never reported as results), plus checks over
+the shipped snapshot and results (every verified citation must highlight its passage).
 
 ## How it works
 
@@ -52,7 +53,8 @@ feed (filings, results, calls, macro, news, social)
 ## Why the forecasts are honest (calibration)
 
 The base probability comes from a logistic model on price features, fitted **walk-forward**: at each forecast date
-it trains only on rows whose 4-week outcome was already known, so no future data leaks in. The model's spread is
+it trains only on rows whose 4-week outcome was already known, so no future outcome leaks in. (The company list is
+today's NIFTY 50 throughout, so the history carries survivorship bias.) The model's spread is
 then shrunk toward the historical base rate by a factor chosen on earlier data (tuning rows whose 4-week outcome reaches
 into the final block are purged) and reported on a frozen final block,
 next to "always 50%" and "always the base rate". The judge agent can move the probability by at most two small
@@ -73,11 +75,11 @@ weaker support (a low-materiality claim or single-publisher news), none without 
   "News Verification" or "Rumour Verification" filing) never counts as confirmation. A later genuine filing flips the
   status automatically.
 - **Typed items are never tier 1 on their own say-so.** An item added to the live feed counts as official only if an
-  official document says the same: the desk checks the stored record and fetches the company's latest NSE
-  announcements (or RBI's latest releases for a macro item) right then, and shows what it checked. No match means it
+  official document says the same: the desk checks the stored record first and, if nothing there matches, fetches the
+  company's latest NSE announcements (or RBI's latest releases for a macro item) right then, and shows what it checked. No match means it
   stays *unverified* and out of the evidence. For a rate hike or cut that no RBI release backs, the desk shows a
-  clearly labelled **scenario, not applied**: the largest per-company probability and weight changes if it were
-  true, estimated from the sector reactions to past RBI decisions in the same direction (shrunk toward no change by
+  clearly labelled **scenario, not applied**: the eight largest per-company probability changes (with their weights) if
+  it were true, estimated from the sector reactions to past RBI decisions in the same direction (shrunk toward no change by
   n/(n+3) for n past decisions and capped at 10 points), and the portfolio's rate stress before and after. No model
   is called and the official book does not move. A decision that matches the RBI record updates the exposed names
   and explains why.
@@ -111,14 +113,15 @@ the next 20 trading days). The numbers are honest, including the unflattering on
   operative sentence and is reported as already reflected in the snapshot. No forecast or weight moved in any drill.
 - **Paper portfolio** (`portfolio.json`): 11 holdings, 45% invested and 55% cash, every limit met (largest name 5%,
   largest sector 10.2%). The drawdown brake is on: the book fell more than 8% from its peak, and exposure stays halved
-  until it recovers to within 4% (it closed 4.7% below its peak). Stress: a 10% market fall costs 3.6%, the largest
+  until it recovers to within 4% (the Nov 13 backtest close was 4.7% below its peak, and the Dec 9 book carries that
+  state). Stress: a 10% market fall costs 3.6%, the largest
   holding falling 25% costs 1.3%.
 - **Backtest** (2025-08-13 to 2026-11-13, only after k was frozen): our probability tilt returned 2.6% (Sharpe 0.28,
   max drawdown -11.0%) against 2.1% for the NIFTY 50 (max drawdown -15.6%), while capped equal weight returned 7.0%
   (Sharpe 0.52, max drawdown -11.3%). The brake held exposure at half for 157 of 307 days, which cost most of the upside.
 - **Run cost** (`run_meta.json`): the run needs about 450 model answers. The final run made 158 new calls and reused
-  292 cached answers (196k input and 64k output tokens). The cache in `replay/` re-creates the outputs with no key
-  (`DESK_LLM=replay`).
+  292 cached answers (196k input and 64k output tokens). The cache in `replay/` re-creates the forecasts, verification verdicts and
+  portfolio with no key (`DESK_LLM=replay`); run telemetry and live-check metadata vary.
 
 ## Run it
 
@@ -149,8 +152,8 @@ headings, and real buttons with types and accessible names (a company row opens 
 control shows a visible focus ring. Text contrast is at least 4.5:1 and control borders at least 3:1, checked in
 `tests/test_accessibility.py`. Up and down are shown with words and arrows, never by colour alone. Re-run progress,
 results and errors are announced through live regions, and focus moves to the heading of the company you open. Tables
-have captions and header scopes. The page respects reduced motion and forced colours, switches to one column on narrow
-screens and at 200% zoom (wide data tables scroll inside their card), keeps click targets at 24 px or more, and shows a notice when JavaScript is off. All untrusted
+have captions and header scopes. The page respects reduced motion and forced colours, switches to one column below 980 CSS px
+(narrow screens, and 200% zoom on most laptops; wide data tables scroll inside their card), keeps click targets at 24 px or more, and shows a notice when JavaScript is off. All untrusted
 text is escaped or set with `textContent`.
 
 ## Development
@@ -162,15 +165,15 @@ python -m ruff format --check desk tests
 python -m pytest                         # every test runs offline, no API key
 ```
 
-`.github/workflows/ci.yml` runs the same checks on every push, in replay mode with no key.
+`.github/workflows/ci.yml` runs the same checks on pushes to `main` and on pull requests, in replay mode with no key.
 
 ## Data layout
 
 `data/` is the snapshot written by `python -m desk fetch`: `companies.csv` (company, sector, name, ISIN) ·
 `prices.csv.gz` (date, company, close, adj_close, volume) · `index.csv.gz` (NIFTY 50 close) ·
 `documents-<source>.jsonl.gz` (one document per line: doc_id, kind, date, company, source, author, title, text, and
-`meta` with the URL, publication time and fetch time) · `manifest.json` (per source: fetch time, URL, counts, and the
-SHA-256 of every file). The loader reads every `documents-*.jsonl[.gz]` file and de-duplicates by `doc_id`.
+`meta` with the URL, publication time and fetch time) · `manifest.json` (per source: fetch time, counts, the URL where the
+source has one, and the SHA-256 of every file). The loader reads every `documents-*.jsonl[.gz]` file and de-duplicates by `doc_id`.
 
 ## Data sources
 
@@ -185,7 +188,7 @@ adds an item.
 | NIFTY 50 constituents and sectors | NSE Indices Ltd constituents list (niftyindices.com, mirror nsearchives.nseindia.com) | universe, sector limits | reference |
 | Daily prices, 5 years, and the NIFTY 50 index | Yahoo Finance through the open-source `yfinance` library | features, labels, backtest, stress tests | prices |
 | Company announcements, results, call transcripts, exchange clarifications | NSE corporate-announcements API (nseindia.com) and its PDFs (nsearchives.nseindia.in): 4,974 documents from 8,315 announcements, 729 with PDF text (letterhead stripped, length capped) | evidence, verification | 1 |
-| Monetary policy | RBI press releases (rbi.org.in): MPC statements Oct 2025 to Dec 2026 and relevant releases from the RBI RSS feed (8 documents) | macro evidence, rate-hike study | 1 |
+| Monetary policy | RBI press releases (rbi.org.in): 8 MPC statements, Oct 2025 to Dec 2026 (the RBI RSS feed added no further relevant releases in this snapshot) | macro evidence, rate-hike study | 1 |
 | Market and company news | RSS of The Economic Times, Mint and BusinessLine, plus Google News search RSS per company (whitelisted publishers only): 502 items, each a headline with a link, plus the publisher's RSS summary where the feed gives one (71 of 502) | supporting evidence | 2 |
 
 Tier 1 (exchange filings, RBI) is the only evidence that can verify a market-moving claim. News can support a claim but
@@ -195,9 +198,9 @@ notices, share-certificate loss and the like) and bare meeting schedules are not
 
 Data handling you should know about:
 
-- **Price repairs.** Only confirmed corporate actions are repaired (`CONFIRMED_SPLITS` in `desk/sources/prices.py`).
-  Yahoo's TRENT closes before 2026-01-01 sit on a 1.5x higher scale (a fake -33% day on a quiet session; NSE lists a
-  2026 bonus announcement), and Yahoo carries the pre-demerger Tata Motors series under TMPV (a fake -40% day on
+- **Price repairs.** Only listed breaks are repaired (`CONFIRMED_SPLITS` in `desk/sources/prices.py`).
+  Yahoo's TRENT closes before 2026-01-01 sit on a 1.5x higher scale (a fake -33% day on a quiet session; the snapshot
+  shows the break but does not establish its cause), and Yahoo carries the pre-demerger Tata Motors series under TMPV (a fake -40% day on
   2025-10-14). The first is rescaled, the second series starts after the demerger. Every other one-day move over 25%
   (Adani, Feb 2023) is kept as a real move. All of these are listed in `manifest.json`.
 - **Holiday rows.** Yahoo wrote a row for the 2026-01-15 exchange holiday (every close repeated, zero volume, no index
@@ -226,7 +229,9 @@ Terms and use:
 ## Models and cost
 
 Declared as the rules require: Google Gemini through the `google-genai` SDK. Research, debate and the plain-language
-explanation use `gemini-3.5-flash-lite` (`DESK_FAST_MODEL`); the judge uses `gemini-3.5-flash` (`DESK_STRONG_MODEL`).
+explanation request `gemini-3.5-flash-lite` (`DESK_FAST_MODEL`); the judge requests `gemini-3.5-flash` (`DESK_STRONG_MODEL`).
+When the preferred model was busy, the fallbacks in `desk/llm.py` answered (`gemini-3.1-flash-lite`, `gemini-3.6-flash`
+and the other of the two); in the submitted run they supplied most research answers and most judge answers.
 Citation checks are deterministic code, not model calls. The project key is on the free tier, which allows about 15 calls a minute per model, so
 `desk/llm.py` spreads calls evenly and moves a call to a sibling model (a fallback list per model) when the preferred
 one is busy, over quota or failing; measured throughput is about 20 calls a minute. Every call is cached by content

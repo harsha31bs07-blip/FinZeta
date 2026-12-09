@@ -134,7 +134,7 @@ async function openCompany(c, { focus = true } = {}) {
       <dl class="kv"><dt>Strongest objection</dt><dd>${withCites(f.strongest_objection) || "<span class='sub'>No objection backed by a verified claim.</span>"}</dd>
         <dt>What would change the call</dt><dd>${withCites(f.what_would_change) || "<span class='sub'>No trigger backed by a verified claim.</span>"}</dd>
         <dt>Decisive evidence</dt><dd>${withCites(f.decisive_claim_ids.map((id) => `[${id}]`).join(" ")) || "None"}</dd>
-        <dt>Adjustment cap</dt><dd>the agents may move the model by at most ${capPoints(f.p_base, f.adjustment_cap).toFixed(1)} points here (${f.adjustment_cap.toFixed(2)} on the log-odds scale) · ${esc(f.adjustment_reason)}</dd></dl>
+        <dt>Adjustment cap</dt><dd>the agents may move the model by at most ${capPoints(f.p_base, f.adjustment_cap).toFixed(1)} points up or ${(-capPoints(f.p_base, -f.adjustment_cap)).toFixed(1)} points down here (${f.adjustment_cap.toFixed(2)} on the log-odds scale) · ${esc(f.adjustment_reason)}</dd></dl>
       ${d.dropped_text.length ? `<p class="sub">${d.dropped_text.length} agent sentences removed by the citation check</p>` : ""}
       <h3 class="mt">Claims (${verified.length} verified, ${dropped.length} dropped)</h3>
       <ul class="claims">${verified.map((x) => `<li>${withCites(`[${x.claim_id}]`)} ${esc(x.text)}</li>`).join("")}
@@ -268,7 +268,7 @@ function renderCalibration() {
   if (c.k === undefined) return;
   $("#calibration").innerHTML = c.brier_final === undefined ? `<p class="sub">${esc(c.note || "")}</p>` : `
     <p class="sub">Brier score of the statistical model on a held-out stretch of history (lower is better; always saying 50% scores 0.25).</p>
-    <p>${c.brier_final >= c["brier_coin_0.5"] ? "Four-week moves against the index are close to a coin flip, and on held-out history the statistical model has no edge. So the desk shrinks it hard and keeps forecasts near 50% unless verified evidence moves them: it will not be confidently wrong." : "On held-out history the statistical model beats always saying 50%."} The agents' adjustments are not part of this back-test.</p>
+    <p>${c.brier_final >= c["brier_coin_0.5"] ? "Four-week moves against the index are close to a coin flip, and on held-out history the statistical model has no edge. So the desk shrinks it hard and keeps forecasts near 50% unless verified evidence moves them." : "On held-out history the statistical model beats always saying 50%."} The agents' adjustments are not part of this back-test.</p>
     <dl class="kv"><dt>Statistical model, shrunk</dt><dd>${c.brier_final.toFixed(4)}</dd><dt>Statistical model, raw</dt><dd>${c.brier_model_raw.toFixed(4)}</dd>
     <dt>Always 50%</dt><dd>${c["brier_coin_0.5"].toFixed(4)}</dd><dt>Historical base rate</dt><dd>${c.brier_base_rate.toFixed(4)}</dd>
     <dt>Shrink factor</dt><dd>${c.k} <span class="sub">(${c.holdout_rows} held-out forecasts)</span></dd></dl>

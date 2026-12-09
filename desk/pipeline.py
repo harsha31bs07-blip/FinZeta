@@ -606,7 +606,7 @@ class Desk:
             emit(
                 f"rate hike: past hikes ({self.rate_hike_events} completed RBI decisions) moved sectors "
                 "(excess return vs NIFTY 50, "
-                f"day -1 to day +5): {sens}"
+                f"day -1 to day +4): {sens}"
             )
         if hike_claim and self.rate_sens:
             emit(f"what-if only (unverified, forecasts unchanged): if RBI had hiked, past hikes moved sectors: {sens}")
