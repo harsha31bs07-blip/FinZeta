@@ -8,14 +8,15 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
+from . import guard
 from .llm import LLM, passage_block
-from .schemas import Citation, Claim, Metric, View
-from .verify import _matches, numbers
+from .schemas import Citation, Claim, DocStatus, Document, Kind, Metric, Screening, View
+from .verify import NOT_PERCENT, _matches, numbers
 
 GUARDRAIL = ("This is research and education, not investment advice. It describes paper trades only, "
              "promises no returns, and never tells the reader to buy or sell anything.")
-ANON = ("Companies and dates are anonymised (e.g. 'Company A17'). Never guess or mention a real company name, "
-        "ticker or real date. Use no outside knowledge: only the evidence and metrics given.")
+ANON = ("Use no outside knowledge or memory about this company or the market: only the evidence passages and "
+        "metrics given, which carry their sources. If something is not in the evidence, say it is unknown.")
 
 
 # ---- LLM output schemas (kept flat for structured output) ----
@@ -136,12 +137,50 @@ def judge(llm: LLM, company: str, p_base: float, base_rate: float, claims: list[
               "Only verified, material, official or independently reported claims can justify strength above 0. "
               "Name the decisive claim ids, the strongest objection to your call, and what would change your mind.")
     j = llm.json(system, prompt, JudgeOut, strong=True)
+    # Preserve the original probability supplied to the cached explanation prompt.
     valid = [cid for cid in j.decisive_claim_ids
              if any(c.claim_id == cid and c.verified and tier_of.get(cid, 3) <= 2 for c in claims)]
     sign = {"raise": 1, "keep": 0, "lower": -1}[j.lean]
     adj = sign * min(j.strength, 2) * STEP if valid else 0.0
-    j.decisive_claim_ids = valid
     return j, adj
+
+
+def adjustment_gate(j: JudgeOut, claims: list[Claim], docs: dict[str, Document],
+                    screening: dict[str, Screening]) -> tuple[float, float, str, list[str]]:
+    accepted = {did for did, s in screening.items() if s.status == DocStatus.ACCEPTED}
+    news = [d for d in docs.values() if d.doc_id in accepted and d.kind == Kind.NEWS and not d.meta.get("added_live")]
+    origins = {d.doc_id: screening[d.doc_id].origin or d.doc_id for d in news}
+    by_id = {c.claim_id: c for c in claims if c.verified}
+    cap, reason, valid = 0.0, "No decisive claim cites eligible verified evidence", []
+    for cid in j.decisive_claim_ids:
+        c = by_id.get(cid)
+        if c is None or not c.citations or any(x.doc_id not in accepted or x.doc_id not in docs for x in c.citations):
+            continue
+        cited = [docs[x.doc_id] for x in c.citations]
+        if any(d.meta.get("what_if") or (d.meta.get("added_live") and d.meta.get("verified_by") not in accepted)
+               for d in cited):
+            continue
+        if not any(d.tier == 1 or d.kind == Kind.NEWS for d in cited):
+            continue
+        valid.append(cid)
+        if c.materiality == 1:
+            claim_cap, support = STEP, "Decisive support has materiality 1"
+        elif any(d.tier == 1 for d in cited):
+            claim_cap, support = 2 * STEP, "A material decisive claim cites a tier-1 document"
+        else:
+            corroborated = False
+            for d in cited:
+                if d.doc_id in origins:
+                    sev, mild = guard.categories(d.title + " " + d.text)
+                    if guard._corroborated(d, sev, mild, {}, news, origins)[0]:
+                        corroborated = True
+                        break
+            claim_cap, support = ((2 * STEP, "A material decisive claim cites independently corroborated news")
+                                  if corroborated else (STEP, "Decisive news lacks independent corroboration"))
+        if claim_cap > cap:
+            cap, reason = claim_cap, support
+    sign = {"raise": 1, "keep": 0, "lower": -1}[j.lean]
+    return sign * min(j.strength * STEP, cap), cap, reason, valid
 
 
 def explain(llm: LLM, company: str, p_final: float, thesis: str, claims: list[Claim], in_portfolio: float) -> ExplainOut:
@@ -160,16 +199,19 @@ def adjust(p_base: float, adj: float) -> float:
 
 
 _REF = re.compile(r"\[([A-Za-z0-9_\-]+:C\d+)\]")
+_BRACKETS = re.compile(r"\[([^\[\]\r\n]+)\]")
+_ID = re.compile(r"[^\s,:]+:[\w-]+")
+_SENTENCE_END = re.compile(r"(?<!\b(?:rs|mr|ms|dr|vs))(?<!\b(?:e\.g|i\.e))[.!?][\"”’)]*"
+                           r"(?:[ \t]+\[[^\[\]\r\n]+\])*(?=\s|$)|\n+", re.I)
 _ADVICE = re.compile(r"\b(you should (buy|sell)|buy now|sell now|guarantee\w*|sure[- ]shot|risk[- ]free|"
                      r"can'?t lose|will (definitely|surely) (rise|go up))\b", re.I)
 
 
-def faithful_text(text: str, claims: list[Claim], metrics: list[Metric]) -> tuple[str, list[str]]:
-    """Keep a sentence only if each number in it appears in a verified claim it references (or a metric).
-    Sentences with advice language are dropped. Returns (clean text, dropped sentences)."""
+def prompt_thesis(text: str, claims: list[Claim], metrics: list[Metric]) -> str:
+    """Retain the original thesis formatting for the cached explanation prompt."""
     by_id = {c.claim_id: c for c in claims if c.verified}
     pool_metric = [m.value for m in metrics] + [m.value * 100 for m in metrics]
-    kept, dropped = [], []
+    kept = []
     for s in re.split(r"(?<=[.!?])\s+", text.strip()):
         if not s:
             continue
@@ -177,8 +219,31 @@ def faithful_text(text: str, claims: list[Claim], metrics: list[Metric]) -> tupl
         bad_ref = any(r not in by_id for r in _REF.findall(s))
         pool = [v for c in refs for v, _ in numbers(c.text)] + pool_metric
         nums = [(v, d) for v, d in numbers(_REF.sub("", s))]
-        if bad_ref or _ADVICE.search(s) or any(not _matches(v, d, pool) for v, d in nums):
-            dropped.append(s)
-        else:
+        if not (bad_ref or _ADVICE.search(s) or any(not _matches(v, d, pool) for v, d in nums)):
             kept.append(s)
+    return " ".join(kept)
+
+
+def faithful_text(text: str, claims: list[Claim], metrics: list[Metric]) -> tuple[str, list[str]]:
+    """Return displayed text and discarded sentences. Each sentence needs a verified reference."""
+    pools = {c.claim_id: [v for v, _ in numbers(c.text)] for c in claims if c.verified}
+    for m in metrics:
+        pools[m.metric_id] = [m.value] if m.name in NOT_PERCENT else [m.value, m.value * 100]
+
+    kept, dropped = [], []
+    start = 0
+    ends = [end.end() for end in _SENTENCE_END.finditer(text)] + [len(text)]
+    for end in ends:
+        sentence = text[start:end].strip()
+        start = end
+        if not sentence:
+            continue
+        refs = {ref for bracket in _BRACKETS.findall(sentence) for ref in _ID.findall(bracket)}
+        pool = [v for ref in refs for v in pools.get(ref, [])]
+        prose = _BRACKETS.sub(lambda m: "" if _ID.search(m[1]) else m[0], sentence)
+        if not refs or refs - pools.keys() or _ADVICE.search(prose) or any(
+                not _matches(v, d, pool) for v, d in numbers(prose)):
+            dropped.append(sentence)
+        else:
+            kept.append(sentence)
     return " ".join(kept), dropped

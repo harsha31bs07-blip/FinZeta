@@ -1,0 +1,12 @@
+{
+ "claims": 370,
+ "verified": 308,
+ "dropped": 62,
+ "rate": 0.832,
+ "drop_reasons": {
+  "number * is not in any cited source": 47,
+  "quote not found in *": 9,
+  "number -* is not in any cited source": 3,
+  "cited passage news-* does not exist": 3
+ }
+}

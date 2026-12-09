@@ -1,0 +1,19 @@
+{
+ "as_of": "2026-12-09",
+ "horizon_days": 20,
+ "target": "beats the NIFTY 50 index over the next 20 trading days (about 4 weeks)",
+ "companies": 50,
+ "llm_usage": {
+  "calls": 158,
+  "cache_hits": 292,
+  "input_tokens": 195897,
+  "output_tokens": 63635,
+  "usd": 0.058418500000000005
+ },
+ "debate_rounds": 2,
+ "models": {
+  "fast": "gemini-3.5-flash-lite",
+  "strong": "gemini-3.5-flash"
+ },
+ "agent_errors": {}
+}

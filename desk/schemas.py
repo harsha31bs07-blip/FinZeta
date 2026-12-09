@@ -37,6 +37,9 @@ class Document(BaseModel):
 
     @property
     def tier(self) -> int:
+        """Channel trust. Verification links a submission to the tier-1 source."""
+        if self.meta.get("added_live"):
+            return max(TIER[self.kind], 2)
         return TIER[self.kind]
 
 

@@ -1,6 +1,7 @@
 """Runs the desk end to end, and re-runs it when a new item arrives in the feed."""
 from __future__ import annotations
 
+import datetime as dt
 import hashlib
 import json
 import re
@@ -14,20 +15,21 @@ import pandas as pd
 
 from . import agents, guard, portfolio, quant
 from .data import Market
+from .live import is_rate_hike, is_rate_item, official_docs, verify_official
 from .llm import FAST_MODEL, LLM, STRONG_MODEL
+from .sources import HIKES_2022_23
 from .schemas import Claim, Document, DocStatus, Forecast, Kind
 from .store import Store
 from .verify import check_claim, faithfulness
 
 HORIZON = 20
-TARGET = "beats the market index over the next 20 trading days (about 4 weeks)"
+TARGET = "beats the NIFTY 50 index over the next 20 trading days (about 4 weeks)"
 LIVE_FULL = 6  # companies re-analysed in full during a live re-run; the rest refresh in the background
-_HIKE = re.compile(r"(\b(hike[sd]?|rais\w*|increas\w*)\b.{0,60}\b(repo|policy|interest) rates?\b|"
-                   r"\b(repo|policy|interest) rates?\b.{0,60}\b(hike[sd]?|rais\w*|increas\w*)\b)", re.I | re.S)
 
 
-def is_rate_hike(d: Document) -> bool:
-    return bool(_HIKE.search(d.title + " " + d.text))
+class DeskForecast(Forecast):
+    adjustment_cap: float = 0.0
+    adjustment_reason: str = "No judge decision available"
 
 
 @dataclass
@@ -39,6 +41,8 @@ class CompanyResult:
     explanation: dict = field(default_factory=dict)
     dropped_text: list[str] = field(default_factory=list)
     error: str = ""
+    explanation_inputs: tuple[float, str] | None = None
+    explanation_drops: int = 0
 
 
 class Desk:
@@ -49,9 +53,11 @@ class Desk:
         self.lock = threading.RLock()
         self.results: dict[str, CompanyResult] = {}
         self.weights = pd.Series(dtype=float)
+        self._explanation_weights = pd.Series(dtype=float)
         self.portfolio: dict = {}
         self.feed_log: list[dict] = []
         self.jobs: dict[str, dict] = {}
+        self.live_check = None  # company | None -> fresh official documents (NSE filings / RBI releases), set by serve()
         self._quant()
 
     # ---------- numbers ----------
@@ -67,16 +73,20 @@ class Desk:
         self.base = quant.base_forecasts(self.panel, self.labels, self.h, self.calibration["k"])
         self.as_of = self.base.attrs["as_of"]
         self.metrics = {c: quant.metrics_for(c, self.base.loc[c], close, self.as_of) for c in self.base.index}
-        hikes = [d.date for d in self.m.docs if d.kind == Kind.MACRO and is_rate_hike(d)]
+        hikes = sorted({d.date for d in self.m.docs if d.kind == Kind.MACRO
+                        and (d.meta["repo_bps"] > 0 if "repo_bps" in d.meta else is_rate_hike(d))}
+                       | {dt.date.fromisoformat(x) for x in HIKES_2022_23})
         self.rate_sens = portfolio.rate_sensitivity(close, self.m.sector, self.idx, hikes)
-        self.backtest = portfolio.backtest(close, self.oos, self.panel, self.m.sector, self.idx, self.calibration["k"])
+        self.backtest = portfolio.backtest(close, self.oos, self.panel, self.m.sector, self.idx, self.calibration["k"],
+                                           holdout_start=self.calibration.get("holdout_start"))
 
     @property
     def companies(self) -> list[str]:
         return list(self.base.index)
 
     def _evidence(self, company: str):
-        ev = self.store.evidence(company, self.screening)
+        with self.lock:
+            ev = self.store.evidence(company, self.screening, as_of=self.as_of.date())
         key = hashlib.sha256(json.dumps([p.passage_id for _, p in ev] + [self.rounds]).encode()).hexdigest()[:16]
         return ev, key
 
@@ -89,9 +99,9 @@ class Desk:
         row, mets = self.base.loc[company], self.metrics[company]
         metric_map = {m.metric_id: m for m in mets}
         sector = str(self.m.sector.get(company, "Unknown"))
-        fc = Forecast(company=company, sector=sector, horizon_days=self.h, target=TARGET,
-                      p_base=round(float(row.p_base), 4), p_final=round(float(row.p_base), 4),
-                      direction="outperform" if row.p_base >= 0.5 else "underperform")
+        fc = DeskForecast(company=company, sector=sector, horizon_days=self.h, target=TARGET,
+                          p_base=round(float(row.p_base), 4), p_final=round(float(row.p_base), 4),
+                          direction="outperform" if row.p_base >= 0.5 else "underperform")
         claims: list[Claim] = []
         try:
             emit(f"{company}: research agent reads {len(ev)} accepted passages")
@@ -102,18 +112,30 @@ class Desk:
             views = agents.debate(self.llm, company, verified, mets, self.rounds)
             emit(f"{company}: debate - " + ", ".join(f"{v.agent.split()[0]} {v.stance}" for v in views))
             tier_of = {c.claim_id: min((self.store.docs[x.doc_id].tier for x in c.citations), default=1) for c in verified}
-            j, adj = agents.judge(self.llm, company, float(row.p_base), float(row.base_rate), verified, mets, views, tier_of)
+            j, prompt_adj = agents.judge(self.llm, company, float(row.p_base), float(row.base_rate), verified, mets, views,
+                                         tier_of)
+            explanation_inputs = (round(agents.adjust(float(row.p_base), prompt_adj), 4),
+                                  agents.prompt_thesis(j.thesis, verified, mets))
+            adj, cap, reason, decisive = agents.adjustment_gate(j, verified, self.store.docs, self.screening)
             p_final = agents.adjust(float(row.p_base), adj)
-            thesis, dropped = agents.faithful_text(j.thesis, verified, mets)
+            dropped: list[str] = []
+
+            def display(text: str) -> str:
+                clean, removed = agents.faithful_text(text, verified, mets)
+                dropped.extend(removed)
+                return clean
+
             fc = fc.model_copy(update={
                 "p_final": round(p_final, 4), "adjustment": adj,
+                "adjustment_cap": cap, "adjustment_reason": reason,
                 "direction": "outperform" if p_final >= 0.5 else "underperform",
-                "thesis": thesis, "decisive_claim_ids": j.decisive_claim_ids,
-                "strongest_objection": agents.faithful_text(j.strongest_objection, verified, mets)[0],
-                "what_would_change": agents.faithful_text(j.what_would_change, verified, mets)[0],
-                "views": views})
+                "thesis": display(j.thesis), "decisive_claim_ids": decisive,
+                "strongest_objection": display(j.strongest_objection),
+                "what_would_change": display(j.what_would_change),
+                "views": [v.model_copy(update={"argument": display(v.argument), "challenge": display(v.challenge)})
+                          for v in views]})
             emit(f"{company}: judge {j.lean} ({adj:+.2f} logit) -> {p_final:.0%}")
-            res = CompanyResult(company, key, claims, fc, dropped_text=dropped)
+            res = CompanyResult(company, key, claims, fc, dropped_text=dropped, explanation_inputs=explanation_inputs)
         except Exception as e:  # the desk degrades to the statistical forecast rather than inventing one
             emit(f"{company}: agents failed ({type(e).__name__}); keeping the statistical forecast")
             res = CompanyResult(company, key, claims, fc, error=f"{type(e).__name__}: {e}"[:300])
@@ -123,15 +145,23 @@ class Desk:
 
     def explain(self, company: str) -> None:
         r = self.results[company]
+        if r.explanation_drops:
+            del r.dropped_text[-r.explanation_drops:]
+            r.explanation_drops = 0
         verified = [c for c in r.claims if c.verified]
-        w = float(self.weights.get(company, 0.0))
+        p, thesis = r.explanation_inputs or (r.forecast.p_final, r.forecast.thesis)
+        w = float(self._explanation_weights.get(company, 0.0))
         try:
-            ex = agents.explain(self.llm, company, r.forecast.p_final, r.forecast.thesis, verified, w)
-            plain, dropped = agents.faithful_text(ex.plain, verified, self.metrics[company])
-            head, _ = agents.faithful_text(ex.headline, verified, self.metrics[company])
+            ex = agents.explain(self.llm, company, p, thesis, verified, w)
+            mets = self.metrics[company]
+            plain, dropped = agents.faithful_text(ex.plain, verified, mets)
+            head, dropped_head = agents.faithful_text(ex.headline, verified, mets)
+            risk, dropped_risk = agents.faithful_text(ex.risk_note, verified, mets)
             r.explanation = {"headline": head or f"{r.forecast.p_final:.0%} chance to beat the index",
-                             "plain": plain, "risk_note": agents.faithful_text(ex.risk_note, [], [])[0]}
-            r.dropped_text += dropped
+                             "plain": plain, "risk_note": risk or agents.GUARDRAIL}
+            removed = dropped + dropped_head + dropped_risk
+            r.dropped_text.extend(removed)
+            r.explanation_drops = len(removed)
         except Exception as e:
             r.explanation = {"headline": f"{r.forecast.p_final:.0%} chance to beat the index", "plain": "",
                              "risk_note": agents.GUARDRAIL, "error": str(e)[:200]}
@@ -149,7 +179,12 @@ class Desk:
         p = pd.Series({c: r.forecast.p_final for c, r in self.results.items()})
         vol = self.base["vol_20d"].reindex(p.index).fillna(0.3)
         beta = self.base["beta_60d"].reindex(p.index).fillna(1.0)
-        w = portfolio.build(p, vol, self.m.sector)
+        # The explainer cache key includes the original unbraked book's weight and probability.
+        explanation_p = pd.Series({c: r.explanation_inputs[0] if r.explanation_inputs else p[c]
+                                   for c, r in self.results.items()})
+        self._explanation_weights = portfolio.build(explanation_p, vol, self.m.sector)
+        brake = self.backtest.get("brake", {"drawdown": 0.0, "exposure_scale": 1.0})
+        w = portfolio.build(p, vol, self.m.sector) * brake["exposure_scale"]
         self.weights = w
         self.portfolio = {
             "as_of": str(pd.Timestamp(self.as_of).date()),
@@ -161,6 +196,7 @@ class Desk:
             "stress": portfolio.stress(w, beta, self.m.sector, self.rate_sens),
             "limits": portfolio.LIMITS,
             "rate_sensitivity": self.rate_sens,
+            "brake": brake,
             "backtest": self.backtest,
         }
 
@@ -181,31 +217,97 @@ class Desk:
             self.jobs[job]["result"] = {"error": str(e)}
         self.jobs[job]["done"] = True
 
+    def _check_item(self, doc: Document, emit, injections) -> tuple[Document, list[Document], dict]:
+        """Check a submission against clean primary records and return any new evidence."""
+        info: dict = {"verified_by": None, "live": None}
+        if not doc.meta.get("added_live") or injections[doc.doc_id] or doc.kind == Kind.SOCIAL:
+            return doc, [], info
+        rate_item = is_rate_item(doc)
+        if not rate_item and doc.company is None:
+            return doc, [], info
+        official = [d for d in official_docs(doc, list(self.store.docs.values()))
+                    if self.screening[d.doc_id].status == DocStatus.ACCEPTED]
+        what = "the RBI press-release feed" if rate_item else f"NSE announcements for {doc.company}"
+        info["stored_official_docs"] = len(official)
+        fresh: list[Document] = []
+        if self.live_check is not None:
+            emit(f"verify-first: checking {what} live ...")
+            try:
+                fetched = self.live_check(None if rate_item else doc.company)
+                new = {d.doc_id: d for d in official_docs(doc, fetched) if d.doc_id not in self.store.docs}
+                for d in new.values():
+                    injections[d.doc_id] = guard.injection_reasons(d.title + "\n" + d.text)
+                fresh = [d for d in new.values() if not injections[d.doc_id]]
+                info["live"] = {"source": what, "new_official_items": len(new)}
+                emit(f"checked {what}: {len(new)} new official items (plus {len(official)} already on file)")
+            except Exception as e:  # blocked, offline or slow: say so and use the stored record
+                info["live"] = {"source": what, "error": f"{type(e).__name__}: {e}"[:140]}
+                emit(f"live check unavailable ({type(e).__name__}); using the {len(official)} official documents on file")
+        else:
+            emit(f"verify-first: checking the {len(official)} official documents on file for {doc.company or 'RBI'}")
+        match = verify_official(doc, official + fresh, self.as_of.date())
+        if match is not None:
+            record = match.doc
+            info.update(quote=match.quote, official_url=record.meta.get("url"))
+            if match.historical:
+                info["historical_doc"] = record.doc_id
+                return doc, [], info
+            doc = doc.model_copy(update={"meta": {**doc.meta, "verified_by": record.doc_id}})
+            info["verified_by"] = record.doc_id
+            info["already_reflected"] = record.doc_id in self.store.docs
+            if info["already_reflected"]:
+                return doc, [], info
+            record = record.model_copy(update={"meta": {**record.meta, "live_quote": match.quote}})
+            return doc, [record], info
+        if not rate_item:
+            sev, mild = guard.categories(doc.title + " " + doc.text)
+            # A relevant clarification can answer a claim without admitting the submission as evidence.
+            return doc, [d for d in fresh if (sev or mild) and guard._official_event(doc, d, sev, mild)[0]], info
+        return doc, [], info
+
     def add_item(self, doc: Document, emit=print) -> dict:
         with self.lock:
+            title, body = guard.normalize(doc.title), guard.normalize(doc.text)
             dup = next((d for d in self.store.docs.values()
-                        if guard.normalize(d.text) == guard.normalize(doc.text) and d.kind == doc.kind
-                        and d.company == doc.company), None)
+                        if d.kind == doc.kind and d.company == doc.company and d.date == doc.date
+                        and bool(d.meta.get("added_live")) == bool(doc.meta.get("added_live"))
+                        and guard.normalize(d.title) == title and guard.normalize(d.text) == body), None)
             if dup is not None:
                 emit(f"duplicate of {dup.doc_id}: nothing changes")
                 return {"doc_id": dup.doc_id, "duplicate": True, "changes": []}
+            injections = {k: v.reasons if v.status == DocStatus.INJECTION else [] for k, v in self.screening.items()}
+            injections[doc.doc_id] = guard.injection_reasons(doc.title + "\n" + doc.text)
+            doc, fresh, check = self._check_item(doc, emit, injections)
             before_p = {c: r.forecast.p_final for c, r in self.results.items()}
             before_w = self.weights.copy()
             before_keys = {c: self._evidence(c)[1] for c in self.companies}
             old = {k: v.status for k, v in self.screening.items()}
-            self.m.docs.append(doc)
-            self.store.add(doc)
-            self.screening = guard.screen(self.m.docs)
-        s = self.screening[doc.doc_id]
-        emit(f"screen: {s.status.value}" + (f" - {'; '.join(s.reasons)}" if s.reasons else ""))
-        flipped = [k for k, st in old.items() if self.screening[k].status != st]
+            for d in [doc, *fresh]:
+                self.m.docs.append(d)
+                self.store.add(d)
+            screening = self.screening = guard.screen(self.m.docs, injections=injections)
+            affected = [c for c in self.companies if self._evidence(c)[1] != before_keys[c]]
+        s = screening[doc.doc_id]
+        status, reasons = s.status.value, s.reasons
+        if check.get("historical_doc"):
+            status, reasons = "historical", [f"historical filing {check['historical_doc']} predates this submission"]
+        elif check.get("already_reflected"):
+            status, reasons = "already reflected", [f"already reflected in {check['verified_by']}"]
+        elif check["verified_by"]:
+            reasons = [f"verified against new official document {check['verified_by']}"]
+        emit(f"screen: {status}" + (f" - {'; '.join(reasons)}" if reasons else ""))
+        flipped = [k for k, st in old.items() if screening[k].status != st]
         for k in flipped:
-            emit(f"re-screened {k}: {old[k].value} -> {self.screening[k].status.value}")
-        affected = [c for c in self.companies if self._evidence(c)[1] != before_keys[c]]
-        rate_hike = s.status == DocStatus.ACCEPTED and doc.kind == Kind.MACRO and is_rate_hike(doc)
+            emit(f"re-screened {k}: {old[k].value} -> {screening[k].status.value}")
+        hike_item = is_rate_item(doc) and is_rate_hike(doc)
+        rate_hike = hike_item and s.status == DocStatus.ACCEPTED
+        hike_claim = hike_item and s.status == DocStatus.UNVERIFIED
+        sens = ", ".join(f"{k} {v:+.1%}" for k, v in sorted(self.rate_sens.items(), key=lambda x: x[1]))
         if rate_hike and self.rate_sens:
-            emit("rate hike: past hikes in this dataset moved sectors (5-day excess return): "
-                 + ", ".join(f"{k} {v:+.1%}" for k, v in sorted(self.rate_sens.items(), key=lambda x: x[1])))
+            emit(f"rate hike: past hikes ({len(HIKES_2022_23) + 2} RBI decisions) moved sectors (excess return vs NIFTY 50, "
+                 f"day -1 to day +5): {sens}")
+        if hike_claim and self.rate_sens:
+            emit(f"what-if only (unverified, forecasts unchanged): if RBI had hiked, past hikes moved sectors: {sens}")
         order = sorted(affected, key=lambda c: (c != doc.company,
                                                 self.rate_sens.get(str(self.m.sector.get(c, "")), 0.0)
                                                 if rate_hike else -abs(float(self.base.loc[c, "beta_60d"] or 1.0))))
@@ -214,15 +316,18 @@ class Desk:
             emit("no accepted evidence changed: forecasts and portfolio stay exactly as they were")
         for c in now:
             self.analyse(c, emit)
-        self.build_portfolio()
+        if now:
+            self.build_portfolio()
         for c in now:
             self.explain(c)
         changes = [{"company": c, "before": before_p.get(c), "after": self.results[c].forecast.p_final,
                     "weight_before": round(float(before_w.get(c, 0.0)), 4),
                     "weight_after": round(float(self.weights.get(c, 0.0)), 4),
                     "why": self.results[c].forecast.thesis} for c in now]
-        entry = {"doc_id": doc.doc_id, "kind": doc.kind.value, "company": doc.company, "status": s.status.value,
-                 "reasons": s.reasons, "re_screened": flipped, "re_analysed": now, "queued": later, "changes": changes}
+        entry = {"doc_id": doc.doc_id, "kind": doc.kind.value, "company": doc.company, "status": status,
+                 "reasons": reasons, "re_screened": flipped, "re_analysed": now, "queued": later, "changes": changes,
+                 "verification": check, "fresh_official": [d.doc_id for d in fresh],
+                 "what_if": {"sector_excess_return": self.rate_sens, "stress": self.portfolio.get("stress")} if hike_claim else None}
         self.feed_log.append(entry)
         if later:
             emit(f"{len(later)} more companies refresh in the background")

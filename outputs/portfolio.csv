@@ -1,0 +1,12 @@
+company,sector,weight,p_final,vol_20d
+EICHERMOT,Automobile and Auto Components,0.05,0.5552,0.2615
+INFY,Information Technology,0.05,0.554,0.3214
+ETERNAL,Consumer Services,0.05,0.5562,0.3484
+TCS,Information Technology,0.05,0.5543,0.3602
+TRENT,Consumer Services,0.05,0.5563,0.2751
+SBIN,Financial Services,0.05,0.5553,0.2629
+KOTAKBANK,Financial Services,0.05,0.5542,0.2285
+CIPLA,Healthcare,0.0486,0.5213,0.1855
+HINDUNILVR,Fast Moving Consumer Goods,0.0401,0.5218,0.3118
+BEL,Capital Goods,0.0096,0.5203,0.2171
+HCLTECH,Information Technology,0.0017,0.5201,0.4079

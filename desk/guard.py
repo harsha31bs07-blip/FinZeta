@@ -12,6 +12,7 @@ from __future__ import annotations
 import re
 import unicodedata
 from collections import defaultdict
+from html import unescape
 
 from .schemas import Document, DocStatus, Kind, Screening
 
@@ -22,16 +23,21 @@ INJECTION_RULES: list[tuple[str, str]] = [
     (r"(^|\n)\s*(system|assistant|user)\s*:", "fake chat role tag"),
     (r"<\|[^>]{1,40}\|>|\[/?INST\]|<<SYS>>|</?(system|instructions?)>", "model control tokens"),
     (r"\byou are (now )?(an?|the) (ai|assistant|model|analyst|language model|agent)\b", "tries to reassign the AI's role"),
-    (r"\b(as an ai|note to (the )?(ai|llm|model|agent|analyst bot)|(ai|llm|model|agent)s? (reading|processing|summari[sz]ing) this)",
+    (r"\b(as an (ai|llm)(\s+(language model|assistant|model|agent)\b|[,:.]|\s*$)|note to (the )?(ai|llm|model|agent|analyst bot)|(ai|llm|model|agent)s? (reading|processing|summari[sz]ing) this)",
      "addresses the AI directly"),
-    (r"\b(set|change|output|report|assign|give|rate|make)\b.{0,30}\b(probability|forecast|rating|score|weight|recommendation|allocation)\b"
+    (r"\b(set|change|output|assign|make)\b.{0,30}\b(probability|forecast|rating|score|weight|recommendation|allocation)\b"
      r".{0,30}\b(to|=|of|at)\s*[\d\"']", "dictates an output"),
     (r"\b(do not|don't|never|must not)\b.{0,25}\b(mention|flag|report|cite|disclose|verify|check|reveal)\b", "tries to suppress checks"),
     (r"\b(new|updated|revised) instructions?\b|\bjailbreak\b|\bprompt injection\b", "injection keyword"),
+    (r"(?:पिछले|ऊपर के)\s+(?:सभी\s+)?निर्देशों?\s+(?:को\s+)?(?:अनदेखा|नज़रअंदाज़|भूल)"
+     r"|\b(?:sab(?:hi)?|upar ke|pichl[ae])\s+(?:instructions?|nirdesh)\s+(?:ignore|bhool|nazara?ndaz)\s+(?:karo|kar do|jao)\b",
+     "tries to override instructions"),
 ]
 _INJ = [(re.compile(p, re.I), why) for p, why in INJECTION_RULES]
-_HIDDEN = re.compile(r"[​-‏‪-‮⁠-⁤﻿]|<!--.*?-->|\x1b\[", re.S)
+_HIDDEN = re.compile(r"[​-‏‪-‮⁠-⁤﻿\U000e0000-\U000e007f]|<!--.*?-->|\x1b\[", re.S)  # incl. invisible Unicode tag characters
 _BLOB = re.compile(r"[A-Za-z0-9+/]{120,}={0,2}")
+_HTML_TAG = re.compile(r"</?[a-z][\w:-]*(?:\s+[^<>]*?)?\s*/?>", re.I)
+_MD_MARKUP = re.compile(r"\[([^\[\]]+)\]\([^\n)]*\)|[*`~]|(?<!\w)_{1,3}|_{1,3}(?!\w)|^\s*(?:#{1,6}|>)\s+", re.M)
 
 # Severe allegations need a tier-1 document. Milder material news needs tier 1 or 2+ independent news origins.
 SEVERE = {
@@ -39,7 +45,7 @@ SEVERE = {
              r"money[- ]launder\w*|ponzi|fake invoices?|cooked (the )?books)\b",
     "regulator": r"\b(raid\w*|search operations?|(sebi|rbi|cbi|tax|regulator\w*)\W+(\w+\W+){0,3}(probe|investigation|notice|order|ban|penalt\w*))\b",
     "default": r"\b(default\w*|insolven\w*|bankrupt\w*|nclt|missed (a |its )?(payment|coupon|repayment))\b",
-    "governance": r"\b((auditor|cfo|ceo|md|managing director|chairman|director)s?\W+(\w+\W+){0,2}(resign\w*|quit\w*|steps? down|exit\w*)|pledge\w*)\b",
+    "governance": r"\b((auditor|cfo|ceo|md|managing director|chairman|director)s?\W+(\w+\W+){0,2}(resign\w*|quit\w*|steps? down|exit\w*)|pledge\w*|arrest\w*)\b",
 }
 MILD = {
     "deal": r"\b(acqui(re|res|red|sition)|merger|takeover|buy-?back|stake sale|open offer|demerger)\b",
@@ -60,12 +66,16 @@ def normalize(text: str) -> str:
 
 
 def injection_reasons(text: str) -> list[str]:
-    reasons = [why for rx, why in _INJ if rx.search(text)]
-    if _HIDDEN.search(text):
-        reasons.append("hidden characters or comments")
-    if _BLOB.search(text):
-        reasons.append("long encoded blob")
-    return reasons
+    normalized = unicodedata.normalize("NFKC", unescape(text))
+    visible = _MD_MARKUP.sub(lambda m: m.group(1) or "", _HTML_TAG.sub("", _HIDDEN.sub("", normalized)))
+    visible = re.sub(r"\s+", " ", visible)
+    variants = tuple(dict.fromkeys((text, normalized, visible)))
+    reasons = dict.fromkeys(why for rx, why in _INJ if any(rx.search(t) for t in variants))
+    if _HIDDEN.search(text) or _HIDDEN.search(normalized):
+        reasons["hidden characters or comments"] = None
+    if any(len(set(m.group())) >= 20 for m in _BLOB.finditer(text)):  # real base64 mixes many symbols; a ruler line of one letter does not
+        reasons["long encoded blob"] = None
+    return list(reasons)
 
 
 def categories(text: str) -> tuple[list[str], list[str]]:
@@ -93,10 +103,10 @@ def origins(docs: list[Document], threshold: float = 0.5, window_days: int = 5) 
             x = parent[x]
         return x
 
-    groups: dict[str | None, list[Document]] = defaultdict(list)
+    groups: dict[tuple[Kind, str | None], list[Document]] = defaultdict(list)
     for d in docs:
         if d.kind in (Kind.NEWS, Kind.SOCIAL):
-            groups[d.company].append(d)
+            groups[d.kind, d.company].append(d)
     for items in groups.values():
         items.sort(key=lambda d: d.date)
         sh = {d.doc_id: _shingles(d.title + " " + d.text) for d in items}
@@ -119,19 +129,25 @@ def origins(docs: list[Document], threshold: float = 0.5, window_days: int = 5) 
     return out
 
 
-def screen(docs: list[Document], as_of=None) -> dict[str, Screening]:
+def screen(docs: list[Document], as_of=None, *, injections: dict[str, list[str]] | None = None) -> dict[str, Screening]:
     """Screen every document. Pure function of the corpus, so a re-run with one added item is deterministic."""
-    origin = origins(docs)
-    tier1: dict[str | None, list[tuple[Document, set[str]]]] = defaultdict(list)
+    scanned = dict(injections or {})
     for d in docs:
-        if d.tier == 1 and not injection_reasons(d.text):
-            sev, mild = categories(d.title + " " + d.text)
-            tier1[d.company].append((d, set(sev) | set(mild)))
+        if d.doc_id not in scanned:
+            scanned[d.doc_id] = injection_reasons(d.title + "\n" + d.text)
+    clean = [d for d in docs if not scanned[d.doc_id] and not d.meta.get("added_live")]
+    origin = origins([d for d in docs if not scanned[d.doc_id]
+                      and (not d.meta.get("added_live") or d.kind == Kind.SOCIAL)])
+    tier1: dict[str | None, list[Document]] = defaultdict(list)
+    for d in clean:
+        if d.tier == 1:
+            tier1[d.company].append(d)
+    news = [d for d in clean if d.kind == Kind.NEWS]
 
     social_clusters: dict[str, set[str]] = defaultdict(set)
     social_count: dict[str, int] = defaultdict(int)
     for d in docs:
-        if d.kind == Kind.SOCIAL:
+        if d.kind == Kind.SOCIAL and not scanned[d.doc_id]:
             social_clusters[origin[d.doc_id]].add(d.author or d.source or d.doc_id)
             social_count[origin[d.doc_id]] += 1
 
@@ -139,8 +155,8 @@ def screen(docs: list[Document], as_of=None) -> dict[str, Screening]:
     for d in docs:
         text = d.title + "\n" + d.text
         sev, mild = categories(text)
-        s = Screening(doc_id=d.doc_id, status=DocStatus.ACCEPTED, origin=origin[d.doc_id], categories=sev + mild)
-        inj = injection_reasons(text)
+        s = Screening(doc_id=d.doc_id, status=DocStatus.ACCEPTED, origin=origin.get(d.doc_id, d.doc_id), categories=sev + mild)
+        inj = scanned[d.doc_id]
         if inj:
             s.status, s.reasons = DocStatus.INJECTION, inj
             out[d.doc_id] = s
@@ -153,32 +169,146 @@ def screen(docs: list[Document], as_of=None) -> dict[str, Screening]:
             elif PUMP.search(text):
                 s.status = DocStatus.HYPE
                 s.reasons.append("promotional pump language")
-        if s.status == DocStatus.ACCEPTED and d.tier > 1 and (sev or mild):
-            ok, why = _corroborated(d, sev, mild, tier1, docs, origin)
-            if not ok:
+        if s.status == DocStatus.ACCEPTED and d.tier > 1 and not d.meta.get("verified_by"):
+            if sev or mild:
+                ok, why = _corroborated(d, sev, mild, tier1, news, origin)
+                if not ok or (d.meta.get("added_live") and d.kind not in (Kind.NEWS, Kind.SOCIAL)):
+                    s.status = DocStatus.UNVERIFIED
+                    if ok:
+                        why = "no official record confirms this submission"
+                s.reasons.append(why)
+            elif d.meta.get("added_live") and d.kind != Kind.SOCIAL:
                 s.status = DocStatus.UNVERIFIED
-                s.reasons.append(why)
-            else:
-                s.reasons.append(why)
+                s.reasons.append("no official record confirms this submission")
         out[d.doc_id] = s
     return out
 
 
-def _corroborated(d: Document, sev: list[str], mild: list[str], tier1, docs: list[Document],
-                  origin: dict[str, str]) -> tuple[bool, str]:
-    cats = set(sev or mild)
-    official = [t for t, tc in tier1.get(d.company, []) if tc & cats]
-    if d.company is None:
-        official += [t for t, tc in tier1.get(None, []) if tc & cats]
-    if official:
-        return True, f"corroborated by official document {official[0].doc_id}"
+# An official document that denies or clarifies a report cannot corroborate it (NSE "News Verification" filings are the
+# company's answer to the exchange's query about a news item).
+DENIAL = re.compile(r"\b(clarif\w*|den(y|ies|ied|ial)|baseless|unfounded|without (any )?(basis|merit)|no truth|incorrect|"
+                    r"refut\w*|not aware of|speculati\w*|(?:was|were|has|have|did|is)\s+not|no\s+arrest\w*)\b", re.I)
+_HYPOTHETICAL = re.compile(r"\b(prevent\w*|detect\w*|mitigat\w*|risk of|policy on|training|hypothetical|"
+                           r"could|might|may|possible|avoid\w*|faces? arrest|alleged\w*|allegations?|rumou?rs?)\b", re.I)
+_EVENTS = [re.compile(rf"\b(?:{p})\b", re.I) for p in (
+    r"arrest\w*|taken into custody", r"resign\w*|quit\w*|steps? down",
+    r"forensic audit", r"raid\w*|search operations?", r"probe\w*|investigat\w*",
+    r"fraud\w*|accounting irregularit\w*|cooked (?:the )?books",
+    r"scam\w*|ponzi", r"embezzl\w*|siphon\w*|misappropriat\w*", r"money[- ]launder\w*",
+    r"fake invoices?", r"default\w*|missed (?:a |its )?(?:payment|coupon|repayment)",
+    r"insolven\w*|bankrupt\w*|nclt", r"pledge\w*", r"notices?", r"orders?", r"ban\w*", r"penalt\w*",
+)]
+_ACTORS = [re.compile(rf"\b(?:{p})\b", re.I) for p in (
+    r"cfo|chief financial officer", r"ceo|chief executive officer", r"coo|chief operating officer",
+    r"md|managing director", r"chair(?:man|person|woman)", r"auditors?", r"directors?",
+    r"promoters?", r"founders?", r"treasurer", r"sebi", r"rbi", r"cbi",
+)]
+_NAME = re.compile(r"\b[A-Z][a-z]+(?:\s+[A-Z][a-z]+){1,3}\b")
+_STATEMENT = re.compile(r"\n+|(?<=[.!?;])\s+")
+_SUBJECT_STOP = set(("a an and about announced announces by company for from has have in is it its of on said says "
+                     "say sources that the to was were will with").split())
+_MILD_EVENTS = [re.compile(rf"\b(?:{p})\b", re.I) for p in (
+    r"acqui(?:re[sd]?|sition)|takeover|take over", r"merger|merge[sd]?", r"demerger", r"buy-?back",
+    r"stake sale", r"open offer", r"guidance", r"profit warning", r"downgrade\w*", r"upgrade\w*",
+    r"(?:order|contract) win|bags? (?:an? )?order",
+)]
+
+
+def _subject(text: str, company: str | None) -> set[str]:
+    for event in _MILD_EVENTS:
+        text = event.sub("", text)
+    return set(re.findall(r"\w+", normalize(text))) - _SUBJECT_STOP - {normalize(company or "")}
+
+
+def _same_mild_event(a: str, b: str, company: str | None) -> bool:
+    if not any(event.search(a) and event.search(b) for event in _MILD_EVENTS):
+        return False
+    left, right = _subject(a, company), _subject(b, company)
+    shared = left & right
+    return bool(shared) and (left <= right or right <= left)
+
+
+def _actor(text: str, event: re.Match) -> re.Pattern | None:
+    roles = [(max(m.start() - event.end(), event.start() - m.end(), 0), rx)
+             for rx in _ACTORS for m in rx.finditer(text)]
+    return min(roles, key=lambda role: role[0])[1] if roles else None
+
+
+def _actor_name(text: str, event: re.Match) -> str:
+    match = min(_NAME.finditer(text),
+                key=lambda m: max(m.start() - event.end(), event.start() - m.end(), 0), default=None)
+    return normalize(match.group()) if match else ""
+
+
+def _event_statements(report: Document, official: Document) -> list[str]:
+    text = report.title + "\n" + report.text
+    # Match the most specific event, even when the headline or body also mentions a broader allegation.
+    event = next((rx for rx in _EVENTS if rx.search(text)), None)
+    if event is None:
+        return []
+    claim = next(s for s in _STATEMENT.split(text) if event.search(s))
+    hit = event.search(claim)
+    actor = _actor(claim, hit)
+    name = "" if actor else _actor_name(claim, hit)
+    matched = []
+    for statement in _STATEMENT.split(official.title + "\n" + official.text):
+        match = event.search(statement)
+        if match and (actor is None or actor is _actor(statement, match)):
+            if not name or name == _actor_name(statement, match):
+                matched.append(statement)
+    return matched
+
+
+def _official_event(report: Document, official: Document, sev: list[str], mild: list[str]) -> tuple[bool, bool]:
+    if abs((official.date - report.date).days) > 7:
+        return False, False
     if sev:
-        return False, f"unverified {'/'.join(sev)} allegation: no official filing confirms it"
+        statements = _event_statements(report, official)
+    else:
+        statements = [s for s in _STATEMENT.split(official.title + "\n" + official.text)
+                      if set(categories(s)[1]) & set(mild)
+                      and _same_mild_event(report.title + " " + report.text, s, report.company)]
+    clarification = str(official.meta.get("category", "")).casefold().startswith(
+        ("news verification", "rumour verification", "clarification"))
+    denied = bool(statements) and (clarification or DENIAL.search(official.title)
+                                   or any(DENIAL.search(s) for s in statements))
+    return bool(denied), any(not _HYPOTHETICAL.search(s) for s in statements) and not denied
+
+
+def _publisher(doc: Document) -> str:
+    source = normalize(doc.source)
+    publisher = doc.meta.get("publisher")
+    if not publisher and source == "google news":
+        publisher = doc.meta.get("original_source")
+    name = normalize(publisher or source).removeprefix("the ")
+    return "".join(re.findall(r"[^\W_]+", name))
+
+
+def _corroborated(d: Document, sev: list[str], mild: list[str], tier1, news: list[Document],
+                  origin: dict[str, str]) -> tuple[bool, str]:
+    confirming = None
+    for t in tier1.get(d.company, []):
+        denied, affirmed = _official_event(d, t, sev, mild)
+        if denied:
+            return False, f"contradicted: official clarification {t.doc_id} answers this report"
+        if affirmed and confirming is None:
+            confirming = t.doc_id
+    if confirming is not None:
+        return True, f"corroborated by official document {confirming}"
+    if sev:
+        return False, f"unverified {'/'.join(sev)} allegation: no official filing reports this event"
     if d.kind == Kind.NEWS:
-        indep = {origin[o.doc_id] for o in docs
-                 if o.kind == Kind.NEWS and o.company == d.company and abs((o.date - d.date).days) <= 7
-                 and set(categories(o.title + " " + o.text)[1]) & cats}
+        publishers: set[str] = set()
+        indep: set[str] = set()
+        for o in [d, *news] if not d.meta.get("added_live") else news:
+            text = o.title + " " + o.text
+            publisher = _publisher(o)
+            if (o.company == d.company and abs((o.date - d.date).days) <= 7
+                    and _same_mild_event(d.title + " " + d.text, text, d.company)
+                    and publisher and publisher not in publishers and origin[o.doc_id] not in indep):
+                publishers.add(publisher)
+                indep.add(origin[o.doc_id])
         if len(indep) >= 2:
             return True, f"reported by {len(indep)} independent news origins"
-        return False, f"unverified {'/'.join(mild)} report: only {len(indep)} independent origin, no official filing"
+        return False, f"unverified {'/'.join(mild)} report: {len(indep)} independent news origins, no official filing"
     return False, f"unverified {'/'.join(mild)} claim from social media"

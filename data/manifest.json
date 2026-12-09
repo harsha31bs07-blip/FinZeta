@@ -1,0 +1,203 @@
+{
+  "universe": {
+    "source": "NSE Indices Ltd, NIFTY 50 constituents",
+    "url": "https://niftyindices.com/IndexConstituent/ind_nifty50list.csv",
+    "fetched_at": "2026-12-09T18:56:07+05:30",
+    "rows": 50,
+    "files": [
+      {
+        "file": "companies.csv",
+        "bytes": 3224,
+        "sha256": "cbbee4463069845245fe3a02c07c2f7a712f0fdce199229d4ba115e4e61bb353"
+      }
+    ],
+    "ok": true
+  },
+  "prices": {
+    "source": "Yahoo Finance via yfinance 1.8.0",
+    "period": "5y",
+    "fetched_at": "2026-12-09T18:58:53+05:30",
+    "rows": 60428,
+    "companies": 50,
+    "first_date": "2021-12-09",
+    "last_date": "2026-12-09",
+    "provisional_bar_dropped": null,
+    "adjustments": [
+      {
+        "company": "TMPV",
+        "rule": "demerger",
+        "series_starts": "2025-10-14",
+        "rows_dropped": 951
+      },
+      {
+        "company": "TRENT",
+        "rule": "split 1.5:1 left unadjusted by Yahoo",
+        "date": "2026-01-01",
+        "observed_ratio": 1.4936
+      },
+      {
+        "company": "ADANIENT",
+        "rule": "kept: no confirmed corporate action",
+        "date": "2023-02-01",
+        "observed_ratio": 1.3927
+      },
+      {
+        "company": "ADANIENT",
+        "rule": "kept: no confirmed corporate action",
+        "date": "2023-02-02",
+        "observed_ratio": 1.3642
+      }
+    ],
+    "missing": [],
+    "files": [
+      {
+        "file": "prices.csv.gz",
+        "bytes": 1035486,
+        "sha256": "2c72cb83cb4353756c4b827fcda4676e29f2fe46aed37a08ddf9243075ef3abf"
+      },
+      {
+        "file": "index.csv.gz",
+        "bytes": 8023,
+        "sha256": "eee51bd2e6978135436c2af985c4911f86bb4e543303d0e2385fdfff200ba3a7"
+      }
+    ],
+    "ok": true
+  },
+  "rbi": {
+    "source": "RBI press releases (rbi.org.in)",
+    "fetched_at": "2026-12-09T19:34:44+05:30",
+    "mpc_decisions": 8,
+    "feed_items_kept": 0,
+    "hike_reference_dates_2022_23": [
+      "2022-05-04",
+      "2022-06-08",
+      "2022-08-05",
+      "2022-09-30",
+      "2022-12-07",
+      "2023-02-08"
+    ],
+    "docs": 8,
+    "files": [
+      {
+        "file": "documents-rbi.jsonl.gz",
+        "bytes": 15847,
+        "sha256": "04f02531e8cab448fd1b6648225389946e6baf516440929d19b7c5c8374a78b3"
+      }
+    ],
+    "ok": true
+  },
+  "news": {
+    "source": "RSS: Economic Times, Mint, Business Standard, BusinessLine; Google News search RSS (whitelisted publishers)",
+    "fetched_at": "2026-12-09T19:05:40+05:30",
+    "items_seen": 1161,
+    "kept": 502,
+    "companies_with_news": 47,
+    "feed_status": {
+      "https://economictimes.indiatimes.com/markets/rssfeeds/1977021501.cms": "ok",
+      "https://economictimes.indiatimes.com/markets/stocks/news/rssfeeds/2146842.cms": "ok",
+      "https://www.livemint.com/rss/markets": "ok",
+      "https://www.livemint.com/rss/companies": "ok",
+      "https://www.business-standard.com/rss/markets-106.rss": "RuntimeError: HTTP 403 for https://www.business-standard.com/rss/markets-106.rss",
+      "https://www.business-standard.com/rss/companies-101.rss": "RuntimeError: HTTP 403 for https://www.business-standard.com/rss/companies-101.rss",
+      "https://www.thehindubusinessline.com/markets/feeder/default.rss": "ok",
+      "https://www.thehindubusinessline.com/companies/feeder/default.rss": "ok",
+      "gnews:ADANIENT": "ok",
+      "gnews:ADANIPORTS": "ok",
+      "gnews:APOLLOHOSP": "ok",
+      "gnews:ASIANPAINT": "ok",
+      "gnews:AXISBANK": "ok",
+      "gnews:BSE": "ok",
+      "gnews:BAJAJ-AUTO": "ok",
+      "gnews:BAJFINANCE": "ok",
+      "gnews:BAJAJFINSV": "ok",
+      "gnews:BEL": "ok",
+      "gnews:BHARTIARTL": "ok",
+      "gnews:CIPLA": "ok",
+      "gnews:COALINDIA": "ok",
+      "gnews:DRREDDY": "ok",
+      "gnews:EICHERMOT": "ok",
+      "gnews:ETERNAL": "ok",
+      "gnews:GRASIM": "ok",
+      "gnews:HCLTECH": "ok",
+      "gnews:HDFCBANK": "ok",
+      "gnews:HDFCLIFE": "ok",
+      "gnews:HINDALCO": "ok",
+      "gnews:HINDUNILVR": "ok",
+      "gnews:ICICIBANK": "ok",
+      "gnews:ITC": "ok",
+      "gnews:INFY": "ok",
+      "gnews:INDIGO": "ok",
+      "gnews:JSWSTEEL": "ok",
+      "gnews:JIOFIN": "ok",
+      "gnews:KOTAKBANK": "ok",
+      "gnews:LT": "ok",
+      "gnews:M&M": "ok",
+      "gnews:MARUTI": "ok",
+      "gnews:MAXHEALTH": "ok",
+      "gnews:NTPC": "ok",
+      "gnews:NESTLEIND": "ok",
+      "gnews:ONGC": "ok",
+      "gnews:POWERGRID": "ok",
+      "gnews:RELIANCE": "ok",
+      "gnews:SBILIFE": "ok",
+      "gnews:SHRIRAMFIN": "ok",
+      "gnews:SBIN": "ok",
+      "gnews:SUNPHARMA": "ok",
+      "gnews:TCS": "ok",
+      "gnews:TATACONSUM": "ok",
+      "gnews:TMPV": "ok",
+      "gnews:TATASTEEL": "ok",
+      "gnews:TECHM": "ok",
+      "gnews:TITAN": "ok",
+      "gnews:TRENT": "ok",
+      "gnews:ULTRACEMCO": "ok"
+    },
+    "docs": 502,
+    "files": [
+      {
+        "file": "documents-news.jsonl.gz",
+        "bytes": 234035,
+        "sha256": "da4ff2c5a8d640124ff807d72258defd41dbcf072ba9e34d00edf49378666848"
+      }
+    ],
+    "ok": true
+  },
+  "nse": {
+    "source": "NSE corporate announcements (nseindia.com API, PDFs on nsearchives.nseindia.in)",
+    "fetched_at": "2026-12-09T19:22:25+05:30",
+    "window_days": 400,
+    "raw_items": 8315,
+    "kept": 4974,
+    "by_kind": {
+      "filing": 4551,
+      "transcript": 216,
+      "result": 207
+    },
+    "with_pdf_text": 729,
+    "pdf_errors": 0,
+    "failed_symbols": {},
+    "skipped_categories": [
+      "Allotment of Securities",
+      "Amendment to AOA/MOA",
+      "Certificate under SEBI (Depositories and Participants) Regulations, 2018",
+      "Copy of Newspaper Publication",
+      "Disclosure under SEBI Takeover Regulations",
+      "ESOP/ESOS/ESPS",
+      "Incorporation",
+      "Issue of Securities",
+      "Loss of Share Certificates",
+      "Record Date",
+      "Shareholders meeting",
+      "Trading Window"
+    ],
+    "docs": 4974,
+    "files": [
+      {
+        "file": "documents-nse.jsonl.gz",
+        "bytes": 1886091,
+        "sha256": "e902cc5e2694cb9f1002834321a28ed232246b89246180008d3d2b83d9abfab6"
+      }
+    ],
+    "ok": true
+  }
+}

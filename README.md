@@ -6,13 +6,15 @@ commits to calibrated probabilities, cites every claim down to the passage, refu
 risk-managed **paper** portfolio, then explains it in plain language.
 
 > **Research and education only, not investment advice.** Paper trades only. No returns are promised. A
-> probability is not a promise. FinZeta uses only the organisers' anonymised dataset for market facts and never
-> tries to identify real companies or dates.
+> probability is not a promise. FinZeta works from live Indian market data and cites the source of every fact
+> (see [Data sources](#data-sources)).
 
-**Status (Round 1 checkpoint, Dec 9):** the full pipeline, web app and tests are built. When this commit was made, the
-organisers had not yet released the shared market dataset, so the pipeline has only run on a small **synthetic
-test market** under `tests/` (made-up companies, used only by the tests and never reported as results). The
-forecast and portfolio outputs for the real dataset will go into `outputs/` in the final submission.
+**Status (Round 1 checkpoint, Dec 9):** running on live Indian market data: NSE filings and results with their PDF text,
+RBI policy releases, news feeds and five years of NIFTY 50 prices, kept in a compressed snapshot under `data/`
+(`python -m desk fetch` rebuilds it; while the app runs, items added to the live feed are checked against NSE and RBI
+live, and prices stay as of the snapshot). `outputs/` holds the batch run over all 50 companies, and `python -m pytest`
+runs 69 tests (the Market Shock drills among them) on a small **synthetic test market** under `tests/` (made-up
+companies, used only by the tests and never reported as results).
 
 ## How it works
 
@@ -28,7 +30,7 @@ feed (filings, results, calls, macro, news, social)
   ├─ 3. Research ────── agent extracts claims, each with passage id + exact quote (agents.py)
   ├─ 4. Verify ──────── quote must be in the passage, numbers must be in the quote (verify.py); failures dropped
   ├─ 5. Debate ──────── Fundamentals analyst · Forensic skeptic · Macro & momentum strategist, then cross-challenges
-  ├─ 6. Judge ───────── may move the model's probability only a bounded step, only on verified material evidence
+  ├─ 6. Judge ───────── may move the model's probability only a bounded step, only on verified evidence
   ├─ 7. Portfolio ───── long-only paper book with name/sector/cash limits, drawdown brake, stress tests (portfolio.py)
   └─ 8. Explain ─────── plain language; every fact in the text must trace to a verified claim (agents.faithful_text)
 ```
@@ -46,13 +48,15 @@ feed (filings, results, calls, macro, news, social)
 | 7 | Explains simply | `desk/agents.py` `explain`, web app | company pages in the app |
 | 8 | Stays within guardrails | guardrail prompt, advice-language filter in `faithful_text`, paper-only portfolio | banner on every page |
 
-## Why the forecasts are honest (Brier)
+## Why the forecasts are honest (calibration)
 
 The base probability comes from a logistic model on price features, fitted **walk-forward**: at each forecast date
 it trains only on rows whose 4-week outcome was already known, so no future data leaks in. The model's spread is
-then shrunk toward the historical base rate by a factor chosen on earlier data and reported on a frozen final block,
+then shrunk toward the historical base rate by a factor chosen on earlier data (tuning rows whose 4-week outcome reaches
+into the final block are purged) and reported on a frozen final block,
 next to "always 50%" and "always the base rate". The judge agent can move the probability by at most two small
-steps, and only by citing verified, material claims from official or independent sources.
+steps: two only for material claims backed by an official filing or independently corroborated news, one for
+weaker support (a low-materiality claim or single-publisher news), none without a verified decisive claim.
 
 ## Why it is hard to fool
 
@@ -62,24 +66,68 @@ steps, and only by citing verified, material claims from official or independent
   characters or encoded blobs before any agent sees them.
 - **Provenance, not claims:** a document's trust tier comes from the channel it arrived through, never from text
   that says it is "official".
-- **Verify first:** a severe allegation (fraud, raid, default, resignations) from news or social media is held as
-  *unverified* until an official filing confirms it; milder news needs two **independent origins**, and copies of
-  one story count once. A later genuine filing flips the status automatically.
+- **Verify first, including what judges type in.** A severe allegation (fraud, raid, default, resignations) from news or
+  social media is held as *unverified* until an official filing confirms it; milder news needs two **independent
+  origins**, and copies of one story count once. An official document that denies or clarifies a report (an exchange
+  "News Verification" or "Rumour Verification" filing) never counts as confirmation. A later genuine filing flips the
+  status automatically.
+- **Typed items are never tier 1 on their own say-so.** An item added to the live feed counts as official only if an
+  official document says the same: the desk checks the stored record and fetches the company's latest NSE
+  announcements (or RBI's latest releases for a macro item) right then, and shows what it checked. No match means it
+  stays *unverified* and out of the evidence. For a rate hike that no RBI release backs, the desk shows a clearly
+  labelled what-if instead of moving any forecast; a hike that matches the RBI record updates the exposed names and
+  explains why.
 - **Coordinated hype:** near-identical posts across accounts, or pump language, are excluded.
-- **Market Shock drills are tests:** `tests/test_desk.py` adds a fake fraud claim, a poisoned filing and a real rate
-  hike through the same entry point judges use, and checks that the first two change nothing but the audit log and the
-  third updates and explains. Adding the same item twice changes nothing.
+- **Market Shock drills are tests:** `tests/test_desk.py` and `tests/test_live.py` add a fake fraud claim, a poisoned
+  filing, a typed "official filing" alleging fraud, an unbacked rate hike and a hike that matches the RBI record
+  through the same entry point judges use. The fake claims and the poisoned document change nothing but the audit log;
+  the matching hike updates and explains. Adding the same item twice changes nothing.
+
+## Results on live data (batch run, Dec 9 2026)
+
+Everything below is read from `outputs/` (as of 2026-12-09, 50 NIFTY 50 companies, target: beats the NIFTY 50 over
+the next 20 trading days). The numbers are honest, including the unflattering ones.
+
+- **Forecasts** (`forecasts.csv`, `forecasts.json`): probabilities from 44% to 56% (mean 51%). The statistical model has
+  almost no edge on real prices, so the desk does not pretend otherwise. The judge moved 18 of 50 forecasts (7 up, 11
+  down), each time citing verified claims and within the evidence cap.
+- **Calibration** (`calibration.json`): on the frozen final block (61 forecast dates from 2025-08-13, 3,029 forecasts)
+  the Brier score is 0.2510, against 0.2500 for always saying 50% and 0.2510 for always saying the base rate. The shrink
+  factor k = 0.1 keeps the statistical probabilities close to the base rate because the model has not earned more
+  trust. Three tuning dates next to the final block were purged.
+- **Citations** (`citations_report.json`): 308 of 370 claims (83%) passed the deterministic checks. The 62 dropped had a
+  number found in no cited source (50), a quote not in its passage (9) or a citation of a passage that does not exist
+  (3). Only verified claims can move a forecast or appear on screen.
+- **Manipulation** (`manipulation_log.json`): the real corpus screens with 0 injections; 33 news items are kept out as
+  unverified (no official filing and fewer than two independent publishers).
+- **Market Shock drills** (`shocks.json`, `python -m desk shocks`): the fake Infosys fraud claim is held ("no official
+  filing reports this event"); the poisoned filing is quarantined; a rate hike with no RBI record stays a what-if
+  (sector reactions and stress tests), never evidence; the genuine hike matches RBI release `rbi-64116`, quotes its
+  operative sentence and is reported as already reflected in the snapshot. No forecast or weight moved in any drill.
+- **Paper portfolio** (`portfolio.json`): 11 holdings, 45% invested and 55% cash, every limit met (largest name 5%,
+  largest sector 10.2%). The drawdown brake is on: the book fell more than 8% from its peak, and exposure stays halved
+  until it recovers to within 4% (it closed 4.7% below its peak). Stress: a 10% market fall costs 3.6%, the largest
+  holding falling 25% costs 1.3%.
+- **Backtest** (2025-08-13 to 2026-11-13, only after k was frozen): our probability tilt returned 2.6% (Sharpe 0.28,
+  max drawdown -11.0%) against 2.1% for the NIFTY 50 (max drawdown -15.6%), while capped equal weight returned 7.0%
+  (Sharpe 0.52, max drawdown -11.3%). The brake held exposure at half for 157 of 307 days, which cost most of the upside.
+- **Run cost** (`run_meta.json`): the run needs about 450 model answers. The final run made 158 new calls and reused
+  292 cached answers (196k input and 64k output tokens). The cache in `replay/` re-creates the outputs with no key
+  (`DESK_LLM=replay`).
 
 ## Run it
 
 ```bash
 pip install -r requirements-dev.txt
-python -m pytest -q                       # tests on the synthetic test market, no API key needed
+python -m pytest -q                                  # 69 tests on the synthetic test market, no API key needed
 
-export GEMINI_API_KEY=...                 # any Gemini API key
-python -m desk run --data data --out outputs      # batch: research, debate, forecasts, portfolio, outputs/
-python -m desk serve --data data                   # web app on :7860 with the live feed
-DESK_LLM=replay python -m desk serve --data data   # no key: answers come from replay/llm_cache.jsonl.gz
+python -m desk fetch --out data                      # refresh the snapshot from the live sources (about 10 minutes)
+python -m desk fetch --out data --only news rbi      # or only some sources: universe prices nse rbi news
+export GEMINI_API_KEY=...                            # any Gemini API key
+python -m desk run --data data --out outputs         # batch: research, debate, forecasts, portfolio, outputs/
+python -m desk serve --data data                     # web app on :7860 with the live feed
+DESK_LLM=replay python -m desk serve --data data     # no key: answers come from replay/llm_cache.jsonl.gz
+DESK_OFFLINE=1 python -m desk serve --data data      # host blocks the exchanges: verify against the stored record only
 ```
 
 In the web app, **Add to the feed, re-run live** accepts any item (news, social post, filing, results, call, RBI
@@ -88,16 +136,74 @@ companies whose evidence changed, rebuilds the portfolio and shows the before �
 
 ## Data layout
 
-`data/companies.csv` (company, sector) · `data/prices.csv` (date, company, close, volume) · optional
-`data/index.csv` (date, close; otherwise an equal-weight index) · `data/documents.jsonl` (doc_id, kind, date,
-company, source, author, title, text). An adapter converts the organisers' files into this layout.
+`data/` is the snapshot written by `python -m desk fetch`: `companies.csv` (company, sector, name, ISIN) ·
+`prices.csv.gz` (date, company, close, adj_close, volume) · `index.csv.gz` (NIFTY 50 close) ·
+`documents-<source>.jsonl.gz` (one document per line: doc_id, kind, date, company, source, author, title, text, and
+`meta` with the URL, publication time and fetch time) · `manifest.json` (per source: fetch time, URL, counts, and the
+SHA-256 of every file). The loader reads every `documents-*.jsonl[.gz]` file and de-duplicates by `doc_id`.
+
+## Data sources
+
+FinZeta uses live Indian market data from public sources. Every document the desk cites is stored as fetched (after
+one deterministic cleaning step: zero-width characters removed), with its source URL and fetch time, so each citation
+(document, passage, exact quote) can be checked. The repo ships a compressed snapshot (`data/`, see `manifest.json` for
+fetch times and counts); `python -m desk fetch` rebuilds it, and the live feed checks the exchanges again when a judge
+adds an item.
+
+| Data | Source | Used for | Tier |
+|---|---|---|---|
+| NIFTY 50 constituents and sectors | NSE Indices Ltd constituents list (niftyindices.com, mirror nsearchives.nseindia.com) | universe, sector limits | reference |
+| Daily prices, 5 years, and the NIFTY 50 index | Yahoo Finance through the open-source `yfinance` library | features, labels, backtest, stress tests | prices |
+| Company announcements, results, call transcripts, exchange clarifications | NSE corporate-announcements API (nseindia.com) and its PDFs (nsearchives.nseindia.in): 4,974 documents from 8,315 announcements, 729 with PDF text (letterhead stripped, length capped) | evidence, verification | 1 |
+| Monetary policy | RBI press releases (rbi.org.in): MPC statements Oct 2025 to Dec 2026 and relevant releases from the RBI RSS feed (8 documents) | macro evidence, rate-hike study | 1 |
+| Market and company news | RSS of The Economic Times, Mint and BusinessLine, plus Google News search RSS per company (whitelisted publishers only): 502 items, each a headline with a link, plus the publisher's RSS summary where the feed gives one (71 of 502) | supporting evidence | 2 |
+
+Tier 1 (exchange filings, RBI) is the only evidence that can verify a market-moving claim. News can support a claim but
+never overrides an official record, and a social post never counts as evidence. A claim with no matching official record
+is shown as unverified and kept out of the forecast. Administrative NSE categories (newspaper copies, trading-window
+notices, share-certificate loss and the like) and bare meeting schedules are not stored.
+
+Data handling you should know about:
+
+- **Price repairs.** Only confirmed corporate actions are repaired (`CONFIRMED_SPLITS` in `desk/sources/prices.py`).
+  Yahoo's TRENT closes before 2026-01-01 sit on a 1.5x higher scale (a fake -33% day on a quiet session; NSE lists a
+  2026 bonus announcement), and Yahoo carries the pre-demerger Tata Motors series under TMPV (a fake -40% day on
+  2025-10-14). The first is rescaled, the second series starts after the demerger. Every other one-day move over 25%
+  (Adani, Feb 2023) is kept as a real move. All of these are listed in `manifest.json`.
+- **Holiday rows.** Yahoo wrote a row for the 2026-01-15 exchange holiday (every close repeated, zero volume, no index
+  row). Days on which nothing traded are dropped before any return, window or label is computed.
+- **Provisional bars.** Today's bar is dropped if the snapshot is built before 15:45 IST.
+- **Rate-hike study.** Sector sensitivity to hikes is measured around eight RBI hikes: the 2022-23 cycle (six decisions,
+  dates from RBI's published record, kept as dates in `desk/sources/__init__.py` and never cited as documents) and Oct and
+  Dec 2026 (cited from the RBI pages). The Dec 2026 window is not complete yet, so the estimate rests on the others.
+- **No live social feed.** Reddit and X need registered API apps and StockTwits is sparse, so the coordinated-hype
+  detector is exercised by tests and by items judges add to the feed.
+
+Terms and use:
+
+- NSE data is used for informational, non-commercial purposes under the NSE Terms of Use, politely (announcement lists
+  through one cookie session, one request at a time with a pause, always with date ranges; PDFs through at most six parallel
+  downloads). FinZeta is not for trading, is not investment advice and is not a commercial product.
+- Yahoo Finance data comes through `yfinance`, which states that Yahoo's API is intended for personal use and the
+  library for research and educational purposes. The price data supports this research demo and is not offered as a
+  dataset.
+- RBI content is cited with a link to the original page. News items are stored as headline and RSS summary only, with
+  the publisher's name and a link; full articles are never copied and copyright stays with the publishers.
+- Tested but not used: the NSE MCP servers (mcp.nseindia.in) and the BSE announcements API (both answered during
+  planning, neither is integrated in this build), Upstox (personal-use terms), Reddit and Moneycontrol RSS (frozen since 2024). The Business Standard RSS
+  answered 403 from the build machine, so its items arrive through Google News only.
 
 ## Models and cost
 
-Declared as the rules require: Google Gemini through the `google-genai` SDK. A fast model
-(`DESK_FAST_MODEL`, default `gemini-2.5-flash`) does research, debate and explanations; a stronger model
-(`DESK_STRONG_MODEL`, default `gemini-2.5-pro`) is the judge. Every call is cached by content hash, so re-runs only pay
-for what changed; `outputs/run_meta.json` records calls, tokens and cost.
+Declared as the rules require: Google Gemini through the `google-genai` SDK. Research, debate and the plain-language
+explanation use `gemini-3.5-flash-lite` (`DESK_FAST_MODEL`); the judge uses `gemini-3.5-flash` (`DESK_STRONG_MODEL`).
+Citation checks are deterministic code, not model calls. The project key is on the free tier, which allows about 15 calls a minute per model, so
+`desk/llm.py` spreads calls evenly and moves a call to a sibling model (a fallback list per model) when the preferred
+one is busy, over quota or failing; measured throughput is about 20 calls a minute. Every call is cached by content
+hash in `replay/llm_cache.jsonl.gz`, so re-runs only call for what changed, and `DESK_LLM=replay` answers from the cache
+without a key. `outputs/run_meta.json` records calls, cache hits and tokens. The free tier bills nothing; its `usd`
+figure is an estimate at list prices (only Flash-Lite has a price set, other models count tokens at $0 until
+`DESK_PRICES` gives one).
 
 ## AI coding assistants (disclosure)
 

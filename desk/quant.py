@@ -27,7 +27,14 @@ FORMULAS = {
 
 
 def wide(prices: pd.DataFrame, col: str) -> pd.DataFrame:
-    return prices.pivot_table(index="date", columns="company", values=col).sort_index()
+    """Date x company panel. Days on which nothing traded are dropped: Yahoo writes a row on some exchange holidays
+    (2026-01-15: every close repeated, zero volume, no index row), and keeping it would count a holiday as a session
+    in every return, window and label."""
+    w = prices.pivot_table(index="date", columns="company", values=col).sort_index()
+    if "volume" in prices:
+        traded = prices.groupby("date")["volume"].sum()
+        w = w[w.index.isin(traded.index[traded > 0])]
+    return w
 
 
 def index_series(close: pd.DataFrame, index_close: pd.Series | None = None) -> pd.Series:
@@ -98,23 +105,36 @@ def walk_forward(panel: pd.DataFrame, lab: pd.DataFrame, horizon: int, step: int
         p = m.predict_proba(test[FEATURES])[:, 1]
         base = float(train["y"].mean())
         rows.append(pd.DataFrame({"p_model": p, "base_rate": base, "y": test["y"].values}, index=test.index))
-    return pd.concat(rows) if rows else pd.DataFrame(columns=["p_model", "base_rate", "y"])
+    out = pd.concat(rows) if rows else pd.DataFrame(columns=["p_model", "base_rate", "y"])
+    out.attrs.update(horizon=horizon, step=step)
+    return out
 
 
 def fit_shrink(oos: pd.DataFrame, holdout_frac: float = 0.3) -> dict:
-    """Pick k in p = base + k*(p_model - base) on the earlier part, then report everything on a frozen final block."""
+    """Pick k in p = base + k*(p_model - base) on the earlier part, then report everything on a frozen final block.
+    Tuning rows whose outcome window reaches into the final block are purged, so k never sees a held-out return."""
     if oos.empty:
         return {"k": 0.0, "note": "not enough history: forecasts fall back to the base rate"}
     dates = sorted(oos.index.get_level_values("date").unique())
-    cut = dates[int(len(dates) * (1 - holdout_frac))]
-    tune = oos[oos.index.get_level_values("date") < cut]
+    cut_i = int(len(dates) * (1 - holdout_frac))
+    cut = dates[cut_i]
+    # Forecast dates are `step` sessions apart and each is scored `horizon` sessions later, so a row j forecast dates
+    # before the cut may tune only if j * step >= horizon.
+    horizon, step = int(oos.attrs.get("horizon", 0)), max(1, int(oos.attrs.get("step", 1)))
+    end = cut_i - max(-(-horizon // step) - 1, 0)
+    tune = oos[oos.index.get_level_values("date").isin(dates[:end])]
     hold = oos[oos.index.get_level_values("date") >= cut]
     ks = np.linspace(0, 1, 11)
-    scores = [brier(tune["base_rate"] + k * (tune["p_model"] - tune["base_rate"]), tune["y"]) for k in ks]
-    k = round(float(ks[int(np.argmin(scores))]), 2)
+    if tune.empty or tune["y"].nunique() < 2:
+        k = 0.0
+    else:
+        scores = [brier(tune["base_rate"] + k * (tune["p_model"] - tune["base_rate"]), tune["y"]) for k in ks]
+        k = round(float(ks[int(np.argmin(scores))]), 2)
     p_hold = hold["base_rate"] + k * (hold["p_model"] - hold["base_rate"])
     return {
         "k": k,
+        "holdout_start": str(pd.Timestamp(cut).date()),
+        "purged_tuning_dates": int(cut_i - end),
         "holdout_rows": int(len(hold)),
         "holdout_dates": int(hold.index.get_level_values("date").nunique()),
         "brier_final": brier(p_hold, hold["y"]),

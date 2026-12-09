@@ -86,14 +86,30 @@ def checks(w: pd.Series, sector: pd.Series, lim: dict | None = None) -> dict:
     }
 
 
+def _brake_scale(drawdown: float, scale: float, lim: dict) -> float:
+    if drawdown <= -lim["dd_brake"] + 1e-12:
+        return lim["brake_scale"]
+    if drawdown > -lim["dd_brake"] / 2:
+        return 1.0
+    return scale
+
+
 def backtest(close: pd.DataFrame, oos: pd.DataFrame, panel: pd.DataFrame, sector: pd.Series, idx: pd.Series,
-             k: float, lim: dict | None = None) -> dict:
+             k: float, lim: dict | None = None, *, holdout_start: str | None = None) -> dict:
     """Weekly rebalance on out-of-sample probabilities. Weights set at date t earn returns from t+1.
-    The drawdown brake looks at the value at the rebalance date and acts on the next holding period."""
+    Start with fresh capital when k is frozen, and carry the closing brake state into the live rebalance."""
     lim = {**LIMITS, **(lim or {})}
+    if oos.empty:
+        return {"note": "not enough history for a backtest"}
     rets = close.pct_change().fillna(0)
     reb_dates = sorted(oos.index.get_level_values("date").unique())
+    if holdout_start is not None:
+        freeze = pd.Timestamp(holdout_start)
+        reb_dates = [t for t in reb_dates if t >= freeze]
     if len(reb_dates) < 3:
+        return {"note": "not enough history for a backtest"}
+    days = rets.index[(rets.index > reb_dates[0]) & (rets.index <= reb_dates[-1] + pd.Timedelta(days=10))]
+    if days.empty:
         return {"note": "not enough history for a backtest"}
     strategies = {"probability tilt (ours)": {}, "capped equal weight": {}, "capped inverse volatility": {}}
     for t in reb_dates:
@@ -103,22 +119,18 @@ def backtest(close: pd.DataFrame, oos: pd.DataFrame, panel: pd.DataFrame, sector
         strategies["probability tilt (ours)"][t] = build(p, vol, sector, lim)
         strategies["capped equal weight"][t] = equal_weight(list(p.index), sector, lim)
         strategies["capped inverse volatility"][t] = inverse_vol(vol, sector, lim)
-    out = {}
-    days = rets.index[(rets.index > reb_dates[0]) & (rets.index <= reb_dates[-1] + pd.Timedelta(days=10))]
+    out = {"period_start": str(reb_dates[0].date()), "period_end": str(days[-1].date())}
     for name, book in strategies.items():
-        value, peak, scale, curve = 1.0, 1.0, 1.0, []
+        value, peak, scale, curve = 1.0, 1.0, 1.0, [(reb_dates[0], 1.0)]
         current = pd.Series(dtype=float)
         held_t = None
         brake_days = 0
+        uses_brake = name.startswith("probability")
         for d in days:
             prior = [t for t in reb_dates if t < d]
             if prior and prior[-1] != held_t:
-                dd = value / peak - 1
-                if name.startswith("probability"):
-                    if dd < -lim["dd_brake"]:
-                        scale = lim["brake_scale"]
-                    elif dd > -lim["dd_brake"] / 2:
-                        scale = 1.0
+                if uses_brake:
+                    scale = _brake_scale(value / peak - 1, scale, lim)
                 current = book[prior[-1]] * scale
                 held_t = prior[-1]
             r = float((current * rets.loc[d].reindex(current.index).fillna(0)).sum()) if not current.empty else 0.0
@@ -130,27 +142,30 @@ def backtest(close: pd.DataFrame, oos: pd.DataFrame, panel: pd.DataFrame, sector
         dr = s.pct_change().dropna()
         sharpe = float(dr.mean() / dr.std() * np.sqrt(252)) if dr.std() > 0 else 0.0
         out[name] = {"total_return": round(float(s.iloc[-1] - 1), 4), "sharpe": round(sharpe, 2),
-                     "max_drawdown": round(float((s / s.cummax() - 1).min()), 4), "days": int(len(s)),
+                     "max_drawdown": round(float((s / s.cummax() - 1).min()), 4), "days": int(len(days)),
                      "brake_days": int(brake_days)}
-    ix = idx.reindex(days).dropna()
+        if uses_brake:
+            drawdown = value / peak - 1
+            out["brake"] = {"drawdown": round(drawdown, 4), "exposure_scale": _brake_scale(drawdown, scale, lim)}
+    ix = idx.reindex(days.insert(0, reb_dates[0])).dropna()
     if len(ix) > 1:
         ir = ix.pct_change().dropna()
         out["index (benchmark)"] = {"total_return": round(float(ix.iloc[-1] / ix.iloc[0] - 1), 4),
                                     "sharpe": round(float(ir.mean() / ir.std() * np.sqrt(252)), 2) if ir.std() > 0 else 0.0,
-                                    "max_drawdown": round(float((ix / ix.cummax() - 1).min()), 4), "days": int(len(ix))}
+                                    "max_drawdown": round(float((ix / ix.cummax() - 1).min()), 4), "days": int(len(ir))}
     return out
 
 
 def rate_sensitivity(close: pd.DataFrame, sector: pd.Series, idx: pd.Series, hike_dates: list, days: int = 5) -> dict[str, float]:
-    """Average sector excess return over `days` trading days after each past rate hike in the dataset."""
+    """Average sector excess return from the close before each past rate hike to `days` sessions after it (day 0 included)."""
     if not hike_dates:
         return {}
     res: dict[str, list[float]] = {}
     for h in hike_dates:
-        after = close.index[close.index >= pd.Timestamp(h)]
-        if len(after) <= days:
+        pos = int(close.index.searchsorted(pd.Timestamp(h)))  # first trading day on/after the decision
+        if pos < 1 or pos + days - 1 >= len(close.index):
             continue
-        t0, t1 = after[0], after[days]
+        t0, t1 = close.index[pos - 1], close.index[pos + days - 1]  # last close before it -> `days` sessions later
         ex = (close.loc[t1] / close.loc[t0] - 1) - (idx.loc[t1] / idx.loc[t0] - 1)
         for sec, v in ex.groupby(sector.reindex(ex.index)).mean().items():
             res.setdefault(sec, []).append(float(v))

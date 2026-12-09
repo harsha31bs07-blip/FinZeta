@@ -50,8 +50,8 @@ def test_copies_of_one_story_count_once():
 
 def test_later_official_filing_flips_rumour():
     m = market()
-    filing = Document(doc_id="S05-F9", kind=Kind.FILING, date=m.docs[0].date, company="S05", source="exchange",
-                      text="The company has received a notice and a forensic audit has been ordered into the fraud allegations.")
+    filing = Document(doc_id="S05-F9", kind=Kind.FILING, date=m.prices["date"].max().date(), company="S05", source="exchange",
+                      text="A forensic audit established accounting fraud at Company S05.")
     s = guard.screen(m.docs + [filing])
     assert s["N-RUMOUR"].status == DocStatus.ACCEPTED
 

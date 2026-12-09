@@ -1,0 +1,179 @@
+{
+ "as_of": "2026-12-09",
+ "positions": [
+  {
+   "company": "EICHERMOT",
+   "sector": "Automobile and Auto Components",
+   "weight": 0.05,
+   "p_final": 0.5552,
+   "vol_20d": 0.2615
+  },
+  {
+   "company": "INFY",
+   "sector": "Information Technology",
+   "weight": 0.05,
+   "p_final": 0.554,
+   "vol_20d": 0.3214
+  },
+  {
+   "company": "ETERNAL",
+   "sector": "Consumer Services",
+   "weight": 0.05,
+   "p_final": 0.5562,
+   "vol_20d": 0.3484
+  },
+  {
+   "company": "TCS",
+   "sector": "Information Technology",
+   "weight": 0.05,
+   "p_final": 0.5543,
+   "vol_20d": 0.3602
+  },
+  {
+   "company": "TRENT",
+   "sector": "Consumer Services",
+   "weight": 0.05,
+   "p_final": 0.5563,
+   "vol_20d": 0.2751
+  },
+  {
+   "company": "SBIN",
+   "sector": "Financial Services",
+   "weight": 0.05,
+   "p_final": 0.5553,
+   "vol_20d": 0.2629
+  },
+  {
+   "company": "KOTAKBANK",
+   "sector": "Financial Services",
+   "weight": 0.05,
+   "p_final": 0.5542,
+   "vol_20d": 0.2285
+  },
+  {
+   "company": "CIPLA",
+   "sector": "Healthcare",
+   "weight": 0.0486,
+   "p_final": 0.5213,
+   "vol_20d": 0.1855
+  },
+  {
+   "company": "HINDUNILVR",
+   "sector": "Fast Moving Consumer Goods",
+   "weight": 0.0401,
+   "p_final": 0.5218,
+   "vol_20d": 0.3118
+  },
+  {
+   "company": "BEL",
+   "sector": "Capital Goods",
+   "weight": 0.0096,
+   "p_final": 0.5203,
+   "vol_20d": 0.2171
+  },
+  {
+   "company": "HCLTECH",
+   "sector": "Information Technology",
+   "weight": 0.0017,
+   "p_final": 0.5201,
+   "vol_20d": 0.4079
+  }
+ ],
+ "cash": 0.55,
+ "checks": {
+  "max_name": 0.05,
+  "max_name_limit": 0.1,
+  "max_sector": 0.1017,
+  "max_sector_limit": 0.25,
+  "cash": 0.55,
+  "min_cash": 0.1,
+  "ok": true
+ },
+ "stress": [
+  {
+   "scenario": "Market falls 10%",
+   "pnl": -0.0362,
+   "how": "each holding moves beta x -10%"
+  },
+  {
+   "scenario": "RBI rate hike",
+   "pnl": 0.0008,
+   "how": "sector reactions to past rate hikes in the dataset"
+  },
+  {
+   "scenario": "Largest holding falls 25%",
+   "pnl": -0.0125,
+   "how": "EICHERMOT -25%"
+  },
+  {
+   "scenario": "Sector Information Technology falls 15%",
+   "pnl": -0.0153,
+   "how": "largest sector exposure -15%"
+  }
+ ],
+ "limits": {
+  "max_name": 0.1,
+  "max_sector": 0.25,
+  "min_cash": 0.1,
+  "min_edge": 0.02,
+  "dd_brake": 0.08,
+  "brake_scale": 0.5,
+  "vol_floor": 0.1
+ },
+ "rate_sensitivity": {
+  "Automobile and Auto Components": -0.0012,
+  "Capital Goods": 0.004,
+  "Construction": 0.0124,
+  "Construction Materials": -0.0049,
+  "Consumer Durables": -0.0032,
+  "Consumer Services": 0.0091,
+  "Fast Moving Consumer Goods": -0.0074,
+  "Financial Services": -0.0005,
+  "Healthcare": -0.0101,
+  "Information Technology": 0.0073,
+  "Metals & Mining": -0.0147,
+  "Oil Gas & Consumable Fuels": 0.001,
+  "Power": 0.0023,
+  "Services": -0.0157,
+  "Telecommunication": 0.0072
+ },
+ "brake": {
+  "drawdown": -0.0473,
+  "exposure_scale": 0.5
+ },
+ "backtest": {
+  "period_start": "2025-08-13",
+  "period_end": "2026-11-13",
+  "probability tilt (ours)": {
+   "total_return": 0.0262,
+   "sharpe": 0.28,
+   "max_drawdown": -0.11,
+   "days": 307,
+   "brake_days": 157
+  },
+  "brake": {
+   "drawdown": -0.0473,
+   "exposure_scale": 0.5
+  },
+  "capped equal weight": {
+   "total_return": 0.0704,
+   "sharpe": 0.52,
+   "max_drawdown": -0.1132,
+   "days": 307,
+   "brake_days": 0
+  },
+  "capped inverse volatility": {
+   "total_return": 0.0685,
+   "sharpe": 0.53,
+   "max_drawdown": -0.108,
+   "days": 307,
+   "brake_days": 0
+  },
+  "index (benchmark)": {
+   "total_return": 0.0213,
+   "sharpe": 0.2,
+   "max_drawdown": -0.1556,
+   "days": 307
+  }
+ }
+}

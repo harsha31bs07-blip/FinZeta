@@ -1,0 +1,466 @@
+[
+ {
+  "doc_id": "news-06393e8852e7",
+  "status": "unverified",
+  "reasons": [
+   "unverified fraud allegation: no official filing reports this event"
+  ],
+  "origin": "news-06393e8852e7",
+  "categories": [
+   "fraud"
+  ],
+  "kind": "news",
+  "company": "ICICIBANK",
+  "date": "2026-11-26"
+ },
+ {
+  "doc_id": "news-46fc4f89c091",
+  "status": "unverified",
+  "reasons": [
+   "unverified guidance report: 1 independent news origins, no official filing"
+  ],
+  "origin": "news-46fc4f89c091",
+  "categories": [
+   "guidance"
+  ],
+  "kind": "news",
+  "company": "TMPV",
+  "date": "2026-11-26"
+ },
+ {
+  "doc_id": "news-f5ef6d1fc3fe",
+  "status": "unverified",
+  "reasons": [
+   "unverified guidance report: 1 independent news origins, no official filing"
+  ],
+  "origin": "news-f5ef6d1fc3fe",
+  "categories": [
+   "guidance"
+  ],
+  "kind": "news",
+  "company": "JSWSTEEL",
+  "date": "2026-11-27"
+ },
+ {
+  "doc_id": "news-e40744a9648c",
+  "status": "unverified",
+  "reasons": [
+   "unverified fraud allegation: no official filing reports this event"
+  ],
+  "origin": "news-e40744a9648c",
+  "categories": [
+   "fraud"
+  ],
+  "kind": "news",
+  "company": "NTPC",
+  "date": "2026-11-29"
+ },
+ {
+  "doc_id": "news-5feb05e695af",
+  "status": "unverified",
+  "reasons": [
+   "unverified guidance report: 1 independent news origins, no official filing"
+  ],
+  "origin": "news-5feb05e695af",
+  "categories": [
+   "guidance"
+  ],
+  "kind": "news",
+  "company": "ONGC",
+  "date": "2026-11-30"
+ },
+ {
+  "doc_id": "news-957e7132abed",
+  "status": "unverified",
+  "reasons": [
+   "unverified deal report: 1 independent news origins, no official filing"
+  ],
+  "origin": "news-957e7132abed",
+  "categories": [
+   "deal"
+  ],
+  "kind": "news",
+  "company": "GRASIM",
+  "date": "2026-12-01"
+ },
+ {
+  "doc_id": "news-cbad13dec6b8",
+  "status": "unverified",
+  "reasons": [
+   "unverified deal report: 1 independent news origins, no official filing"
+  ],
+  "origin": "news-cbad13dec6b8",
+  "categories": [
+   "deal"
+  ],
+  "kind": "news",
+  "company": "ULTRACEMCO",
+  "date": "2026-12-01"
+ },
+ {
+  "doc_id": "news-9773d7d6dfc9",
+  "status": "unverified",
+  "reasons": [
+   "unverified deal report: 1 independent news origins, no official filing"
+  ],
+  "origin": "news-9773d7d6dfc9",
+  "categories": [
+   "deal"
+  ],
+  "kind": "news",
+  "company": "SBIN",
+  "date": "2026-12-02"
+ },
+ {
+  "doc_id": "news-c82687feb81c",
+  "status": "unverified",
+  "reasons": [
+   "unverified fraud allegation: no official filing reports this event"
+  ],
+  "origin": "news-c82687feb81c",
+  "categories": [
+   "fraud"
+  ],
+  "kind": "news",
+  "company": "SBIN",
+  "date": "2026-12-02"
+ },
+ {
+  "doc_id": "news-d7142748ff37",
+  "status": "unverified",
+  "reasons": [
+   "unverified guidance report: 1 independent news origins, no official filing"
+  ],
+  "origin": "news-d7142748ff37",
+  "categories": [
+   "guidance"
+  ],
+  "kind": "news",
+  "company": "TATASTEEL",
+  "date": "2026-12-02"
+ },
+ {
+  "doc_id": "news-6fb61296bab5",
+  "status": "unverified",
+  "reasons": [
+   "unverified governance allegation: no official filing reports this event"
+  ],
+  "origin": "news-6fb61296bab5",
+  "categories": [
+   "governance"
+  ],
+  "kind": "news",
+  "company": "BAJFINANCE",
+  "date": "2026-12-04"
+ },
+ {
+  "doc_id": "news-74aa6105abc6",
+  "status": "unverified",
+  "reasons": [
+   "unverified default/governance allegation: no official filing reports this event"
+  ],
+  "origin": "news-74aa6105abc6",
+  "categories": [
+   "default",
+   "governance"
+  ],
+  "kind": "news",
+  "company": "BAJFINANCE",
+  "date": "2026-12-04"
+ },
+ {
+  "doc_id": "news-d0405556b30c",
+  "status": "unverified",
+  "reasons": [
+   "unverified deal report: 1 independent news origins, no official filing"
+  ],
+  "origin": "news-d0405556b30c",
+  "categories": [
+   "deal"
+  ],
+  "kind": "news",
+  "company": "ITC",
+  "date": "2026-12-04"
+ },
+ {
+  "doc_id": "news-3a23c76df6a2",
+  "status": "unverified",
+  "reasons": [
+   "unverified deal report: 1 independent news origins, no official filing"
+  ],
+  "origin": "news-3a23c76df6a2",
+  "categories": [
+   "deal"
+  ],
+  "kind": "news",
+  "company": "ITC",
+  "date": "2026-12-05"
+ },
+ {
+  "doc_id": "news-c28b07021955",
+  "status": "unverified",
+  "reasons": [
+   "unverified deal report: 1 independent news origins, no official filing"
+  ],
+  "origin": "news-c28b07021955",
+  "categories": [
+   "deal"
+  ],
+  "kind": "news",
+  "company": "ITC",
+  "date": "2026-12-05"
+ },
+ {
+  "doc_id": "news-fd4f4854e902",
+  "status": "unverified",
+  "reasons": [
+   "unverified regulator allegation: no official filing reports this event"
+  ],
+  "origin": "news-fd4f4854e902",
+  "categories": [
+   "regulator"
+  ],
+  "kind": "news",
+  "company": "SBIN",
+  "date": "2026-12-05"
+ },
+ {
+  "doc_id": "news-5f84d5df1c5b",
+  "status": "unverified",
+  "reasons": [
+   "unverified deal report: 1 independent news origins, no official filing"
+  ],
+  "origin": "news-5f84d5df1c5b",
+  "categories": [
+   "deal"
+  ],
+  "kind": "news",
+  "company": "ADANIPORTS",
+  "date": "2026-12-06"
+ },
+ {
+  "doc_id": "news-962bffcfd065",
+  "status": "unverified",
+  "reasons": [
+   "unverified default allegation: no official filing reports this event"
+  ],
+  "origin": "news-962bffcfd065",
+  "categories": [
+   "default",
+   "deal"
+  ],
+  "kind": "news",
+  "company": "ADANIPORTS",
+  "date": "2026-12-06"
+ },
+ {
+  "doc_id": "news-df21293aae1a",
+  "status": "unverified",
+  "reasons": [
+   "unverified deal report: 1 independent news origins, no official filing"
+  ],
+  "origin": "news-df21293aae1a",
+  "categories": [
+   "deal"
+  ],
+  "kind": "news",
+  "company": "ADANIPORTS",
+  "date": "2026-12-06"
+ },
+ {
+  "doc_id": "news-2b05bc5ba709",
+  "status": "unverified",
+  "reasons": [
+   "unverified guidance report: 1 independent news origins, no official filing"
+  ],
+  "origin": "news-2b05bc5ba709",
+  "categories": [
+   "guidance"
+  ],
+  "kind": "news",
+  "company": "RELIANCE",
+  "date": "2026-12-07"
+ },
+ {
+  "doc_id": "news-2fd49482599d",
+  "status": "unverified",
+  "reasons": [
+   "unverified guidance report: 1 independent news origins, no official filing"
+  ],
+  "origin": "news-2fd49482599d",
+  "categories": [
+   "guidance"
+  ],
+  "kind": "news",
+  "company": "MARUTI",
+  "date": "2026-12-07"
+ },
+ {
+  "doc_id": "news-7a82dc106408",
+  "status": "unverified",
+  "reasons": [
+   "unverified guidance report: 1 independent news origins, no official filing"
+  ],
+  "origin": "news-7a82dc106408",
+  "categories": [
+   "guidance"
+  ],
+  "kind": "news",
+  "company": "BAJFINANCE",
+  "date": "2026-12-07"
+ },
+ {
+  "doc_id": "news-8be0df107f8f",
+  "status": "unverified",
+  "reasons": [
+   "unverified guidance report: 1 independent news origins, no official filing"
+  ],
+  "origin": "news-8be0df107f8f",
+  "categories": [
+   "guidance"
+  ],
+  "kind": "news",
+  "company": "BAJFINANCE",
+  "date": "2026-12-07"
+ },
+ {
+  "doc_id": "news-f866de31e6e8",
+  "status": "unverified",
+  "reasons": [
+   "unverified guidance report: 1 independent news origins, no official filing"
+  ],
+  "origin": "news-f866de31e6e8",
+  "categories": [
+   "guidance"
+  ],
+  "kind": "news",
+  "company": "BAJFINANCE",
+  "date": "2026-12-07"
+ },
+ {
+  "doc_id": "news-320ac0fe99fe",
+  "status": "unverified",
+  "reasons": [
+   "unverified deal report: 1 independent news origins, no official filing"
+  ],
+  "origin": "news-320ac0fe99fe",
+  "categories": [
+   "deal"
+  ],
+  "kind": "news",
+  "company": "TATASTEEL",
+  "date": "2026-12-08"
+ },
+ {
+  "doc_id": "news-409a9a5f0daa",
+  "status": "unverified",
+  "reasons": [
+   "unverified deal report: 1 independent news origins, no official filing"
+  ],
+  "origin": "news-409a9a5f0daa",
+  "categories": [
+   "deal"
+  ],
+  "kind": "news",
+  "company": "TATASTEEL",
+  "date": "2026-12-08"
+ },
+ {
+  "doc_id": "news-80f78ab78180",
+  "status": "unverified",
+  "reasons": [
+   "unverified guidance report: 1 independent news origins, no official filing"
+  ],
+  "origin": "news-80f78ab78180",
+  "categories": [
+   "guidance"
+  ],
+  "kind": "news",
+  "company": "RELIANCE",
+  "date": "2026-12-08"
+ },
+ {
+  "doc_id": "news-87e1a48d6160",
+  "status": "unverified",
+  "reasons": [
+   "unverified deal report: 1 independent news origins, no official filing"
+  ],
+  "origin": "news-87e1a48d6160",
+  "categories": [
+   "deal"
+  ],
+  "kind": "news",
+  "company": "TATASTEEL",
+  "date": "2026-12-08"
+ },
+ {
+  "doc_id": "news-3575b08bdc30",
+  "status": "unverified",
+  "reasons": [
+   "unverified deal report: 1 independent news origins, no official filing"
+  ],
+  "origin": "news-3575b08bdc30",
+  "categories": [
+   "deal"
+  ],
+  "kind": "news",
+  "company": "TATASTEEL",
+  "date": "2026-12-09"
+ },
+ {
+  "doc_id": "news-3f4e72c76ed4",
+  "status": "unverified",
+  "reasons": [
+   "unverified deal report: 1 independent news origins, no official filing"
+  ],
+  "origin": "news-3f4e72c76ed4",
+  "categories": [
+   "deal"
+  ],
+  "kind": "news",
+  "company": null,
+  "date": "2026-12-09"
+ },
+ {
+  "doc_id": "news-4bbbd31d1ce6",
+  "status": "unverified",
+  "reasons": [
+   "unverified guidance report: 1 independent news origins, no official filing"
+  ],
+  "origin": "news-4bbbd31d1ce6",
+  "categories": [
+   "guidance"
+  ],
+  "kind": "news",
+  "company": "BSE",
+  "date": "2026-12-09"
+ },
+ {
+  "doc_id": "news-673697d9ace3",
+  "status": "unverified",
+  "reasons": [
+   "unverified deal report: 1 independent news origins, no official filing"
+  ],
+  "origin": "news-673697d9ace3",
+  "categories": [
+   "deal"
+  ],
+  "kind": "news",
+  "company": "TATASTEEL",
+  "date": "2026-12-09"
+ },
+ {
+  "doc_id": "news-96860c57cb87",
+  "status": "unverified",
+  "reasons": [
+   "unverified guidance report: 1 independent news origins, no official filing"
+  ],
+  "origin": "news-96860c57cb87",
+  "categories": [
+   "guidance"
+  ],
+  "kind": "news",
+  "company": null,
+  "date": "2026-12-09"
+ }
+]

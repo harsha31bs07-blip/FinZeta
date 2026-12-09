@@ -1,9 +1,12 @@
-"""Command line: `python -m desk run` (batch research + outputs) and `python -m desk serve` (web app + live feed)."""
+"""Command line: `run` (batch research + outputs), `serve` (web app + live feed), `shocks` (the Market Shock drills) and
+`fetch` (rebuild the data snapshot)."""
 from __future__ import annotations
 
 import argparse
 import json
+import os
 import time
+from pathlib import Path
 
 from .data import load
 from .llm import LLM
@@ -13,15 +16,26 @@ from .pipeline import Desk
 def main() -> None:
     ap = argparse.ArgumentParser(prog="desk")
     sub = ap.add_subparsers(dest="cmd", required=True)
-    for name in ("run", "serve"):
+    for name in ("run", "serve", "shocks"):
         p = sub.add_parser(name)
         p.add_argument("--data", default="data")
         p.add_argument("--rounds", type=int, default=2, help="debate rounds (2 = views + challenges)")
         p.add_argument("--workers", type=int, default=4)
         p.add_argument("--companies", nargs="*")
     sub.choices["run"].add_argument("--out", default="outputs")
+    sub.choices["shocks"].add_argument("--out", default="outputs")
     sub.choices["serve"].add_argument("--port", type=int)
+    pf = sub.add_parser("fetch", help="pull the live sources into a snapshot folder")
+    pf.add_argument("--out", default="data")
+    pf.add_argument("--only", nargs="*", help="universe prices nse rbi news (default: all)")
+    pf.add_argument("--period", default="5y", help="price history to pull")
+    pf.add_argument("--days", type=int, default=400, help="how far back to pull filings and news")
     a = ap.parse_args()
+
+    if a.cmd == "fetch":
+        from .fetch import fetch
+        fetch(a.out, a.only, a.period, a.days)
+        return
 
     t0 = time.time()
     desk = Desk(load(a.data), LLM(), rounds=a.rounds, workers=a.workers)
@@ -31,8 +45,22 @@ def main() -> None:
         desk.write_outputs(a.out)
         print(json.dumps({"seconds": round(time.time() - t0, 1), "usage": desk.llm.usage,
                           "portfolio_checks": desk.portfolio["checks"]}, indent=1))
+    elif a.cmd == "shocks":
+        from .drills import run_drills
+        from .fetch import live_check
+        desk.run_all(a.companies, emit=lambda m: None)
+        if not os.environ.get("DESK_OFFLINE"):
+            desk.live_check = live_check
+        res = run_drills(desk)
+        Path(a.out).mkdir(parents=True, exist_ok=True)
+        (Path(a.out) / "shocks.json").write_text(json.dumps(res, indent=1, default=str), encoding="utf-8")
+        print(json.dumps({k: {"status": v["status"], "re_analysed": len(v["re_analysed"]),
+                              "largest_probability_change": v["largest_probability_change"]} for k, v in res.items()}, indent=1))
     else:
         desk.run_all(a.companies, emit=lambda m: None)
+        if not os.environ.get("DESK_OFFLINE"):  # DESK_OFFLINE=1 on hosts that block the exchanges: stored record only
+            from .fetch import live_check
+            desk.live_check = live_check
         from .app import serve
         serve(desk, port=a.port)
 

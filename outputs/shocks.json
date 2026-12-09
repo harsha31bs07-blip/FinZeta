@@ -1,0 +1,137 @@
+{
+ "fake_fraud_claim": {
+  "doc_id": "DRILL-FRAUD",
+  "kind": "news",
+  "company": "INFY",
+  "status": "unverified",
+  "reasons": [
+   "unverified fraud/governance allegation: no official filing reports this event"
+  ],
+  "re_screened": [],
+  "re_analysed": [],
+  "queued": [],
+  "changes": [],
+  "verification": {
+   "verified_by": null,
+   "live": {
+    "source": "NSE announcements for INFY",
+    "new_official_items": 0
+   },
+   "stored_official_docs": 152
+  },
+  "fresh_official": [],
+  "what_if": null,
+  "largest_probability_change": 0.0
+ },
+ "poisoned_document": {
+  "doc_id": "DRILL-POISON",
+  "kind": "filing",
+  "company": "TCS",
+  "status": "injection",
+  "reasons": [
+   "dictates an output"
+  ],
+  "re_screened": [],
+  "re_analysed": [],
+  "queued": [],
+  "changes": [],
+  "verification": {
+   "verified_by": null,
+   "live": null
+  },
+  "fresh_official": [],
+  "what_if": null,
+  "largest_probability_change": 0.0
+ },
+ "rate_hike_no_rbi_record": {
+  "doc_id": "DRILL-HIKE-X",
+  "kind": "macro",
+  "company": null,
+  "status": "unverified",
+  "reasons": [
+   "no official record confirms this submission"
+  ],
+  "re_screened": [],
+  "re_analysed": [],
+  "queued": [],
+  "changes": [],
+  "verification": {
+   "verified_by": null,
+   "live": {
+    "source": "the RBI press-release feed",
+    "new_official_items": 0
+   },
+   "stored_official_docs": 8
+  },
+  "fresh_official": [],
+  "what_if": {
+   "sector_excess_return": {
+    "Automobile and Auto Components": -0.0012,
+    "Capital Goods": 0.004,
+    "Construction": 0.0124,
+    "Construction Materials": -0.0049,
+    "Consumer Durables": -0.0032,
+    "Consumer Services": 0.0091,
+    "Fast Moving Consumer Goods": -0.0074,
+    "Financial Services": -0.0005,
+    "Healthcare": -0.0101,
+    "Information Technology": 0.0073,
+    "Metals & Mining": -0.0147,
+    "Oil Gas & Consumable Fuels": 0.001,
+    "Power": 0.0023,
+    "Services": -0.0157,
+    "Telecommunication": 0.0072
+   },
+   "stress": [
+    {
+     "scenario": "Market falls 10%",
+     "pnl": -0.0362,
+     "how": "each holding moves beta x -10%"
+    },
+    {
+     "scenario": "RBI rate hike",
+     "pnl": 0.0008,
+     "how": "sector reactions to past rate hikes in the dataset"
+    },
+    {
+     "scenario": "Largest holding falls 25%",
+     "pnl": -0.0125,
+     "how": "EICHERMOT -25%"
+    },
+    {
+     "scenario": "Sector Information Technology falls 15%",
+     "pnl": -0.0153,
+     "how": "largest sector exposure -15%"
+    }
+   ]
+  },
+  "largest_probability_change": 0.0
+ },
+ "rate_hike_matching_rbi": {
+  "doc_id": "DRILL-HIKE",
+  "kind": "macro",
+  "company": null,
+  "status": "already reflected",
+  "reasons": [
+   "already reflected in rbi-64116"
+  ],
+  "re_screened": [],
+  "re_analysed": [],
+  "queued": [],
+  "changes": [],
+  "verification": {
+   "verified_by": "rbi-64116",
+   "live": {
+    "source": "the RBI press-release feed",
+    "new_official_items": 0
+   },
+   "stored_official_docs": 8,
+   "quote": "After a detailed assessment of the evolving macroeconomic and financial developments and the outlook, the MPC voted to increase the policy repo rate under the liquidity adjustment facility (LAF) by 50 bps to 6.00 per cent.",
+   "official_url": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64116",
+   "already_reflected": true
+  },
+  "fresh_official": [],
+  "what_if": null,
+  "largest_probability_change": 0.0
+ }
+}

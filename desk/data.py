@@ -7,6 +7,7 @@
 """
 from __future__ import annotations
 
+import gzip
 import json
 from dataclasses import dataclass
 from pathlib import Path
@@ -33,15 +34,34 @@ def load(path: str | Path) -> Market:
     companies = pd.read_csv(path / "companies.csv", dtype=str)
     if "sector" not in companies:
         companies["sector"] = "Unknown"
-    prices = pd.read_csv(path / "prices.csv", parse_dates=["date"])
+    prices = pd.read_csv(_first(path, "prices.csv"), parse_dates=["date"])
     prices["company"] = prices["company"].astype(str)
     index = None
-    if (path / "index.csv").exists():
-        ix = pd.read_csv(path / "index.csv", parse_dates=["date"])
+    if _first(path, "index.csv", required=False):
+        ix = pd.read_csv(_first(path, "index.csv"), parse_dates=["date"])
         index = ix.set_index("date")["close"].sort_index()
-    docs = []
-    with open(path / "documents.jsonl", encoding="utf-8") as f:
-        for line in f:
-            if line.strip():
-                docs.append(Document.model_validate(json.loads(line)))
+    docs, seen = [], set()
+    # one file per source (documents-nse.jsonl.gz, documents-news.jsonl.gz, ...) so each can be refreshed alone
+    files = sorted(path.glob("documents*.jsonl")) + sorted(path.glob("documents*.jsonl.gz"))
+    if not files:
+        raise FileNotFoundError(path / "documents.jsonl")
+    for docs_path in files:
+        opener = gzip.open if docs_path.suffix == ".gz" else open
+        with opener(docs_path, "rt", encoding="utf-8") as f:
+            for line in f:
+                if line.strip():
+                    d = Document.model_validate(json.loads(line))
+                    if d.doc_id not in seen:
+                        seen.add(d.doc_id)
+                        docs.append(d)
     return Market(companies=companies, prices=prices, index=index, docs=docs)
+
+
+def _first(path: Path, name: str, required: bool = True) -> Path | None:
+    """Accept either name or name.gz (snapshots are stored compressed to keep the repo small)."""
+    for cand in (path / name, path / (name + ".gz")):
+        if cand.exists():
+            return cand
+    if required:
+        raise FileNotFoundError(path / name)
+    return None

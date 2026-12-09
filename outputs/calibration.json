@@ -1,0 +1,19 @@
+{
+ "k": 0.1,
+ "holdout_start": "2025-08-13",
+ "purged_tuning_dates": 3,
+ "holdout_rows": 3029,
+ "holdout_dates": 61,
+ "brier_final": 0.2510031237015846,
+ "brier_model_raw": 0.2515272202951445,
+ "brier_coin_0.5": 0.25,
+ "brier_base_rate": 0.2510244040354017,
+ "reliability": [
+  {
+   "bin": "0.46-0.54",
+   "n": 3029,
+   "mean_p": 0.526,
+   "hit_rate": 0.494
+  }
+ ]
+}
