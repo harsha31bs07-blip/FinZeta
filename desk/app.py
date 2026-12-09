@@ -3,21 +3,29 @@
 from __future__ import annotations
 
 import datetime as dt
+import json
+import logging
 import os
+import threading
 import uuid
+from collections.abc import Callable
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException
+import pandas as pd
+from fastapi import FastAPI, HTTPException, Response
 from fastapi.responses import FileResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from .pipeline import TARGET, Desk, FeedBusyError
-from .schemas import DocStatus, Document, Kind
+from .pipeline import TARGET, CompanyResult, Desk, DeskForecast, FeedBusyError
+from .schemas import Claim, DocStatus, Document, Kind
 
+log = logging.getLogger(__name__)
 STATIC = Path(__file__).resolve().parent / "static"
 app = FastAPI(title="FinZeta research desk")
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
+app.state.saved = None
+app.state.refreshing = False
 DESK = None  # set by serve()
 
 
@@ -37,15 +45,9 @@ def index():
     return FileResponse(STATIC / "index.html")
 
 
-@app.get("/api/state")
-def state():
-    """Return forecasts, portfolio, blocked items, calibration and usage for the dashboard."""
-    d = DESK
+def _forecast_rows(results: dict[str, CompanyResult], weights) -> list[dict]:
     rows = []
-    for c in d.companies:
-        r = d.results.get(c)
-        if r is None:
-            continue
+    for c, r in results.items():
         f = r.forecast
         rows.append(
             {
@@ -55,11 +57,41 @@ def state():
                 "p_base": f.p_base,
                 "adj": f.adjustment,
                 "direction": f.direction,
-                "weight": float(d.weights.get(c, 0.0)),
+                "weight": float(weights.get(c, 0.0)),
                 "headline": r.explanation.get("headline", ""),
                 "error": bool(r.error),
+                **({"error_detail": r.error} if r.error else {}),
             }
         )
+    return rows
+
+
+def _ready_desk() -> Desk:
+    desk = DESK
+    if desk is None:
+        if app.state.refreshing:
+            raise HTTPException(503, "The desk is loading", headers={"Retry-After": "2"})
+        raise HTTPException(503, "The desk is unavailable")
+    return desk
+
+
+@app.get("/api/state")
+def state(response: Response):
+    """Return forecasts, portfolio, blocked items, calibration and usage for the dashboard."""
+    if app.state.refreshing:
+        response.headers["X-Desk-Refreshing"] = "1"
+    d = DESK
+    if d is None:
+        if app.state.saved is not None:
+            return app.state.saved[0]
+        d = _ready_desk()
+    with d.lock:
+        if d.pending_refreshes:
+            response.headers["X-Desk-Refreshing"] = "1"
+        return _desk_state(d)
+
+
+def _desk_state(d: Desk) -> dict:
     blocked = [
         {
             "doc_id": k,
@@ -76,12 +108,12 @@ def state():
     return {
         "as_of": str(d.as_of.date()),
         "target": TARGET,
-        "forecasts": rows,
+        "forecasts": _forecast_rows({c: d.results[c] for c in d.companies if c in d.results}, d.weights),
         "portfolio": d.portfolio,
         "calibration": d.calibration,
         "blocked": blocked,
         "feed_log": d.feed_log[-20:],
-        "usage": d.llm.usage,
+        "usage": d.llm.usage.copy(),
         "companies": d.companies,
     }
 
@@ -89,26 +121,34 @@ def state():
 @app.get("/api/company/{company}")
 def company(company: str):
     """Return one company's forecast, claims, metrics and explanation."""
-    r = DESK.results.get(company)
+    d = DESK
+    if d is None and app.state.saved is not None:
+        r = app.state.saved[1].get(company)
+        metrics = []
+    else:
+        d = d or _ready_desk()
+        r = d.results.get(company)
+        metrics = d.metrics.get(company, [])
     if r is None:
         raise HTTPException(404, "unknown company")
     return {
         "forecast": r.forecast.model_dump(),
         "claims": [c.model_dump() for c in r.claims],
         "explanation": r.explanation,
-        "metrics": [m.model_dump() for m in DESK.metrics[company]],
-        "dropped_text": r.dropped_text,
+        "metrics": [m.model_dump() for m in metrics],
+        "dropped_text": r.dropped_text.copy(),
     }
 
 
 @app.get("/api/passage/{passage_id:path}")
 def passage(passage_id: str):
     """Return a cited passage with its source document."""
-    p = DESK.store.passages.get(passage_id)
+    desk = _ready_desk()
+    p = desk.store.passages.get(passage_id)
     if p is None:
         raise HTTPException(404, "unknown passage")
-    d = DESK.store.docs[p.doc_id]
-    s = DESK.screening.get(d.doc_id)
+    d = desk.store.docs[p.doc_id]
+    s = desk.screening.get(d.doc_id)
     return {
         "passage": p.model_dump(),
         "doc": {
@@ -128,7 +168,7 @@ def passage(passage_id: str):
 @app.post("/api/feed")
 def feed(item: FeedItem):
     """Queue a new feed item for screening and a live re-run; return the job id."""
-    d = DESK
+    d = _ready_desk()
     if item.company and item.company not in d.companies:
         raise HTTPException(400, "unknown company code")
     doc = Document(
@@ -150,16 +190,103 @@ def feed(item: FeedItem):
 @app.get("/api/jobs/{job}")
 def job(job: str):
     """Return the progress events and the result of a feed job."""
-    j = DESK.job_status(job)
+    j = _ready_desk().job_status(job)
     if j is None:
         raise HTTPException(404, "unknown job")
     return j
 
 
-def serve(desk: Desk, host: str = "0.0.0.0", port: int | None = None) -> None:
-    """Serve the web app for the given desk."""
+def _read_saved(path: Path, companies: list[str] | None) -> tuple[dict, dict[str, CompanyResult]]:
+    def read(name: str):
+        return json.loads((path / f"{name}.json").read_text(encoding="utf-8"))
+
+    results = {}
+    names = []
+    for row in read("forecasts"):
+        forecast = DeskForecast.model_validate(row["forecast"])
+        c = forecast.company
+        names.append(c)
+        if not companies or c in companies:
+            results[c] = CompanyResult(
+                c,
+                "",
+                [Claim.model_validate(claim) for claim in row["claims"]],
+                forecast,
+                explanation=row["explanation"],
+                dropped_text=row["dropped_text"],
+                error=row.get("error", ""),
+            )
+    meta = read("run_meta")
+    portfolio = read("portfolio") if not companies else {}
+    weights = {p["company"]: p["weight"] for p in portfolio.get("positions", [])}
+    return {
+        "as_of": meta["as_of"],
+        "target": meta.get("target", TARGET),
+        "forecasts": _forecast_rows(results, weights),
+        "portfolio": portfolio,
+        "calibration": read("calibration"),
+        "blocked": [
+            {**{k: row[k] for k in ("doc_id", "status", "reasons", "kind", "company", "date")}, "title": row["doc_id"]}
+            for row in read("manipulation_log")
+        ],
+        "feed_log": [],
+        "usage": meta["llm_usage"],
+        "companies": names,
+    }, results
+
+
+def _initialize_desk(factory: Callable[[], Desk], companies: list[str] | None) -> None:
+    global DESK  # noqa: PLW0603 - publish the initialized desk once
+    try:
+        desk = factory()
+        saved = app.state.saved
+        if saved is not None and saved[0]["as_of"] == str(desk.as_of.date()):
+            desk.results.update({c: r for c, r in saved[1].items() if c in desk.companies})
+            desk.portfolio = saved[0]["portfolio"]
+            if desk.portfolio:
+                desk.weights = pd.Series({p["company"]: p["weight"] for p in desk.portfolio["positions"]}, dtype=float)
+            elif desk.results:
+                desk.build_portfolio()
+        DESK = desk
+        desk.run_all(companies, emit=lambda _message: None)
+    except Exception:
+        log.exception("Could not initialize or refresh the desk")
+    finally:
+        app.state.refreshing = False
+
+
+def serve(
+    desk: Desk | Callable[[], Desk],
+    host: str = "0.0.0.0",
+    port: int | None = None,
+    *,
+    saved: Path | None = None,
+    companies: list[str] | None = None,
+) -> None:
+    """Serve the saved desk immediately, then initialize and refresh live forecasts."""
     import uvicorn
 
-    global DESK  # noqa: PLW0603 - one desk per process, set once at start-up (tests assign webapp.DESK directly)
+    global DESK  # noqa: PLW0603 - set the desk used by the routes
+    port = int(os.environ.get("PORT", "7860")) if port is None else port
+    app.state.saved = None
+    app.state.refreshing = False
+    if callable(desk):
+        factory = desk
+        DESK = None
+        if saved is not None:
+            try:
+                app.state.saved = _read_saved(saved, companies)
+            except (OSError, ValueError, KeyError, TypeError) as e:
+                log.warning("Could not read saved forecasts: %s", type(e).__name__)
+        app.state.refreshing = True
+
+        class Server(uvicorn.Server):
+            async def startup(self, sockets=None):
+                await super().startup(sockets)
+                if self.started:
+                    threading.Thread(target=_initialize_desk, args=(factory, companies), daemon=True).start()
+
+        Server(uvicorn.Config(app, host=host, port=port)).run()
+        return
     DESK = desk
-    uvicorn.run(app, host=host, port=port or int(os.environ.get("PORT", "7860")))
+    uvicorn.run(app, host=host, port=port)

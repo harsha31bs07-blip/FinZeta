@@ -1,0 +1,234 @@
+import datetime as dt
+import logging
+import sys
+import time
+from concurrent.futures import ThreadPoolExecutor
+from threading import Event, Thread
+from types import SimpleNamespace
+from urllib.request import urlopen
+
+import pytest
+import uvicorn
+from fastapi.testclient import TestClient
+from pydantic import BaseModel
+
+from desk import __main__ as cli
+from desk import app as webapp
+from desk import llm, pipeline
+from desk.schemas import Document, Kind
+
+from .synthetic import fake_llm, market
+
+
+def quiet(_message):
+    pass
+
+
+@pytest.fixture
+def desk():
+    return pipeline.Desk(market(), llm.LLM(mode="replay", fake=fake_llm), workers=2)
+
+
+def filing(desk, doc_id, text, *, live=False):
+    return Document(
+        doc_id=doc_id,
+        kind=Kind.FILING,
+        date=desk.as_of.date(),
+        company="S01",
+        source="judge" if live else "NSE",
+        text=text,
+        meta={"added_live": True} if live else {},
+    )
+
+
+def test_serve_opens_port_and_serves_saved_state_before_refresh(desk, monkeypatch, tmp_path):
+    desk.run_all(["S01"], emit=quiet)
+    desk.write_outputs(tmp_path / "outputs")
+    expected = desk.results["S01"].forecast.p_final
+    initializing, load_market, refreshing, release, refreshed = Event(), Event(), Event(), Event(), Event()
+    servers = []
+    run = uvicorn.Server.run
+
+    def register(server, *args, **kwargs):
+        servers.append(server)
+        return run(server, *args, **kwargs)
+
+    def refresh(working, companies, emit):
+        assert working.results["S01"].forecast.p_final == expected
+        refreshing.set()
+        release.wait(10)
+        refreshed.set()
+
+    def load(_path):
+        initializing.set()
+        assert load_market.wait(10)
+        return market()
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("DESK_OFFLINE", "1")
+    monkeypatch.setenv("DESK_LLM", "replay")
+    monkeypatch.setattr(cli, "load", load)
+    monkeypatch.setattr(sys, "argv", ["desk", "serve", "--port", "0"])
+    monkeypatch.setattr(uvicorn.Server, "run", register)
+    monkeypatch.setattr(pipeline.Desk, "run_all", refresh)
+    monkeypatch.setattr(webapp, "DESK", None)
+    monkeypatch.setattr(webapp.app.state, "saved", None)
+    monkeypatch.setattr(webapp.app.state, "refreshing", False)
+
+    worker = Thread(target=cli.main, daemon=True)
+    worker.start()
+    try:
+        assert initializing.wait(10)
+        port = servers[0].servers[0].sockets[0].getsockname()[1]
+        with urlopen(f"http://127.0.0.1:{port}/", timeout=2) as response:
+            assert response.status == 200
+        with urlopen(f"http://127.0.0.1:{port}/api/state", timeout=2) as response:
+            assert response.headers["X-Desk-Refreshing"] == "1"
+            assert b'"company":"S01"' in response.read()
+        load_market.set()
+        assert refreshing.wait(10)
+        with urlopen(f"http://127.0.0.1:{port}/api/state", timeout=2) as response:
+            assert b'"company":"S01"' in response.read()
+        assert not refreshed.is_set()
+    finally:
+        load_market.set()
+        release.set()
+        if servers:
+            servers[0].should_exit = True
+        worker.join(timeout=10)
+    assert refreshed.is_set() and not worker.is_alive()
+
+
+def test_live_deadline_and_stored_match(desk, monkeypatch):
+    started, release = Event(), Event()
+    monkeypatch.setenv("DESK_LIVE_DEADLINE", "0.1")
+
+    def slow(_company):
+        started.set()
+        release.wait(5)
+        return []
+
+    known = "The company opened a new manufacturing plant in Pune."
+    desk.add_item(filing(desk, "STORED", known), quiet)
+    desk.live_check = slow
+    try:
+        start = time.monotonic()
+        result = desk.add_item(filing(desk, "KNOWN", known, live=True), quiet)
+        assert time.monotonic() - start < 1.1
+        assert result["status"] == "already reflected"
+        assert not started.is_set()
+
+        start = time.monotonic()
+        result = desk.add_item(filing(desk, "UNKNOWN", "The company opened a new plant in Chennai.", live=True), quiet)
+        assert time.monotonic() - start < 1.1
+        assert started.is_set()
+        assert result["status"] == "unverified"
+        assert result["reasons"][0] == "source unreachable"
+        assert result["verification"]["live"]["error"].startswith("TimeoutError")
+    finally:
+        release.set()
+
+
+def test_older_evidence_cannot_publish_after_a_newer_feed_job(desk, monkeypatch, caplog):
+    desk.run_all(["S01"], emit=quiet)
+    first_started, release_first = Event(), Event()
+    research = pipeline.agents.research
+
+    def delayed(gateway, company, sector, evidence, metrics):
+        ids = {d.doc_id for d, _ in evidence}
+        if "FIRST" in ids and "SECOND" not in ids:
+            first_started.set()
+            assert release_first.wait(10)
+        return research(gateway, company, sector, evidence, metrics)
+
+    monkeypatch.setattr(pipeline.agents, "research", delayed)
+    caplog.set_level(logging.INFO, logger="desk.pipeline")
+    with ThreadPoolExecutor(2) as workers:
+        older = workers.submit(desk.add_item, filing(desk, "FIRST", "A power contract was signed in Pune."), quiet)
+        try:
+            assert first_started.wait(10)
+            newer = desk.add_item(filing(desk, "SECOND", "The plant added a second production line."), quiet)
+            latest, book = desk.results["S01"], desk.portfolio
+            assert newer["re_analysed"] == ["S01"]
+            assert latest.revision == 2 and not latest.error
+        finally:
+            release_first.set()
+        assert older.result(timeout=10)["re_analysed"] == []
+    assert desk.results["S01"] is latest
+    assert desk.portfolio is book
+    assert "discarded stale analysis (evidence revision 1, latest 2)" in caplog.text
+
+
+def test_failed_rerun_keeps_adjustment_book_and_error_status(desk, monkeypatch):
+    desk.run_all(["S01"], emit=quiet)
+    before = desk.results["S01"]
+    assert before.forecast.p_final != before.forecast.p_base
+    portfolio = desk.portfolio
+    weights = desk.weights.copy()
+
+    def missing(*_args):
+        raise llm.ReplayMissError("new evidence has no replay answer")
+
+    monkeypatch.setattr(pipeline.agents, "research", missing)
+    desk.add_item(filing(desk, "MISSING", "The company commissioned a new warehouse this week."), quiet)
+    result = desk.results["S01"]
+    assert result.forecast is before.forecast
+    assert result.explanation == before.explanation
+    assert desk.portfolio is portfolio
+    assert desk.weights.equals(weights)
+    reason, timestamp = result.error.split(" at ")
+    assert reason == "Replay answer missing"
+    assert dt.datetime.fromisoformat(timestamp).tzinfo is not None
+    monkeypatch.setattr(webapp, "DESK", desk)
+    forecast = TestClient(webapp.app).get("/api/state").json()["forecasts"][0]
+    assert forecast["error"] is True and forecast["error_detail"] == result.error
+
+
+def test_two_limiters_share_model_slots_and_cooldown(monkeypatch, tmp_path):
+    now = 10_000.0
+
+    def sleep(seconds):
+        nonlocal now
+        now += seconds
+
+    monkeypatch.setattr(llm.time, "monotonic", lambda: now)
+    monkeypatch.setenv("GEMINI_API_KEY", "fake-key")
+    monkeypatch.setenv("LOCALAPPDATA", str(tmp_path))
+    monkeypatch.setenv("DESK_RPM", "12")
+    first = llm.LLM(mode="live", cache_path=tmp_path / "first" / "answers.gz")
+    second = llm.LLM(mode="live", cache_path=tmp_path / "second" / "answers.gz")
+    a, b = first.limiter, second.limiter
+    model = "test-model"
+    starts = []
+    for limiter in [a, b] * 7:
+        pick, wait = limiter.reserve([model])
+        sleep(wait)
+        limiter.dispatch(pick)
+        starts.append(now)
+    assert sum(t < starts[0] + 60 for t in starts) == 12
+    assert all(second - first == 5 for first, second in zip(starts[:-1], starts[1:], strict=True))
+
+    pick, wait = a.reserve([model])
+    cooldown_end = now + 30
+    b.penalize(model, 30)
+    sleep(wait)
+    assert now < cooldown_end
+    monkeypatch.setattr(llm.time, "sleep", sleep)
+    a.dispatch(pick)
+    assert now == cooldown_end
+
+    class Answer(BaseModel):
+        ok: bool
+
+    attempts = []
+
+    def generate_content(**_kwargs):
+        attempts.append(now)
+        if len(attempts) == 1:
+            raise RuntimeError("429 retry in 30s")
+        return SimpleNamespace(parsed=Answer(ok=True), usage_metadata=None)
+
+    client = SimpleNamespace(models=SimpleNamespace(generate_content=generate_content))
+    monkeypatch.setattr(second, "client", lambda: client)
+    assert second._call(model, "system", "prompt", Answer, 0.2)[0] == {"ok": True}
+    assert attempts[1] - attempts[0] == 30

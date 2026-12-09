@@ -5,19 +5,20 @@ from __future__ import annotations
 import datetime as dt
 import hashlib
 import json
+import logging
 import threading
 import uuid
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 import pandas as pd
 
 from . import agents, guard, portfolio, quant
 from .data import Market
-from .live import is_rate_hike, is_rate_item, official_docs, verify_official
-from .llm import FAST_MODEL, LLM, STRONG_MODEL
+from .live import fetch_official, is_rate_hike, is_rate_item, live_deadline, official_docs, verify_official
+from .llm import FAST_MODEL, LLM, STRONG_MODEL, ReplayMissError
 from .schemas import Claim, DocStatus, Document, Forecast, Kind, Passage
 from .sources import HIKES_2022_23
 from .store import Store
@@ -27,6 +28,7 @@ HORIZON = 20
 TARGET = "beats the NIFTY 50 index over the next 20 trading days (about 4 weeks)"
 LIVE_FULL = 6  # companies re-analysed in full during a live re-run; the rest refresh in the background
 EVEN_ODDS = 0.5  # at or above this probability the call is "outperform"
+log = logging.getLogger(__name__)
 
 
 class DeskForecast(Forecast):
@@ -49,6 +51,8 @@ class CompanyResult:
     error: str = ""
     explanation_inputs: tuple[float, str] | None = None
     explanation_drops: int = 0
+    revision: int = 0
+    attempt: int = 0
 
 
 class FeedBusyError(Exception):
@@ -64,12 +68,16 @@ class Desk:
         self.screening = guard.screen(market.docs)
         self.lock = threading.RLock()
         self.results: dict[str, CompanyResult] = {}
+        self._revisions: dict[str, int] = {}
+        self._attempt = 0
+        self.pending_refreshes = 0
         self.weights = pd.Series(dtype=float)
         self._explanation_weights = pd.Series(dtype=float)
         self.portfolio: dict = {}
         self.feed_log: list[dict] = []
         self.jobs: dict[str, dict] = {}
         self._jobs_lock = threading.Lock()
+        self._live_slots = threading.BoundedSemaphore(4)
         self.live_check = (
             None  # company | None -> fresh official documents (NSE filings / RBI releases), set by serve()
         )
@@ -119,12 +127,17 @@ class Desk:
         return ev, key
 
     # ---------- one company ----------
-    def analyse(self, company: str, emit: Callable[[str], None] = lambda msg: None) -> CompanyResult:
+    def analyse(self, company: str, emit: Callable[[str], None] = lambda msg: None) -> CompanyResult | None:
         """Research, debate and judge one company; reuse the last result when its evidence is unchanged."""
-        ev, key = self._evidence(company)
-        prev = self.results.get(company)
-        if prev and prev.evidence_key == key and not prev.error:
-            return prev
+        with self.lock:
+            ev, key = self._evidence(company)
+            revision = self._revisions.get(company, 0)
+            screening = self.screening
+            prev = self.results.get(company)
+            if prev and prev.revision == revision and prev.evidence_key == key and not prev.error:
+                return prev
+            self._attempt += 1
+            attempt = self._attempt
         row, mets = self.base.loc[company], self.metrics[company]
         metric_map = {m.metric_id: m for m in mets}
         sector = str(self.m.sector.get(company, "Unknown"))
@@ -141,7 +154,7 @@ class Desk:
         try:
             emit(f"{company}: research agent reads {len(ev)} accepted passages")
             claims = [
-                check_claim(c, self.store, self.screening, metric_map)
+                check_claim(c, self.store, screening, metric_map)
                 for c in agents.research(self.llm, company, sector, ev, mets)
             ]
             verified = [c for c in claims if c.verified]
@@ -158,7 +171,7 @@ class Desk:
                 round(agents.adjust(float(row.p_base), prompt_adj), 4),
                 agents.prompt_thesis(j.thesis, verified, mets),
             )
-            adj, cap, reason, decisive = agents.adjustment_gate(j, verified, self.store.docs, self.screening)
+            adj, cap, reason, decisive = agents.adjustment_gate(j, verified, self.store.docs, screening)
             p_final = agents.adjust(float(row.p_base), adj)
             dropped: list[str] = []
 
@@ -186,53 +199,94 @@ class Desk:
             )
             emit(f"{company}: judge {j.lean} ({adj:+.2f} logit) -> {p_final:.0%}")
             res = CompanyResult(company, key, claims, fc, dropped_text=dropped, explanation_inputs=explanation_inputs)
-        except Exception as e:  # the desk degrades to the statistical forecast rather than inventing one
-            emit(f"{company}: agents failed ({type(e).__name__}); keeping the statistical forecast")
-            res = CompanyResult(company, key, claims, fc, error=f"{type(e).__name__}: {e}"[:300])
+        except Exception as e:
+            reason = type(e).__name__
+            if isinstance(e, ReplayMissError):
+                reason = "Replay answer missing"
+            elif "429" in str(e) or "RESOURCE_EXHAUSTED" in str(e):
+                reason = "Model quota exhausted"
+            error = f"{reason} at {dt.datetime.now(dt.timezone.utc).isoformat(timespec='seconds')}"
+            res = CompanyResult(company, key, claims, fc, error=error)
         with self.lock:
+            prev = self.results.get(company)
+            latest = self._revisions.get(company, 0)
+            if revision != latest or (prev and prev.attempt > attempt):
+                msg = f"{company}: discarded stale analysis (evidence revision {revision}, latest {latest})"
+                log.info(msg)
+                emit(msg)
+                return None
+            if res.error:
+                emit(f"{company}: analysis failed ({res.error})" + ("; keeping the previous forecast" if prev else ""))
+                if prev is not None:
+                    res = replace(prev, error=res.error)
+            res.revision = revision
+            res.attempt = attempt
             self.results[company] = res
         return res
 
-    def explain(self, company: str) -> None:
+    def explain(self, company: str, result: CompanyResult | None = None) -> None:
         """Write the plain-language explanation of one company's forecast."""
-        r = self.results[company]
-        if r.explanation_drops:
-            del r.dropped_text[-r.explanation_drops :]
-            r.explanation_drops = 0
+        with self.lock:
+            r = self.results.get(company)
+            if r is None or r.error or (result is not None and r is not result) or not self._current(r):
+                return
+            w = float(self._explanation_weights.get(company, 0.0))
         verified = [c for c in r.claims if c.verified]
         p, thesis = r.explanation_inputs or (r.forecast.p_final, r.forecast.thesis)
-        w = float(self._explanation_weights.get(company, 0.0))
+        removed = []
         try:
             ex = agents.explain(self.llm, company, p, thesis, verified, w)
             mets = self.metrics[company]
             plain, dropped = agents.faithful_text(ex.plain, verified, mets)
             head, dropped_head = agents.faithful_text(ex.headline, verified, mets)
             risk, dropped_risk = agents.faithful_text(ex.risk_note, verified, mets)
-            r.explanation = {
+            explanation = {
                 "headline": head or f"{r.forecast.p_final:.0%} chance to beat the index",
                 "plain": plain,
                 "risk_note": risk or agents.GUARDRAIL,
             }
             removed = dropped + dropped_head + dropped_risk
-            r.dropped_text.extend(removed)
-            r.explanation_drops = len(removed)
         except Exception as e:  # explanation is optional: fall back to the guardrail text
-            r.explanation = {
+            explanation = {
                 "headline": f"{r.forecast.p_final:.0%} chance to beat the index",
                 "plain": "",
                 "risk_note": agents.GUARDRAIL,
                 "error": str(e)[:200],
             }
+        with self.lock:
+            if not self._current(r):
+                return
+            if r.explanation_drops:
+                del r.dropped_text[-r.explanation_drops :]
+            r.explanation = explanation
+            r.dropped_text.extend(removed)
+            r.explanation_drops = len(removed)
+
+    def _current(self, r: CompanyResult) -> bool:
+        return r is self.results.get(r.company) and r.revision == self._revisions.get(r.company, 0)
+
+    def _finish_analyses(self, results: list[CompanyResult | None]) -> list[CompanyResult]:
+        with self.lock:
+            current = []
+            for r in results:
+                if r is not None:
+                    if self._current(r):
+                        current.append(r)
+                    else:
+                        log.info("%s: discarded stale portfolio update (evidence revision %s)", r.company, r.revision)
+            if any(not r.error for r in current) or (current and not self.portfolio):
+                self.build_portfolio()
+            return current
 
     # ---------- whole desk ----------
     def run_all(self, companies: list[str] | None = None, emit: Callable[[str], None] = print) -> None:
         """Analyse the companies in parallel, build the paper portfolio, then explain each forecast."""
         names = companies or self.companies
         with ThreadPoolExecutor(self.workers) as ex:
-            list(ex.map(lambda c: self.analyse(c, emit), names))
-        self.build_portfolio()
+            results = list(ex.map(lambda c: self.analyse(c, emit), names))
+        current = self._finish_analyses(results)
         with ThreadPoolExecutor(self.workers) as ex:
-            list(ex.map(self.explain, names))
+            list(ex.map(lambda r: self.explain(r.company, r), current))
 
     def build_portfolio(self) -> None:
         """Build the paper portfolio from the current forecasts within the risk limits."""
@@ -309,84 +363,114 @@ class Desk:
                 return None
             return {**record, "events": record["events"].copy()}
 
-    def _check_item(
-        self, doc: Document, emit: Callable[[str], None], injections: dict[str, list[str]]
-    ) -> tuple[Document, list[Document], dict]:
-        """Check a submission against clean primary records and return any new evidence."""
-        info: dict = {"verified_by": None, "live": None}
-        if not doc.meta.get("added_live") or injections[doc.doc_id] or doc.kind == Kind.SOCIAL:
-            return doc, [], info
-        rate_item = is_rate_item(doc)
-        if not rate_item and doc.company is None:
-            return doc, [], info
-        official = [
+    def _official(self, doc: Document) -> list[Document]:
+        return [
             d
             for d in official_docs(doc, list(self.store.docs.values()))
             if self.screening[d.doc_id].status == DocStatus.ACCEPTED
         ]
-        what = "the RBI press-release feed" if rate_item else f"NSE announcements for {doc.company}"
-        info["stored_official_docs"] = len(official)
-        fresh: list[Document] = []
-        if self.live_check is not None:
-            emit(f"verify-first: checking {what} live ...")
-            try:
-                fetched = self.live_check(None if rate_item else doc.company)
-                new = {d.doc_id: d for d in official_docs(doc, fetched) if d.doc_id not in self.store.docs}
-                for d in new.values():
-                    injections[d.doc_id] = guard.injection_reasons(d.title + "\n" + d.text)
-                fresh = [d for d in new.values() if not injections[d.doc_id]]
-                info["live"] = {"source": what, "new_official_items": len(new)}
-                emit(f"checked {what}: {len(new)} new official items (plus {len(official)} already on file)")
-            except Exception as e:  # blocked, offline or slow: say so and use the stored record
-                info["live"] = {"source": what, "error": f"{type(e).__name__}: {e}"[:140]}
-                emit(
-                    f"live check unavailable ({type(e).__name__}); using the {len(official)} official documents on file"
-                )
-        else:
+
+    def _fetch_item(self, doc: Document, emit: Callable[[str], None]) -> tuple[list[Document], dict | None]:
+        deadline = live_deadline()
+        with self.lock:
+            official = self._official(doc)
+        match = verify_official(doc, official, self.as_of.date())
+        fetch = self.live_check
+        if match is not None or fetch is None:
             emit(f"verify-first: checking the {len(official)} official documents on file for {doc.company or 'RBI'}")
-        match = verify_official(doc, official + fresh, self.as_of.date())
+            return [], None
+        rate_item = is_rate_item(doc)
+        what = "the RBI press-release feed" if rate_item else f"NSE announcements for {doc.company}"
+        emit(f"verify-first: checking {what} live ...")
+        try:
+            fetched = fetch_official(fetch, None if rate_item else doc.company, deadline, self._live_slots)
+        except Exception as e:
+            emit(f"live check unavailable ({type(e).__name__}); using the official documents on file")
+            return [], {"source": what, "error": f"{type(e).__name__}: {e}"[:140]}
+        return official_docs(doc, fetched), {"source": what}
+
+    def _check_item(
+        self, doc: Document, fetched: list[Document], info: dict, injections: dict[str, list[str]]
+    ) -> tuple[Document, list[Document]]:
+        """Verify against the current store and any new clean primary records before admission."""
+        official = self._official(doc)
+        info["stored_official_docs"] = len(official)
+        match = verify_official(doc, official, self.as_of.date())
+        fresh = []
+        if info["live"] is not None and not info["live"].get("error"):
+            new = {d.doc_id: d for d in fetched if d.doc_id not in self.store.docs}
+            info["live"]["new_official_items"] = len(new)
+            for d in new.values():
+                injections[d.doc_id] = guard.injection_reasons(d.title + "\n" + d.text)
+            fresh = [d for d in new.values() if not injections[d.doc_id]]
+            if match is None and fresh:
+                match = verify_official(doc, official + fresh, self.as_of.date())
         if match is not None:
             record = match.doc
             info.update(quote=match.quote, official_url=record.meta.get("url"))
             if match.historical:
                 info["historical_doc"] = record.doc_id
-                return doc, [], info
+                return doc, []
             doc = doc.model_copy(update={"meta": {**doc.meta, "verified_by": record.doc_id}})
             info["verified_by"] = record.doc_id
             info["already_reflected"] = record.doc_id in self.store.docs
             if info["already_reflected"]:
-                return doc, [], info
+                return doc, []
             record = record.model_copy(update={"meta": {**record.meta, "live_quote": match.quote}})
-            return doc, [record], info
-        if not rate_item:
+            return doc, [record]
+        if info["live"] and info["live"].get("error"):
+            doc = doc.model_copy(update={"meta": {**doc.meta, "source_unreachable": True}})
+        if not is_rate_item(doc):
             sev, mild = guard.categories(doc.title + " " + doc.text)
             # A relevant clarification can answer a claim without admitting the submission as evidence.
-            return doc, [d for d in fresh if (sev or mild) and guard.official_event(doc, d, sev, mild)[0]], info
-        return doc, [], info
+            return doc, [d for d in fresh if (sev or mild) and guard.official_event(doc, d, sev, mild)[0]]
+        return doc, []
+
+    def _duplicate(self, doc: Document) -> Document | None:
+        title, body = guard.normalize(doc.title), guard.normalize(doc.text)
+        return next(
+            (
+                d
+                for d in self.store.docs.values()
+                if d.kind == doc.kind
+                and d.company == doc.company
+                and d.date == doc.date
+                and bool(d.meta.get("added_live")) == bool(doc.meta.get("added_live"))
+                and guard.normalize(d.title) == title
+                and guard.normalize(d.text) == body
+            ),
+            None,
+        )
 
     def add_item(self, doc: Document, emit: Callable[[str], None] = print) -> dict:
         """Screen a new document, add it to the store and re-run the companies it affects."""
+        blocked = guard.injection_reasons(doc.title + "\n" + doc.text)
+        eligible = (
+            doc.meta.get("added_live")
+            and not blocked
+            and doc.kind != Kind.SOCIAL
+            and (doc.company or is_rate_item(doc))
+        )
+        check: dict = {"verified_by": None, "live": None}
+        fetched: list[Document] = []
+        if eligible:
+            with self.lock:
+                dup = self._duplicate(doc)
+            if dup is None:
+                fetched, check["live"] = self._fetch_item(doc, emit)
         with self.lock:
-            title, body = guard.normalize(doc.title), guard.normalize(doc.text)
-            dup = next(
-                (
-                    d
-                    for d in self.store.docs.values()
-                    if d.kind == doc.kind
-                    and d.company == doc.company
-                    and d.date == doc.date
-                    and bool(d.meta.get("added_live")) == bool(doc.meta.get("added_live"))
-                    and guard.normalize(d.title) == title
-                    and guard.normalize(d.text) == body
-                ),
-                None,
-            )
+            dup = self._duplicate(doc)
             if dup is not None:
                 emit(f"duplicate of {dup.doc_id}: nothing changes")
                 return {"doc_id": dup.doc_id, "duplicate": True, "changes": []}
             injections = {k: v.reasons if v.status == DocStatus.INJECTION else [] for k, v in self.screening.items()}
-            injections[doc.doc_id] = guard.injection_reasons(doc.title + "\n" + doc.text)
-            doc, fresh, check = self._check_item(doc, emit, injections)
+            injections[doc.doc_id] = blocked
+            fresh = []
+            if eligible:
+                doc, fresh = self._check_item(doc, fetched, check, injections)
+                live = check["live"]
+                if live is not None and not live.get("error"):
+                    emit(f"checked {live['source']}: {live['new_official_items']} new official items")
             before_p = {c: r.forecast.p_final for c, r in self.results.items()}
             before_w = self.weights.copy()
             before_keys = {c: self._evidence(c)[1] for c in self.companies}
@@ -395,7 +479,13 @@ class Desk:
                 self.m.docs.append(d)
                 self.store.add(d)
             screening = self.screening = guard.screen(self.m.docs, injections=injections)
+            for d in self.m.docs:
+                if d.meta.get("source_unreachable"):
+                    screening[d.doc_id].status = DocStatus.UNVERIFIED
+                    screening[d.doc_id].reasons.insert(0, "source unreachable")
             affected = [c for c in self.companies if self._evidence(c)[1] != before_keys[c]]
+            for c in affected:
+                self._revisions[c] = self._revisions.get(c, 0) + 1
         s = screening[doc.doc_id]
         status, reasons = s.status.value, s.reasons
         if check.get("historical_doc"):
@@ -432,23 +522,22 @@ class Desk:
         now, later = order[:LIVE_FULL], order[LIVE_FULL:]
         if not affected:
             emit("no accepted evidence changed: forecasts and portfolio stay exactly as they were")
-        for c in now:
-            self.analyse(c, emit)
-        if now:
-            self.build_portfolio()
-        for c in now:
-            self.explain(c)
-        changes = [
-            {
-                "company": c,
-                "before": before_p.get(c),
-                "after": self.results[c].forecast.p_final,
-                "weight_before": round(float(before_w.get(c, 0.0)), 4),
-                "weight_after": round(float(self.weights.get(c, 0.0)), 4),
-                "why": self.results[c].forecast.thesis,
-            }
-            for c in now
-        ]
+        current = self._finish_analyses([self.analyse(c, emit) for c in now])
+        for r in current:
+            self.explain(r.company, r)
+        with self.lock:
+            completed = [r for r in current if self._current(r)]
+            changes = [
+                {
+                    "company": r.company,
+                    "before": before_p.get(r.company),
+                    "after": r.forecast.p_final,
+                    "weight_before": round(float(before_w.get(r.company, 0.0)), 4),
+                    "weight_after": round(float(self.weights.get(r.company, 0.0)), 4),
+                    "why": r.forecast.thesis,
+                }
+                for r in completed
+            ]
         entry = {
             "doc_id": doc.doc_id,
             "kind": doc.kind.value,
@@ -456,7 +545,7 @@ class Desk:
             "status": status,
             "reasons": reasons,
             "re_screened": flipped,
-            "re_analysed": now,
+            "re_analysed": [r.company for r in completed],
             "queued": later,
             "changes": changes,
             "verification": check,
@@ -468,16 +557,24 @@ class Desk:
         self.feed_log.append(entry)
         if later:
             emit(f"{len(later)} more companies refresh in the background")
-            threading.Thread(target=self._refresh, args=(later,), daemon=True).start()
+            with self.lock:
+                self.pending_refreshes += 1
+                try:
+                    threading.Thread(target=self._refresh, args=(later,), daemon=True).start()
+                except Exception:
+                    self.pending_refreshes -= 1
+                    raise
         emit("done")
         return entry
 
     def _refresh(self, names: list[str]) -> None:
-        for c in names:
-            self.analyse(c)
-        self.build_portfolio()
-        for c in names:
-            self.explain(c)
+        try:
+            current = self._finish_analyses([self.analyse(c) for c in names])
+            for r in current:
+                self.explain(r.company, r)
+        finally:
+            with self.lock:
+                self.pending_refreshes -= 1
 
     # ---------- outputs ----------
     def write_outputs(self, out: str | Path) -> None:

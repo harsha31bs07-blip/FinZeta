@@ -8,6 +8,7 @@ import datetime as dt
 import hashlib
 import re
 import time
+from contextvars import ContextVar
 
 import requests
 
@@ -19,6 +20,17 @@ HIKES_2022_23 = ["2022-05-04", "2022-06-08", "2022-08-05", "2022-09-30", "2022-1
 
 
 _INVISIBLE = re.compile("[\u200b-\u200f\u2060\ufeff]")  # zero-width and direction marks, harmless in fetched text
+FETCH_DEADLINE: ContextVar[float | None] = ContextVar("fetch_deadline", default=None)
+
+
+def _remaining() -> float:
+    deadline = FETCH_DEADLINE.get()
+    if deadline is None:
+        return float("inf")
+    remaining = deadline - time.monotonic()
+    if remaining <= 0:
+        raise TimeoutError("Live verification deadline reached")
+    return remaining
 
 
 def clean(text: str) -> str:
@@ -42,14 +54,14 @@ def get(url: str, s: requests.Session | None = None, retries: int = 2, timeout: 
     err = None
     for attempt in range(retries + 1):
         try:
-            r = s.get(url, timeout=timeout, **kw)
-            time.sleep(pause)
+            r = s.get(url, timeout=min(timeout, _remaining()), **kw)
+            time.sleep(min(pause, _remaining()))
             if r.status_code == 200:
                 return r
             err = RuntimeError(f"HTTP {r.status_code} for {url}")
         except requests.RequestException as e:
             err = e
-        time.sleep(1.5 * (attempt + 1))
+        time.sleep(min(1.5 * (attempt + 1), _remaining()))
     raise err
 
 

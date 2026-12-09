@@ -3,20 +3,36 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 const pct = (x) => `${Math.round(x * 100)}%`;
 let STATE = null, CURRENT = null;
 let companyRequest = 0, companySelection;
+let announcementTimer, refreshTimer;
 const REDUCED_MOTION = window.matchMedia("(prefers-reduced-motion: reduce)");
 
 // Polite screen-reader message; cleared first so a repeated message is read again.
 function announce(msg) {
   const el = $("#announce");
+  if (!el) return;
+  clearTimeout(announcementTimer);
   el.textContent = "";
-  setTimeout(() => { el.textContent = msg; }, 50);
+  announcementTimer = setTimeout(() => { el.textContent = msg; }, 50);
 }
 
 // Writes into a role="alert" element; an empty message hides it.
 function showError(id, msg) { $(id).textContent = msg; }
 
 async function api(path, opts) {
-  const r = await fetch(path, opts);
+  let r = await fetch(path, opts);
+  if (r.status === 503 && r.headers.has("Retry-After") && path === "/api/feed") {
+    announce("The desk is loading. Your item will be checked when it is ready.");
+  }
+  while (r.status === 503 && r.headers.has("Retry-After")) {
+    await new Promise((resolve) => setTimeout(resolve, 2000));
+    r = await fetch(path, opts);
+  }
+  if (path === "/api/state") {
+    clearTimeout(refreshTimer);
+    if (r.headers.has("X-Desk-Refreshing")) {
+      refreshTimer = setTimeout(refreshState, 2000);
+    }
+  }
   if (!r.ok) throw new Error(`${r.status} ${await r.text()}`);
   return r.json();
 }
@@ -27,13 +43,22 @@ function bar(p) {
 }
 
 async function load() {
+  const previous = STATE;
   STATE = await api("/api/state");
   COMPANY_PRESETS.forEach((b) => { b.disabled = !STATE.forecasts.length; });
   $("#meta").innerHTML = `Data as of <b>${esc(STATE.as_of)}</b><br>${STATE.usage.calls} model calls · ${STATE.usage.cache_hits} cached · $${STATE.usage.usd.toFixed(3)}`;
   $("#target").textContent = `Event: ${STATE.target}`;
   const sel = $("#company-select");
-  if (sel.options.length === 1) STATE.companies.forEach((c) => sel.add(new Option(c, c)));
-  renderForecasts(); renderPortfolio(); renderBlocked(); renderCalibration();
+  const companies = new Set(Array.from(sel.options, (o) => o.value));
+  STATE.companies.filter((c) => !companies.has(c)).forEach((c) => sel.add(new Option(c, c)));
+  if (JSON.stringify(previous?.forecasts) !== JSON.stringify(STATE.forecasts)) renderForecasts();
+  renderPortfolio(); renderBlocked(); renderCalibration();
+  const oldErrors = new Map((previous?.forecasts || []).map((f) => [f.company, f.error_detail]));
+  const failures = STATE.forecasts.filter((f) => f.error && f.error_detail !== oldErrors.get(f.company));
+  const message = failures.length > 3 ? `Re-run failed for ${failures.length} companies.` :
+    failures.map((f) => `${f.company} re-run failed. ${f.error_detail || ""}`).join(" ");
+  if (message) announce(message);
+  return message;
 }
 
 function renderForecasts() {
@@ -41,7 +66,8 @@ function renderForecasts() {
   const body = $("#forecasts tbody");
   body.innerHTML = rows.map((f) => `
     <tr data-c="${esc(f.company)}">
-      <th scope="row"><button type="button" class="open" aria-label="Open research for ${esc(f.company)}">${esc(f.company)}</button></th>
+      <th scope="row"><button type="button" class="open" aria-label="Open research for ${esc(f.company)}">${esc(f.company)}</button>
+        ${f.error ? `<span class="pill warn" title="${esc(f.error_detail)}">Re-run failed</span>` : ""}</th>
       <td>${esc(f.sector)}</td>
       <td><span class="prob">${bar(f.p)} <b>${pct(f.p)}</b>${f.adj ? ` <span class="pill ${f.adj > 0 ? "ok" : "bad"}"><span aria-hidden="true">${f.adj > 0 ? "▲" : "▼"}</span> agents ${f.adj > 0 ? "raised" : "lowered"}</span>` : ""}</span></td>
       <td>${f.weight ? pct(f.weight) : "<span class='sub'>not held</span>"}</td>
@@ -235,8 +261,11 @@ $("#feed-form").onsubmit = async (ev) => {
     const source = v.official_url?.startsWith("https://")
       ? `<a href="${esc(v.official_url)}" target="_blank" rel="noopener noreferrer">${esc(record)}<span class="sr-only"> (opens in a new tab)</span></a>`
       : `<b>${esc(record)}</b>`;
+    const unreachable = r.status === "unverified" && v.live?.error;
+    const status = unreachable ? "unverified (source unreachable)" : r.status;
+    const reasons = (r.reasons || []).filter((reason) => !unreachable || reason !== "source unreachable");
     const outcome = v.already_reflected ? `Already reflected in ${source}. No companies rescheduled.` :
-      `<b>${esc(r.status)}</b>${r.reasons && r.reasons.length ? ": " + esc(r.reasons.join("; ")) : ""}`;
+      `<b>${esc(status)}</b>${reasons.length ? ": " + esc(reasons.join("; ")) : ""}`;
     $("#diff").innerHTML = r.duplicate ? `<div class="diff">Already in the feed: nothing changes.</div>` :
       `<div class="diff">${outcome}</div>` +
       (record ? `<div class="diff">${v.already_reflected ? "" : `Official record ${source}`}${v.quote ? `<blockquote>${esc(v.quote)}</blockquote>` : ""}</div>` : "") +
@@ -244,7 +273,7 @@ $("#feed-form").onsubmit = async (ev) => {
       (r.what_if ? `<div class="diff"><b>What-if only.</b> No official release backs this item, so no forecast moved. If it were true, past rate hikes moved sectors like this (excess return vs NIFTY 50): ${Object.entries(r.what_if.sector_excess_return || {}).sort((a, b) => a[1] - b[1]).map(([k, v]) => esc(k) + " " + (v * 100).toFixed(1) + "%").join(", ")}.</div>` : "") +
       (r.changes || []).map((c) => `<div class="diff"><b>${esc(c.company)}</b> ${c.before == null ? "" : pct(c.before) + " → "}${pct(c.after)} · weight ${pct(c.weight_before)} → ${pct(c.weight_after)}<br>${esc(c.why)}</div>`).join("") +
       (r.changes && !r.changes.length && !v.already_reflected ? `<div class="diff">No accepted evidence changed, so no forecast or weight moved.</div>` : "");
-    await load();
+    const failures = await load();
     // Let any pending click finish so the refresh follows the user's latest selection.
     let selection;
     do {
@@ -253,7 +282,8 @@ $("#feed-form").onsubmit = async (ev) => {
     } while (selection !== companySelection);
     if (CURRENT && !$("#company").hidden) await openCompany(CURRENT.forecast.company, { focus: false });
     if (r.error) showError("#feed-error", `The re-run failed: ${r.error}`);
-    else announce(r.duplicate ? "Already in the feed: nothing changed." : `Re-run finished: ${r.status || "done"}. The result is below the progress list.`);
+    else announce(failures || (r.duplicate ? "Already in the feed: nothing changed." :
+      `Re-run finished: ${status || "done"}. The result is below the progress list.`));
   } catch (e) {
     showError("#feed-error", `The re-run failed: ${e.message}`);
   } finally {
@@ -269,3 +299,7 @@ load().catch((e) => {
   $("#forecasts tbody").innerHTML = `<tr><td colspan="5">Could not load forecasts.</td></tr>`;
   showError("#page-error", `Could not load the desk: ${e.message}`);
 });
+
+function refreshState() {
+  load().catch((e) => showError("#page-error", `Could not refresh the desk: ${e.message}`));
+}

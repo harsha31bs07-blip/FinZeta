@@ -3,11 +3,18 @@
 from __future__ import annotations
 
 import datetime as dt
+import math
+import os
 import re
+import threading
+import time
+from collections.abc import Callable
+from concurrent.futures import Future
 from dataclasses import dataclass
 
 from . import guard
 from .schemas import Document, Kind
+from .sources import FETCH_DEADLINE
 from .sources.rbi import BPS, PERCENT, repo_decision
 
 _RATE = r"(?:(?:policy\s+)?repo|policy|interest) rates?"
@@ -44,6 +51,45 @@ class OfficialMatch:
     doc: Document
     quote: str
     historical: bool = False
+
+
+def live_deadline() -> float:
+    """Return the monotonic deadline for one feed verification."""
+    seconds = float(os.environ.get("DESK_LIVE_DEADLINE", "15"))
+    if not math.isfinite(seconds) or seconds < 0:
+        raise ValueError("DESK_LIVE_DEADLINE must be a finite number of seconds")
+    return time.monotonic() + seconds
+
+
+def fetch_official(
+    fetch: Callable[[str | None], list[Document]], company: str | None, deadline: float, slots: threading.Semaphore
+) -> list[Document]:
+    """Bound the caller's wait even when DNS, a socket read, or an adapter ignores its timeout."""
+    if time.monotonic() >= deadline:
+        raise TimeoutError("Live verification deadline reached")
+    if not slots.acquire(blocking=False):
+        raise TimeoutError("Live source workers are busy")
+    result: Future[list[Document]] = Future()
+
+    def run() -> None:
+        token = FETCH_DEADLINE.set(deadline)
+        try:
+            docs = fetch(company)
+            if time.monotonic() >= deadline:
+                raise TimeoutError("Live verification deadline reached")
+            result.set_result(docs)
+        except BaseException as e:
+            result.set_exception(e)
+        finally:
+            FETCH_DEADLINE.reset(token)
+            slots.release()
+
+    try:
+        threading.Thread(target=run, daemon=True).start()
+    except BaseException:
+        slots.release()
+        raise
+    return result.result(timeout=max(0, deadline - time.monotonic()))
 
 
 def is_rate_hike(d: Document) -> bool:

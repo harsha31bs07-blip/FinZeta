@@ -11,11 +11,12 @@ import io
 import logging
 import re
 from concurrent.futures import ThreadPoolExecutor
+from contextvars import copy_context
 
 import pandas as pd
 
 from ..schemas import Document, Kind
-from . import IST, get, now_iso, session
+from . import FETCH_DEADLINE, IST, get, now_iso, session
 
 log = logging.getLogger(__name__)
 
@@ -41,6 +42,10 @@ RESULT_DAYS = 200  # results PDFs reach back about two quarters
 CAP_RESULT, CAP_OTHER = 20000, 8000
 _RESULT = re.compile(r"financial results?|unaudited|audited", re.I)
 _LETTERHEAD = re.compile(r"\b(?:sub(?:ject)?|ref)\s*[:\-–]\s", re.I)
+
+
+class _LivePdfError(OSError):
+    """A live filing attachment could not be downloaded."""
 
 
 class Nse:
@@ -87,7 +92,12 @@ def _pdf_pages(content: bytes, pages: int) -> tuple[str, int]:
 
 def pdf_text(url: str, cap: int, pages: int = 12) -> tuple[str, dict]:
     """Download a filing PDF; return its cleaned text with the page count and hash."""
-    r = get(url, session(), pause=0.15, timeout=40)
+    try:
+        r = get(url, session(), pause=0.15, timeout=40)
+    except Exception as e:
+        if FETCH_DEADLINE.get() is not None:
+            raise _LivePdfError("NSE filing attachment unavailable") from e
+        raise
     txt, n = _pdf_pages(r.content, pages)
     return clean_pdf(txt, cap), {"pdf_pages": n, "pdf_sha256": hashlib.sha256(r.content).hexdigest()}
 
@@ -139,6 +149,8 @@ def add_pdf(d: Document) -> Document:
         return d
     try:
         txt, info = pdf_text(url, CAP_RESULT if d.kind == Kind.RESULT else CAP_OTHER)
+    except _LivePdfError:
+        raise
     except Exception as e:
         return d.model_copy(update={"meta": {**d.meta, "pdf_error": f"{type(e).__name__}: {e}"[:120]}})
     if len(txt) < 80:  # scanned or empty PDF: keep the exchange's own summary only
@@ -197,5 +209,6 @@ def live_filings(symbol: str, days: int = 30, max_pdfs: int = 6) -> list[Documen
         reverse=True,
     )
     with ThreadPoolExecutor(4) as ex:
-        docs[:max_pdfs] = list(ex.map(add_pdf, docs[:max_pdfs]))
+        pdfs = [ex.submit(copy_context().run, add_pdf, d) for d in docs[:max_pdfs]]
+        docs[:max_pdfs] = [pdf.result() for pdf in pdfs]
     return docs

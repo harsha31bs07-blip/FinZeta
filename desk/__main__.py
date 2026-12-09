@@ -42,9 +42,29 @@ def main() -> None:
         fetch(a.out, a.only, a.period, a.days)
         return
 
+    def make_desk() -> Desk:
+        desk = Desk(load(a.data), LLM(), rounds=a.rounds, workers=a.workers)
+        print(f"as of {desk.as_of.date()}: {len(desk.companies)} companies; calibration k={desk.calibration['k']}")
+        return desk
+
+    if a.cmd == "serve":
+        from .app import serve
+
+        def initialize() -> Desk:
+            desk = make_desk()
+            if not os.environ.get("DESK_OFFLINE"):
+                from .fetch import live_check
+
+                desk.live_check = live_check
+            return desk
+
+        logging.basicConfig(level=logging.INFO, format="%(message)s")
+        saved = Path("outputs") if Path(a.data).resolve() == Path("data").resolve() else None
+        serve(initialize, port=a.port, saved=saved, companies=a.companies)
+        return
+
     t0 = time.time()
-    desk = Desk(load(a.data), LLM(), rounds=a.rounds, workers=a.workers)
-    print(f"as of {desk.as_of.date()}: {len(desk.companies)} companies; calibration k={desk.calibration['k']}")
+    desk = make_desk()
     if a.cmd == "run":
         desk.run_all(a.companies)
         desk.write_outputs(a.out)
@@ -81,15 +101,6 @@ def main() -> None:
                 indent=1,
             )
         )
-    else:
-        desk.run_all(a.companies, emit=lambda m: None)
-        if not os.environ.get("DESK_OFFLINE"):  # DESK_OFFLINE=1 on hosts that block the exchanges: stored record only
-            from .fetch import live_check
-
-            desk.live_check = live_check
-        from .app import serve
-
-        serve(desk, port=a.port)
 
 
 if __name__ == "__main__":
