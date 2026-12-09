@@ -4,3 +4,9 @@
 __pycache__
 *.pyc
 tests/__pycache__
+tests/
+.github/
+.ruff_cache/
+.editorconfig
+.pytest-shock-*/
+shock-acl-*/

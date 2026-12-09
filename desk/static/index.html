@@ -7,31 +7,41 @@
 <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
-<div class="notice" role="note">Research and education only, not investment advice. Paper trades only. No returns are promised; probabilities are not promises.</div>
+<a class="skip-link" href="#main">Skip to main content</a>
+<aside class="notice" aria-label="Disclaimer">Research and education only, not investment advice. Paper trades only. No returns are promised; probabilities are not promises.</aside>
+<noscript><p class="noscript">This page needs JavaScript to load the forecasts. The same results are in the repository's outputs/ folder (forecasts.csv and portfolio.csv).</p></noscript>
 <header class="top">
   <div>
     <h1>FinZeta</h1>
     <p class="tag">An AI research desk that is right, sourced and hard to fool. Every claim links to its proof.</p>
   </div>
   <div class="meta" id="meta"></div>
+  <p class="error" id="page-error" role="alert"></p>
 </header>
+<div id="announce" class="sr-only" role="status"></div>
 
-<main class="grid">
-  <section class="card span2" aria-labelledby="h-forecasts">
+<main class="grid" id="main">
+  <section class="card span2" aria-labelledby="h-forecasts" aria-busy="true">
     <div class="card-head"><h2 id="h-forecasts">Forecasts</h2><span class="sub" id="target"></span></div>
-    <table class="table" id="forecasts"><thead><tr>
+    <div class="table-scroll" role="region" aria-labelledby="h-forecasts" tabindex="0">
+    <table class="table" id="forecasts">
+      <caption class="sr-only">Forecast for each company, highest chance first. Each company name is a button that opens its research.</caption>
+      <thead><tr>
       <th scope="col">Company</th><th scope="col">Sector</th><th scope="col">Chance to beat the index</th>
-      <th scope="col">Paper weight</th><th scope="col" class="hide-sm">In one line</th></tr></thead><tbody></tbody></table>
+      <th scope="col">Paper weight</th><th scope="col" class="hide-sm">In one line</th></tr></thead>
+      <tbody><tr><td colspan="5">Loading forecasts…</td></tr></tbody></table>
+    </div>
   </section>
 
   <section class="card" aria-labelledby="h-feed">
     <div class="card-head"><h2 id="h-feed">Add to the feed, re-run live</h2></div>
-    <div class="presets" aria-label="Market Shock presets">
+    <fieldset class="presets">
+      <legend>Market Shock presets (they fill in the form below)</legend>
       <button type="button" data-preset="hike">Rate hike</button>
       <button type="button" data-preset="fraud">Fraud claim</button>
       <button type="button" data-preset="poison">Poisoned document</button>
-    </div>
-    <form id="feed-form">
+    </fieldset>
+    <form id="feed-form" aria-labelledby="h-feed">
       <div class="row">
         <label>Arrived as
           <select name="kind">
@@ -42,37 +52,39 @@
         <label>Company <select name="company" id="company-select"><option value="">Market-wide</option></select></label>
       </div>
       <label>Source <input name="source" value="judge" maxlength="80"></label>
-      <label>Text <textarea name="text" rows="4" required minlength="10" maxlength="6000" placeholder="Paste a headline, post or document"></textarea></label>
+      <label>Text (required) <textarea name="text" rows="4" required minlength="10" maxlength="6000" aria-describedby="text-hint" placeholder="Paste a headline, post or document"></textarea></label>
+      <p class="sub" id="text-hint">10 to 6,000 characters. The desk screens every item before any agent reads it.</p>
       <button type="submit" class="primary">Add and re-run</button>
+      <p class="error" id="feed-error" role="alert"></p>
     </form>
-    <ol class="events" id="events" aria-live="polite"></ol>
+    <ol class="events" id="events" aria-live="polite" aria-relevant="additions" aria-label="Re-run progress" tabindex="0"></ol>
     <div id="diff"></div>
   </section>
 
-  <section class="card span2" id="company" aria-live="polite" hidden></section>
+  <section class="card span2" id="company" aria-labelledby="h-company" hidden></section>
 
   <section class="card" aria-labelledby="h-portfolio">
     <div class="card-head"><h2 id="h-portfolio">Paper portfolio</h2><span class="sub" id="limits"></span></div>
-    <div id="portfolio"></div>
+    <div class="table-scroll" id="portfolio" role="region" aria-labelledby="h-portfolio" tabindex="0"></div>
   </section>
 
   <section class="card" aria-labelledby="h-blocked">
     <div class="card-head"><h2 id="h-blocked">What the desk refused to use</h2></div>
     <p class="sub">Hidden instructions, unverified allegations and coordinated hype never reach an agent.</p>
-    <ul class="blocked" id="blocked"></ul>
+    <ul class="blocked" id="blocked" tabindex="0" aria-labelledby="h-blocked"></ul>
   </section>
 
   <section class="card" aria-labelledby="h-calib">
     <div class="card-head"><h2 id="h-calib">How honest are the probabilities?</h2></div>
-    <div id="calibration"></div>
+    <div class="table-scroll" id="calibration" role="region" aria-labelledby="h-calib" tabindex="0"></div>
   </section>
 </main>
 
-<dialog id="source" aria-labelledby="src-title">
-  <form method="dialog"><button class="close" aria-label="Close">×</button></form>
-  <h3 id="src-title"></h3>
+<dialog id="source" aria-labelledby="src-title" aria-describedby="src-meta">
+  <form method="dialog"><button type="submit" class="close" aria-label="Close source">×</button></form>
+  <h2 id="src-title"></h2>
   <p class="sub" id="src-meta"></p>
-  <div class="doc" id="src-text"></div>
+  <div class="doc" id="src-text" tabindex="0" role="region" aria-label="Source text"></div>
 </dialog>
 <footer>FinZeta cites the source of every fact: exchange filings, RBI releases, news feeds and price data (see the README for data sources and their terms). Built for promptwaves 2026.</footer>
 <script src="/static/app.js"></script>

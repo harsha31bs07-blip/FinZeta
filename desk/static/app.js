@@ -2,6 +2,17 @@ const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const pct = (x) => `${Math.round(x * 100)}%`;
 let STATE = null, CURRENT = null;
+const REDUCED_MOTION = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// Polite screen-reader message; cleared first so a repeated message is read again.
+function announce(msg) {
+  const el = $("#announce");
+  el.textContent = "";
+  setTimeout(() => { el.textContent = msg; }, 50);
+}
+
+// Writes into a role="alert" element; an empty message hides it.
+function showError(id, msg) { $(id).textContent = msg; }
 
 async function api(path, opts) {
   const r = await fetch(path, opts);
@@ -9,13 +20,14 @@ async function api(path, opts) {
   return r.json();
 }
 
+// Decorative: the percentage is always printed next to the bar.
 function bar(p) {
-  return `<span class="bar ${p < 0.5 ? "down" : ""}"><i style="width:${(p * 100).toFixed(1)}%"></i></span>`;
+  return `<span class="bar ${p < 0.5 ? "down" : ""}" aria-hidden="true"><i style="width:${(p * 100).toFixed(1)}%"></i></span>`;
 }
 
 async function load() {
   STATE = await api("/api/state");
-  $("#meta").innerHTML = `Data as of <b>${esc(STATE.as_of)}</b> (anonymised)<br>${STATE.usage.calls} model calls · ${STATE.usage.cache_hits} cached · $${STATE.usage.usd.toFixed(3)}`;
+  $("#meta").innerHTML = `Data as of <b>${esc(STATE.as_of)}</b><br>${STATE.usage.calls} model calls · ${STATE.usage.cache_hits} cached · $${STATE.usage.usd.toFixed(3)}`;
   $("#target").textContent = `Event: ${STATE.target}`;
   const sel = $("#company-select");
   if (sel.options.length === 1) STATE.companies.forEach((c) => sel.add(new Option(c, c)));
@@ -24,16 +36,20 @@ async function load() {
 
 function renderForecasts() {
   const rows = [...STATE.forecasts].sort((a, b) => b.p - a.p);
-  $("#forecasts tbody").innerHTML = rows.map((f) => `
-    <tr tabindex="0" data-c="${esc(f.company)}">
-      <td><b>${esc(f.company)}</b></td><td>${esc(f.sector)}</td>
-      <td><span class="prob">${bar(f.p)} <b>${pct(f.p)}</b>${f.adj ? ` <span class="pill ${f.adj > 0 ? "ok" : "bad"}" title="agents moved the statistical forecast">${f.adj > 0 ? "▲" : "▼"} agents</span>` : ""}</span></td>
+  const body = $("#forecasts tbody");
+  body.innerHTML = rows.map((f) => `
+    <tr data-c="${esc(f.company)}">
+      <th scope="row"><button type="button" class="open" aria-label="Open research for ${esc(f.company)}">${esc(f.company)}</button></th>
+      <td>${esc(f.sector)}</td>
+      <td><span class="prob">${bar(f.p)} <b>${pct(f.p)}</b>${f.adj ? ` <span class="pill ${f.adj > 0 ? "ok" : "bad"}"><span aria-hidden="true">${f.adj > 0 ? "▲" : "▼"}</span> agents ${f.adj > 0 ? "raised" : "lowered"}</span>` : ""}</span></td>
       <td>${f.weight ? pct(f.weight) : "<span class='sub'>not held</span>"}</td>
       <td class="hide-sm">${esc(f.headline)}</td></tr>`).join("");
-  document.querySelectorAll("#forecasts tbody tr").forEach((tr) => {
-    tr.onclick = () => openCompany(tr.dataset.c);
-    tr.onkeydown = (e) => { if (e.key === "Enter") openCompany(tr.dataset.c); };
-  });
+  // One delegated handler: a click anywhere on a row, or Enter/Space on its button, opens the company once.
+  body.onclick = (e) => {
+    const tr = e.target.closest("tr[data-c]");
+    if (tr) openCompany(tr.dataset.c);
+  };
+  $("#forecasts").closest("section").setAttribute("aria-busy", "false");
 }
 
 function withCites(text) {
@@ -42,39 +58,51 @@ function withCites(text) {
     const ids = part.slice(1, -1).split(/[\s,]+/).filter(Boolean);
     if (!ids.every((id) => CURRENT.claims.some((x) => x.verified && x.claim_id === id) ||
       CURRENT.metrics.some((x) => x.metric_id === id))) return esc(part);
-    return ids.map((id) => `<button class="cite" data-claim="${esc(id)}" title="Show the source">${esc(id.split(":")[1])}</button>`).join(" ");
+    return ids.map((id) => `<button type="button" class="cite" data-claim="${esc(id)}" aria-label="Show the source of ${esc(id)}">${esc(id.split(":")[1])}</button>`).join(" ");
   }).join("");
 }
 
 async function openCompany(c) {
-  const d = await api(`/api/company/${encodeURIComponent(c)}`);
-  CURRENT = d;
-  const f = d.forecast, e = d.explanation || {};
-  const verified = d.claims.filter((x) => x.verified), dropped = d.claims.filter((x) => !x.verified);
   const sec = $("#company");
-  sec.hidden = false;
-  sec.innerHTML = `
-    <div class="card-head"><h2>Company ${esc(c)} <span class="sub">${esc(f.sector)}</span></h2>
-      <span class="sub">statistical model ${pct(f.p_base)} → desk ${pct(f.p_final)}</span></div>
-    <div style="display:flex;gap:18px;align-items:center;flex-wrap:wrap">
-      <div><div class="big">${pct(f.p_final)}</div><div class="sub">chance to beat the index in ~4 weeks</div></div>
-      <div style="flex:1;min-width:240px"><h3>${withCites(e.headline)}</h3><p>${withCites(e.plain || f.thesis)}</p>
-      <p class="sub">${withCites(e.risk_note)}</p></div></div>
-    <h3>The debate</h3>
-    <div class="views">${f.views.map((v) => `<div class="view"><div class="who">${esc(v.agent)}
-      <span class="pill ${v.stance === "up" ? "ok" : v.stance === "down" ? "bad" : ""}">${esc(v.stance)}</span></div>
-      <p>${withCites(v.argument)}</p>${v.challenge ? `<div class="challenge">Challenge ${withCites(v.challenge)}</div>` : ""}</div>`).join("")}</div>
-    <h3>Judge</h3><p>${withCites(f.thesis)}</p>
-    <div class="kv"><b>Strongest objection</b><span>${withCites(f.strongest_objection)}</span>
-      <b>What would change the call</b><span>${withCites(f.what_would_change)}</span>
-      <b>Decisive evidence</b><span>${withCites(f.decisive_claim_ids.map((id) => `[${id}]`).join(" ")) || "None"}</span>
-      <b>Adjustment cap</b><span>${f.adjustment_cap.toFixed(2)} logit · ${esc(f.adjustment_reason)}</span></div>
-    ${d.dropped_text.length ? `<p class="sub">${d.dropped_text.length} agent sentences removed by the citation check</p>` : ""}
-    <h3 style="margin-top:12px">Claims (${verified.length} verified, ${dropped.length} dropped)</h3>
-    <ul class="claims">${verified.map((x) => `<li>${withCites(`[${x.claim_id}]`)} ${esc(x.text)}</li>`).join("")}
-      ${dropped.map((x) => `<li><span class="pill bad">${esc(x.failure)}</span></li>`).join("")}</ul>`;
-  sec.querySelectorAll(".cite").forEach((b) => (b.onclick = () => showClaim(b.dataset.claim)));
-  sec.scrollIntoView({ behavior: "smooth", block: "start" });
+  try {
+    announce(`Loading research for ${c}.`);
+    sec.setAttribute("aria-busy", "true");
+    const d = await api(`/api/company/${encodeURIComponent(c)}`);
+    CURRENT = d;
+    const f = d.forecast, e = d.explanation || {};
+    const verified = d.claims.filter((x) => x.verified), dropped = d.claims.filter((x) => !x.verified);
+    sec.hidden = false;
+    sec.innerHTML = `
+      <div class="card-head"><h2 id="h-company" tabindex="-1">Company ${esc(c)} <span class="sub">${esc(f.sector)}</span></h2>
+        <span class="sub">statistical model ${pct(f.p_base)} → desk ${pct(f.p_final)}</span></div>
+      <div class="lead">
+        <div><div class="big">${pct(f.p_final)}</div><div class="sub">chance to beat the index in ~4 weeks</div></div>
+        <div class="lead-text"><h3>${withCites(e.headline)}</h3><p>${withCites(e.plain || f.thesis)}</p>
+        <p class="sub">${withCites(e.risk_note)}</p></div></div>
+      <h3>The debate</h3>
+      <div class="views">${f.views.map((v) => `<div class="view"><div class="who">${esc(v.agent)}
+        <span class="pill ${v.stance === "up" ? "ok" : v.stance === "down" ? "bad" : ""}">${esc(v.stance)}</span></div>
+        <p>${withCites(v.argument)}</p>${v.challenge ? `<div class="challenge">Challenge ${withCites(v.challenge)}</div>` : ""}</div>`).join("")}</div>
+      <h3>Judge</h3><p>${withCites(f.thesis)}</p>
+      <dl class="kv"><dt>Strongest objection</dt><dd>${withCites(f.strongest_objection)}</dd>
+        <dt>What would change the call</dt><dd>${withCites(f.what_would_change)}</dd>
+        <dt>Decisive evidence</dt><dd>${withCites(f.decisive_claim_ids.map((id) => `[${id}]`).join(" ")) || "None"}</dd>
+        <dt>Adjustment cap</dt><dd>${f.adjustment_cap.toFixed(2)} logit · ${esc(f.adjustment_reason)}</dd></dl>
+      ${d.dropped_text.length ? `<p class="sub">${d.dropped_text.length} agent sentences removed by the citation check</p>` : ""}
+      <h3 class="mt">Claims (${verified.length} verified, ${dropped.length} dropped)</h3>
+      <ul class="claims">${verified.map((x) => `<li>${withCites(`[${x.claim_id}]`)} ${esc(x.text)}</li>`).join("")}
+        ${dropped.map((x) => `<li class="dropped-claim"><span class="pill bad">dropped</span> ${esc(x.failure)}</li>`).join("")}</ul>`;
+    sec.querySelectorAll(".cite").forEach((b) => (b.onclick = () => showClaim(b.dataset.claim)));
+    sec.setAttribute("aria-busy", "false");
+    sec.scrollIntoView({ behavior: REDUCED_MOTION ? "auto" : "smooth", block: "start" });
+    sec.querySelector("#h-company").focus({ preventScroll: true });
+  } catch (err) {
+    sec.setAttribute("aria-busy", "false");
+    sec.hidden = false;
+    sec.innerHTML = `<div class="card-head"><h2 id="h-company" tabindex="-1">Company</h2></div><p class="error" role="alert"></p>`;
+    showError("#company .error", `Could not open company ${c}: ${err.message}`);
+    sec.scrollIntoView({ behavior: REDUCED_MOTION ? "auto" : "smooth", block: "start" });
+  }
 }
 
 async function showClaim(id) {
@@ -107,18 +135,18 @@ function renderPortfolio() {
   $("#portfolio").innerHTML = `
     <p><span class="pill ${p.checks.ok ? "ok" : "bad"}">${p.checks.ok ? "all limits met" : "limit breached"}</span> cash ${pct(p.cash)}</p>
     ${p.brake ? `<p class="sub">Drawdown brake · ${(p.brake.drawdown * 100).toFixed(2)}% drawdown · ${pct(p.brake.exposure_scale)} exposure scale</p>` : ""}
-    <table class="table"><tbody>${p.positions.map((x) => `<tr><td>${esc(x.company)}</td><td>${esc(x.sector)}</td><td>${pct(x.weight)}</td><td class="sub">p ${pct(x.p_final)}</td></tr>`).join("")}</tbody></table>
-    <h3 style="margin-top:12px">Stress tests</h3>
-    <div class="kv">${(p.stress || []).map((s) => `<b>${esc(s.scenario)}</b><span>${(s.pnl * 100).toFixed(1)}% <span class="sub">${esc(s.how)}</span></span>`).join("")}</div>
-    <h3 style="margin-top:12px">Backtest after calibration</h3>
+    <table class="table"><caption class="sr-only">Paper positions</caption><thead><tr><th scope="col">Company</th><th scope="col">Sector</th><th scope="col">Weight</th><th scope="col">Chance</th></tr></thead><tbody>${p.positions.map((x) => `<tr><td>${esc(x.company)}</td><td>${esc(x.sector)}</td><td>${pct(x.weight)}</td><td class="sub">p ${pct(x.p_final)}</td></tr>`).join("")}</tbody></table>
+    <h3 class="mt">Stress tests</h3>
+    <dl class="kv">${(p.stress || []).map((s) => `<dt>${esc(s.scenario)}</dt><dd>${(s.pnl * 100).toFixed(1)}% <span class="sub">${esc(s.how)}</span></dd>`).join("")}</dl>
+    <h3 class="mt">Backtest after calibration</h3>
     <p class="sub">${bt.period_start ? `${esc(bt.period_start)} to ${esc(bt.period_end)} with a frozen shrink factor` : esc(bt.note || "")}</p>
-    <table class="table"><thead><tr><th>Strategy</th><th>Return</th><th>Sharpe</th><th>Max drawdown</th></tr></thead><tbody>
+    <table class="table"><caption class="sr-only">Backtest after calibration</caption><thead><tr><th scope="col">Strategy</th><th scope="col">Return</th><th scope="col">Sharpe</th><th scope="col">Max drawdown</th></tr></thead><tbody>
     ${Object.entries(bt).filter(([, v]) => v && v.sharpe !== undefined).map(([k, v]) => `<tr><td>${esc(k)}</td><td>${(v.total_return * 100).toFixed(1)}%</td><td>${v.sharpe}</td><td>${(v.max_drawdown * 100).toFixed(1)}%</td></tr>`).join("")}</tbody></table>`;
 }
 
 function renderBlocked() {
   const label = { injection: "hidden instructions", unverified: "unverified", hype: "coordinated hype" };
-  $("#blocked").innerHTML = STATE.blocked.map((b) => `<li><span class="pill ${b.status === "unverified" ? "warn" : "bad"}">${label[b.status] || b.status}</span>
+  $("#blocked").innerHTML = STATE.blocked.map((b) => `<li><span class="pill ${b.status === "unverified" ? "warn" : "bad"}">${esc(label[b.status] || b.status)}</span>
     <b>${esc(b.company || "market")}</b> · ${esc(b.kind)} · ${esc(b.date)}<br>${esc(b.title)}<br><span class="sub">${esc(b.reasons.join("; "))}</span></li>`).join("") || "<li class='sub'>Nothing blocked.</li>";
 }
 
@@ -127,11 +155,11 @@ function renderCalibration() {
   if (c.k === undefined) return;
   $("#calibration").innerHTML = c.brier_final === undefined ? `<p class="sub">${esc(c.note || "")}</p>` : `
     <p class="sub">Brier score on a held-out stretch of history (lower is better; always saying 50% scores 0.25).</p>
-    <div class="kv"><b>Our forecasts</b><span>${c.brier_final.toFixed(4)}</span><b>Raw model</b><span>${c.brier_model_raw.toFixed(4)}</span>
-    <b>Always 50%</b><span>${c["brier_coin_0.5"].toFixed(4)}</span><b>Historical base rate</b><span>${c.brier_base_rate.toFixed(4)}</span>
-    <b>Shrink factor</b><span>${c.k} <span class="sub">(${c.holdout_rows} held-out forecasts)</span></span></div>
-    <h3 style="margin-top:10px">When we say X%, it happened…</h3>
-    <div class="kv">${c.reliability.map((r) => `<b>${esc(r.bin)}</b><span>${pct(r.hit_rate)} of ${r.n}</span>`).join("")}</div>`;
+    <dl class="kv"><dt>Our forecasts</dt><dd>${c.brier_final.toFixed(4)}</dd><dt>Raw model</dt><dd>${c.brier_model_raw.toFixed(4)}</dd>
+    <dt>Always 50%</dt><dd>${c["brier_coin_0.5"].toFixed(4)}</dd><dt>Historical base rate</dt><dd>${c.brier_base_rate.toFixed(4)}</dd>
+    <dt>Shrink factor</dt><dd>${c.k} <span class="sub">(${c.holdout_rows} held-out forecasts)</span></dd></dl>
+    <h3 class="mt">When we say X%, it happened…</h3>
+    <dl class="kv">${c.reliability.map((r) => `<dt>${esc(r.bin)}</dt><dd>${pct(r.hit_rate)} of ${r.n}</dd>`).join("")}</dl>`;
 }
 
 const PRESETS = {
@@ -141,14 +169,24 @@ const PRESETS = {
 };
 document.querySelectorAll("[data-preset]").forEach((b) => (b.onclick = () => {
   const p = PRESETS[b.dataset.preset], f = $("#feed-form");
-  const c = p.company === "first" ? (STATE.forecasts[0] || {}).company || "" : p.company;
+  const c = p.company === "first" ? (STATE?.forecasts?.[0] || {}).company || "" : p.company;
   f.kind.value = p.kind; f.company.value = c; f.source.value = p.source; f.text.value = p.text.replaceAll("{C}", c);
+  f.text.focus();
+  announce(`${b.textContent} preset filled in. Review it, then choose Add and re-run.`);
 }));
 
 $("#feed-form").onsubmit = async (ev) => {
   ev.preventDefault();
-  const f = ev.target, btn = f.querySelector("button[type=submit]");
-  btn.disabled = true; $("#events").innerHTML = ""; $("#diff").innerHTML = "";
+  const f = ev.target, btn = f.querySelector("button[type=submit]"), list = $("#events");
+  // aria-disabled instead of disabled keeps keyboard focus on the button while the job runs.
+  if (f.dataset.busy) return;
+  f.dataset.busy = "1";
+  btn.setAttribute("aria-disabled", "true");
+  f.setAttribute("aria-busy", "true");
+  list.replaceChildren();
+  $("#diff").replaceChildren();
+  showError("#feed-error", "");
+  announce("Screening the item and re-running the desk.");
   try {
     const { job } = await api("/api/feed", { method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ kind: f.kind.value, company: f.company.value || null, source: f.source.value, text: f.text.value }) });
@@ -156,12 +194,17 @@ $("#feed-form").onsubmit = async (ev) => {
     do {
       await new Promise((r) => setTimeout(r, 900));
       j = await api(`/api/jobs/${job}`);
-      $("#events").innerHTML = j.events.map((e) => `<li>${esc(e)}</li>`).join("");
+      // Append only the new steps, so the live region reads each step once.
+      j.events.slice(list.children.length).forEach((msg) => {
+        const li = document.createElement("li");
+        li.textContent = msg;
+        list.append(li);
+      });
     } while (!j.done);
     const r = j.result || {};
     const v = r.verification || {}, record = v.verified_by || v.historical_doc;
     const source = v.official_url?.startsWith("https://")
-      ? `<a href="${esc(v.official_url)}" target="_blank" rel="noopener noreferrer">${esc(record)}</a>`
+      ? `<a href="${esc(v.official_url)}" target="_blank" rel="noopener noreferrer">${esc(record)}<span class="sr-only"> (opens in a new tab)</span></a>`
       : `<b>${esc(record)}</b>`;
     const outcome = v.already_reflected ? `Already reflected in ${source}. No companies rescheduled.` :
       `<b>${esc(r.status)}</b>${r.reasons && r.reasons.length ? ": " + esc(r.reasons.join("; ")) : ""}`;
@@ -173,8 +216,20 @@ $("#feed-form").onsubmit = async (ev) => {
       (r.changes || []).map((c) => `<div class="diff"><b>${esc(c.company)}</b> ${c.before == null ? "" : pct(c.before) + " → "}${pct(c.after)} · weight ${pct(c.weight_before)} → ${pct(c.weight_after)}<br>${esc(c.why)}</div>`).join("") +
       (r.changes && !r.changes.length && !v.already_reflected ? `<div class="diff">No accepted evidence changed, so no forecast or weight moved.</div>` : "");
     await load();
-  } catch (e) { $("#events").innerHTML += `<li>${esc(e.message)}</li>`; }
-  btn.disabled = false;
+    if (r.error) showError("#feed-error", `The re-run failed: ${r.error}`);
+    else announce(r.duplicate ? "Already in the feed: nothing changed." : `Re-run finished: ${r.status || "done"}. The result is below the progress list.`);
+  } catch (e) {
+    showError("#feed-error", `The re-run failed: ${e.message}`);
+  } finally {
+    delete f.dataset.busy;
+    btn.removeAttribute("aria-disabled");
+    f.removeAttribute("aria-busy");
+  }
 };
 
-load().catch((e) => ($("#meta").textContent = e.message));
+load().catch((e) => {
+  const sec = $("#forecasts").closest("section");
+  sec.setAttribute("aria-busy", "false");
+  $("#forecasts tbody").innerHTML = `<tr><td colspan="5">Could not load forecasts.</td></tr>`;
+  showError("#page-error", `Could not load the desk: ${e.message}`);
+});

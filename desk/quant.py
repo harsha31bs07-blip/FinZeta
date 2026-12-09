@@ -3,6 +3,7 @@
 Event forecast: P(company's return beats the index over the next H trading days).
 Training rows are admitted only once their label has matured (forecast date + H <= cutoff), so no future leaks in.
 """
+
 from __future__ import annotations
 
 import numpy as np
@@ -13,15 +14,34 @@ from sklearn.preprocessing import StandardScaler
 
 from .schemas import Metric
 
-FEATURES = ["ret_5d", "ret_20d", "ret_60d", "rel_20d", "rel_60d", "vol_20d", "vol_ratio", "beta_60d",
-            "dd_60d", "dist_high_250d", "volume_z"]
+MIN_TRAIN_ROWS = 200  # fewer training rows than this and the model is not fitted
+MIN_CLASSES = 2  # the training labels must contain both outcomes
+
+FEATURES = [
+    "ret_5d",
+    "ret_20d",
+    "ret_60d",
+    "rel_20d",
+    "rel_60d",
+    "vol_20d",
+    "vol_ratio",
+    "beta_60d",
+    "dd_60d",
+    "dist_high_250d",
+    "volume_z",
+]
 
 FORMULAS = {
-    "ret_5d": "close[t]/close[t-5]-1", "ret_20d": "close[t]/close[t-20]-1", "ret_60d": "close[t]/close[t-60]-1",
-    "rel_20d": "ret_20d - index ret_20d", "rel_60d": "ret_60d - index ret_60d",
-    "vol_20d": "std(daily returns, 20d) * sqrt(252)", "vol_ratio": "vol_20d / vol_60d",
+    "ret_5d": "close[t]/close[t-5]-1",
+    "ret_20d": "close[t]/close[t-20]-1",
+    "ret_60d": "close[t]/close[t-60]-1",
+    "rel_20d": "ret_20d - index ret_20d",
+    "rel_60d": "ret_60d - index ret_60d",
+    "vol_20d": "std(daily returns, 20d) * sqrt(252)",
+    "vol_ratio": "vol_20d / vol_60d",
     "beta_60d": "cov(stock, index daily returns, 60d) / var(index, 60d)",
-    "dd_60d": "close[t] / max(close, 60d) - 1", "dist_high_250d": "close[t] / max(close, 250d) - 1",
+    "dd_60d": "close[t] / max(close, 60d) - 1",
+    "dist_high_250d": "close[t] / max(close, 250d) - 1",
     "volume_z": "(mean volume 5d - mean 60d) / std 60d",
 }
 
@@ -46,6 +66,7 @@ def index_series(close: pd.DataFrame, index_close: pd.Series | None = None) -> p
 
 
 def feature_panel(close: pd.DataFrame, volume: pd.DataFrame, idx: pd.Series) -> pd.DataFrame:
+    """Build the price and volume features for each company and day."""
     r = close.pct_change()
     ir = idx.pct_change()
     feats = {
@@ -70,6 +91,7 @@ def feature_panel(close: pd.DataFrame, volume: pd.DataFrame, idx: pd.Series) -> 
 
 
 def labels(close: pd.DataFrame, idx: pd.Series, horizon: int) -> pd.DataFrame:
+    """Label each company and day with its forward return in excess of the index."""
     fwd = close.shift(-horizon) / close - 1
     ifwd = idx.shift(-horizon) / idx - 1
     excess = fwd.sub(ifwd, axis=0)
@@ -85,11 +107,13 @@ def _model():
 
 
 def brier(p: np.ndarray, y: np.ndarray) -> float:
+    """Brier score: the mean squared error of probabilities against 0/1 outcomes."""
     return float(np.mean((np.asarray(p) - np.asarray(y)) ** 2))
 
 
-def walk_forward(panel: pd.DataFrame, lab: pd.DataFrame, horizon: int, step: int = 5,
-                 min_train_dates: int = 120) -> pd.DataFrame:
+def walk_forward(
+    panel: pd.DataFrame, lab: pd.DataFrame, horizon: int, step: int = 5, min_train_dates: int = 120
+) -> pd.DataFrame:
     """Out-of-sample predictions: at each forecast date t, train only on rows whose labels matured by t."""
     data = panel.join(lab).dropna(subset=FEATURES)
     dates = sorted(data.index.get_level_values("date").unique())
@@ -99,7 +123,7 @@ def walk_forward(panel: pd.DataFrame, lab: pd.DataFrame, horizon: int, step: int
         train_end = dates[i - horizon]  # label of a row dated train_end matures at t
         train = data.loc[data.index.get_level_values("date") <= train_end].dropna(subset=["y"])
         test = data.xs(t, level="date", drop_level=False).dropna(subset=["y"])
-        if len(train) < 200 or test.empty or train["y"].nunique() < 2:
+        if len(train) < MIN_TRAIN_ROWS or test.empty or train["y"].nunique() < MIN_CLASSES:
             continue
         m = _model().fit(train[FEATURES], train["y"])
         p = m.predict_proba(test[FEATURES])[:, 1]
@@ -125,7 +149,7 @@ def fit_shrink(oos: pd.DataFrame, holdout_frac: float = 0.3) -> dict:
     tune = oos[oos.index.get_level_values("date").isin(dates[:end])]
     hold = oos[oos.index.get_level_values("date") >= cut]
     ks = np.linspace(0, 1, 11)
-    if tune.empty or tune["y"].nunique() < 2:
+    if tune.empty or tune["y"].nunique() < MIN_CLASSES:
         k = 0.0
     else:
         scores = [brier(tune["base_rate"] + k * (tune["p_model"] - tune["base_rate"]), tune["y"]) for k in ks]
@@ -146,13 +170,20 @@ def fit_shrink(oos: pd.DataFrame, holdout_frac: float = 0.3) -> dict:
 
 
 def reliability(p: np.ndarray, y: np.ndarray, bins: int = 5) -> list[dict]:
+    """Bin the forecasts and report the observed hit rate in each bin."""
     edges = np.linspace(min(p.min(), 0.3), max(p.max(), 0.7), bins + 1)
     out = []
-    for lo, hi in zip(edges[:-1], edges[1:]):
+    for lo, hi in zip(edges[:-1], edges[1:], strict=True):
         m = (p >= lo) & (p <= hi)
         if m.sum():
-            out.append({"bin": f"{lo:.2f}-{hi:.2f}", "n": int(m.sum()), "mean_p": round(float(p[m].mean()), 3),
-                        "hit_rate": round(float(y[m].mean()), 3)})
+            out.append(
+                {
+                    "bin": f"{lo:.2f}-{hi:.2f}",
+                    "n": int(m.sum()),
+                    "mean_p": round(float(p[m].mean()), 3),
+                    "hit_rate": round(float(y[m].mean()), 3),
+                }
+            )
     return out
 
 
@@ -165,7 +196,7 @@ def base_forecasts(panel: pd.DataFrame, lab: pd.DataFrame, horizon: int, k: floa
     train = data.loc[data.index.get_level_values("date") <= train_end].dropna(subset=FEATURES + ["y"])
     now = data.xs(last, level="date").dropna(subset=FEATURES)
     base = float(train["y"].mean()) if len(train) else 0.5
-    if len(train) < 200 or train["y"].nunique() < 2:
+    if len(train) < MIN_TRAIN_ROWS or train["y"].nunique() < MIN_CLASSES:
         p = np.full(len(now), base)
     else:
         p = _model().fit(train[FEATURES], train["y"]).predict_proba(now[FEATURES])[:, 1]
@@ -177,7 +208,7 @@ def base_forecasts(panel: pd.DataFrame, lab: pd.DataFrame, horizon: int, k: floa
     return out
 
 
-def metrics_for(company: str, row: pd.Series, close: pd.DataFrame, as_of) -> list[Metric]:
+def metrics_for(company: str, row: pd.Series, close: pd.DataFrame, as_of: pd.Timestamp) -> list[Metric]:
     """Computed facts the agents may cite by id. Each records its formula and input window."""
     series = close[company].dropna()
     series = series[series.index <= as_of]
@@ -185,11 +216,26 @@ def metrics_for(company: str, row: pd.Series, close: pd.DataFrame, as_of) -> lis
     for name in FEATURES:
         if name not in row or pd.isna(row[name]):
             continue
-        n = {"ret_5d": 5, "ret_20d": 20, "ret_60d": 60, "rel_20d": 20, "rel_60d": 60, "dd_60d": 60,
-             "dist_high_250d": 250}.get(name, 60)
+        n = {
+            "ret_5d": 5,
+            "ret_20d": 20,
+            "ret_60d": 60,
+            "rel_20d": 20,
+            "rel_60d": 60,
+            "dd_60d": 60,
+            "dist_high_250d": 250,
+        }.get(name, 60)
         start = series.index[max(0, len(series) - n - 1)]
-        out.append(Metric(metric_id=f"{company}:{name}", company=company, name=name, value=round(float(row[name]), 4),
-                          formula=FORMULAS[name], window=f"{n} trading days, daily closes {_d(start)} to {_d(as_of)}"))
+        out.append(
+            Metric(
+                metric_id=f"{company}:{name}",
+                company=company,
+                name=name,
+                value=round(float(row[name]), 4),
+                formula=FORMULAS[name],
+                window=f"{n} trading days, daily closes {_d(start)} to {_d(as_of)}",
+            )
+        )
     return out
 
 

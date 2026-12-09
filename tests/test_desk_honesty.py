@@ -11,30 +11,44 @@ from desk.schemas import Citation, Claim, DocStatus, Document, Kind, Metric, Scr
 from .synthetic import fake_llm, market
 
 
-@pytest.mark.parametrize("case, materiality, cap, reason", [
-    ("official", 2, 0.30, "tier-1"),
-    ("official", 1, 0.15, "materiality 1"),
-    ("two publishers", 2, 0.30, "independently corroborated"),
-    ("two publishers", 1, 0.15, "materiality 1"),
-    ("same publisher", 2, 0.15, "lacks independent corroboration"),
-    ("same origin", 2, 0.15, "lacks independent corroboration"),
-    ("lone news", 2, 0.15, "lacks independent corroboration"),
-    ("different event", 2, 0.15, "lacks independent corroboration"),
-    ("unverified claim", 2, 0.0, "No decisive claim"),
-    ("screened out", 2, 0.0, "No decisive claim"),
-    ("typed", 2, 0.0, "No decisive claim"),
-    ("what-if", 2, 0.0, "No decisive claim"),
-    ("metric only", 2, 0.0, "No decisive claim"),
-    ("judge did not name claim", 2, 0.0, "No decisive claim"),
-])
+@pytest.mark.parametrize(
+    "case, materiality, cap, reason",
+    [
+        ("official", 2, 0.30, "tier-1"),
+        ("official", 1, 0.15, "materiality 1"),
+        ("two publishers", 2, 0.30, "independently corroborated"),
+        ("two publishers", 1, 0.15, "materiality 1"),
+        ("same publisher", 2, 0.15, "lacks independent corroboration"),
+        ("same origin", 2, 0.15, "lacks independent corroboration"),
+        ("lone news", 2, 0.15, "lacks independent corroboration"),
+        ("different event", 2, 0.15, "lacks independent corroboration"),
+        ("unverified claim", 2, 0.0, "No decisive claim"),
+        ("screened out", 2, 0.0, "No decisive claim"),
+        ("typed", 2, 0.0, "No decisive claim"),
+        ("what-if", 2, 0.0, "No decisive claim"),
+        ("metric only", 2, 0.0, "No decisive claim"),
+        ("judge did not name claim", 2, 0.0, "No decisive claim"),
+    ],
+)
 def test_adjustment_cap(case, materiality, cap, reason):
     date = dt.date(2026, 12, 9)
     official = case in {"official", "judge did not name claim"}
-    a = Document(doc_id="A", date=date, kind=Kind.FILING if official else Kind.NEWS,
-                 company="S01", source="Publisher One", text="S01 announces an open offer for Alpha Motors.")
-    b = Document(doc_id="B", date=date, kind=Kind.NEWS, company="S01",
-                 source="The Publisher One" if case == "same publisher" else "Publisher Two",
-                 text="Sources say S01 announces an open offer for Alpha Motors.")
+    a = Document(
+        doc_id="A",
+        date=date,
+        kind=Kind.FILING if official else Kind.NEWS,
+        company="S01",
+        source="Publisher One",
+        text="S01 announces an open offer for Alpha Motors.",
+    )
+    b = Document(
+        doc_id="B",
+        date=date,
+        kind=Kind.NEWS,
+        company="S01",
+        source="The Publisher One" if case == "same publisher" else "Publisher Two",
+        text="Sources say S01 announces an open offer for Alpha Motors.",
+    )
     if case == "typed":
         a.meta["added_live"] = "typed"
     if case == "what-if":
@@ -42,19 +56,31 @@ def test_adjustment_cap(case, materiality, cap, reason):
     if case == "different event":
         b.text = "Sources say S01 announces an open offer for Beta Conveyors."
     docs = {"A": a}
-    screened = {"A": Screening(doc_id="A", origin="A", status=DocStatus.UNVERIFIED if case == "screened out"
-                               else DocStatus.ACCEPTED)}
+    screened = {
+        "A": Screening(
+            doc_id="A", origin="A", status=DocStatus.UNVERIFIED if case == "screened out" else DocStatus.ACCEPTED
+        )
+    }
     if case in {"two publishers", "same publisher", "same origin", "different event"}:
         docs["B"] = b
-        screened["B"] = Screening(doc_id="B", origin="A" if case == "same origin" else "B",
-                                  status=DocStatus.ACCEPTED)
-    claim = Claim(claim_id="S01:C1", company="S01", text=a.text, materiality=materiality,
-                  verified=case != "unverified claim",
-                  citations=[] if case == "metric only" else [Citation(doc_id="A", passage_id="A#p0", quote=a.text)],
-                  metric_ids=["S01:ret_20d"] if case == "metric only" else [])
-    judge = agents.JudgeOut(lean="lower", strength=2,
-                            decisive_claim_ids=["S01:C2" if case == "judge did not name claim" else claim.claim_id],
-                            thesis="", strongest_objection="", what_would_change="")
+        screened["B"] = Screening(doc_id="B", origin="A" if case == "same origin" else "B", status=DocStatus.ACCEPTED)
+    claim = Claim(
+        claim_id="S01:C1",
+        company="S01",
+        text=a.text,
+        materiality=materiality,
+        verified=case != "unverified claim",
+        citations=[] if case == "metric only" else [Citation(doc_id="A", passage_id="A#p0", quote=a.text)],
+        metric_ids=["S01:ret_20d"] if case == "metric only" else [],
+    )
+    judge = agents.JudgeOut(
+        lean="lower",
+        strength=2,
+        decisive_claim_ids=["S01:C2" if case == "judge did not name claim" else claim.claim_id],
+        thesis="",
+        strongest_objection="",
+        what_would_change="",
+    )
     adj, actual_cap, actual_reason, decisive = agents.adjustment_gate(judge, [claim], docs, screened)
     assert actual_cap == cap
     assert adj == -cap
@@ -68,8 +94,9 @@ def test_display_requires_a_verified_reference_for_each_sentence():
     m = Metric(metric_id="M&M:ret_20d", company="M&M", name="ret_20d", value=0.05, formula="return", window="20 days")
     kept = ["The board approved the accounts. [M&M:C1]", "The stock rose 5% [M&M:C1, M&M:ret_20d]."]
     dropped = ["The company suspended its dividend.", "The CEO left [M&M:C2].", "Profit rose 5% [M&M:C1]."]
-    clean, removed = agents.faithful_text(" ".join([dropped[0], kept[0], dropped[1], kept[1], dropped[2]]),
-                                         [c, bad], [m])
+    clean, removed = agents.faithful_text(
+        " ".join([dropped[0], kept[0], dropped[1], kept[1], dropped[2]]), [c, bad], [m]
+    )
     assert clean == " ".join(kept)
     assert removed == dropped
 
@@ -91,8 +118,14 @@ def test_pipeline_filters_display_but_preserves_model_inputs():
         if schema is agents.ChallengeOut:
             out["objection"] = mixed
         if schema is agents.JudgeOut:
-            out.update(lean="raise", strength=2, decisive_claim_ids=["S01:C1"], thesis=mixed,
-                       strongest_objection=mixed, what_would_change=mixed)
+            out.update(
+                lean="raise",
+                strength=2,
+                decisive_claim_ids=["S01:C1"],
+                thesis=mixed,
+                strongest_objection=mixed,
+                what_would_change=mixed,
+            )
         if schema is agents.ExplainOut:
             out.update(headline=unsupported, plain=mixed, risk_note=unsupported)
         return out
@@ -132,7 +165,12 @@ def paper_history(final_price):
 def test_backtest_performance_starts_when_shrink_is_frozen():
     bt = paper_history(100)
     assert (bt["period_start"], bt["period_end"]) == ("2026-11-04", "2026-11-11")
-    for strategy in ("probability tilt (ours)", "capped equal weight", "capped inverse volatility", "index (benchmark)"):
+    for strategy in (
+        "probability tilt (ours)",
+        "capped equal weight",
+        "capped inverse volatility",
+        "index (benchmark)",
+    ):
         assert bt[strategy]["days"] == 5
         assert bt[strategy]["total_return"] == bt[strategy]["max_drawdown"] == 0.0
 

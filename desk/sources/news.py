@@ -2,6 +2,7 @@
 
 Sources: RSS feeds of The Economic Times, Mint, Business Standard and The Hindu BusinessLine, plus Google News search
 RSS per company (whitelisted publishers only). Full articles are never copied; copyright stays with the publishers."""
+
 from __future__ import annotations
 
 import datetime as dt
@@ -19,40 +20,93 @@ from ..schemas import Document, Kind
 from . import IST, get, now_iso
 
 FEEDS = {
-    "Economic Times": ["https://economictimes.indiatimes.com/markets/rssfeeds/1977021501.cms",
-                       "https://economictimes.indiatimes.com/markets/stocks/news/rssfeeds/2146842.cms"],
+    "Economic Times": [
+        "https://economictimes.indiatimes.com/markets/rssfeeds/1977021501.cms",
+        "https://economictimes.indiatimes.com/markets/stocks/news/rssfeeds/2146842.cms",
+    ],
     "Mint": ["https://www.livemint.com/rss/markets", "https://www.livemint.com/rss/companies"],
-    "Business Standard": ["https://www.business-standard.com/rss/markets-106.rss",
-                          "https://www.business-standard.com/rss/companies-101.rss"],
-    "BusinessLine": ["https://www.thehindubusinessline.com/markets/feeder/default.rss",
-                     "https://www.thehindubusinessline.com/companies/feeder/default.rss"],
+    "Business Standard": [
+        "https://www.business-standard.com/rss/markets-106.rss",
+        "https://www.business-standard.com/rss/companies-101.rss",
+    ],
+    "BusinessLine": [
+        "https://www.thehindubusinessline.com/markets/feeder/default.rss",
+        "https://www.thehindubusinessline.com/companies/feeder/default.rss",
+    ],
 }
 GNEWS = "https://news.google.com/rss/search?q={q}+when:{d}d&hl=en-IN&gl=IN&ceid=IN:en"
-PUBLISHERS = {"The Economic Times": "Economic Times", "Economic Times": "Economic Times", "ET Now": "Economic Times",
-              "Mint": "Mint", "Livemint": "Mint", "Business Standard": "Business Standard",
-              "The Hindu BusinessLine": "BusinessLine", "BusinessLine": "BusinessLine", "Moneycontrol": "Moneycontrol",
-              "Reuters": "Reuters", "Bloomberg": "Bloomberg", "The Hindu": "The Hindu", "Financial Express": "Financial Express",
-              "The Financial Express": "Financial Express", "Business Today": "Business Today", "CNBC TV18": "CNBC-TV18",
-              "CNBCTV18": "CNBC-TV18", "NDTV Profit": "NDTV Profit", "The Indian Express": "The Indian Express",
-              "Hindustan Times": "Hindustan Times", "The Times of India": "Times of India", "Press Trust of India": "PTI"}
+PUBLISHERS = {
+    "The Economic Times": "Economic Times",
+    "Economic Times": "Economic Times",
+    "ET Now": "Economic Times",
+    "Mint": "Mint",
+    "Livemint": "Mint",
+    "Business Standard": "Business Standard",
+    "The Hindu BusinessLine": "BusinessLine",
+    "BusinessLine": "BusinessLine",
+    "Moneycontrol": "Moneycontrol",
+    "Reuters": "Reuters",
+    "Bloomberg": "Bloomberg",
+    "The Hindu": "The Hindu",
+    "Financial Express": "Financial Express",
+    "The Financial Express": "Financial Express",
+    "Business Today": "Business Today",
+    "CNBC TV18": "CNBC-TV18",
+    "CNBCTV18": "CNBC-TV18",
+    "NDTV Profit": "NDTV Profit",
+    "The Indian Express": "The Indian Express",
+    "Hindustan Times": "Hindustan Times",
+    "The Times of India": "Times of India",
+    "Press Trust of India": "PTI",
+}
 # Not evidence about a company: stock-list roundups, live blogs and quote pages.
-NOISE = re.compile(r"\b(\d+|ten|top)\s+(stocks|shares|picks)\b|stocks? to (watch|buy|bet)|among \d+|stocks in news|buzzing stocks|"
-                   r"stock price|share price|latest news|live updates|top gainers and losers", re.I)
-MARKET = re.compile(r"\b(RBI|repo rate|inflation|CPI|GDP|rupee|crude|Brent|FPIs?|FIIs?|Fed|tariffs?|Sensex|Nifty|Union Budget)\b")
+NOISE = re.compile(
+    r"\b(\d+|ten|top)\s+(stocks|shares|picks)\b|stocks? to (watch|buy|bet)|among \d+|stocks in news|buzzing stocks|"
+    r"stock price|share price|latest news|live updates|top gainers and losers",
+    re.I,
+)
+MARKET = re.compile(
+    r"\b(RBI|repo rate|inflation|CPI|GDP|rupee|crude|Brent|FPIs?|FIIs?|Fed|tariffs?|Sensex|Nifty|Union Budget)\b"
+)
 
 # symbol: (extra aliases, case-sensitive acronyms, sibling names that must not match)
 ALIASES: dict[str, tuple[list[str], list[str], list[str]]] = {
-    "RELIANCE": (["Reliance Industries"], ["RIL"], ["Reliance Power", "Reliance Infra", "Reliance Capital", "Reliance Nippon", "Reliance General", "Reliance Communications", "Reliance Home", "Jio Financial"]),
+    "RELIANCE": (
+        ["Reliance Industries"],
+        ["RIL"],
+        [
+            "Reliance Power",
+            "Reliance Infra",
+            "Reliance Capital",
+            "Reliance Nippon",
+            "Reliance General",
+            "Reliance Communications",
+            "Reliance Home",
+            "Jio Financial",
+        ],
+    ),
     "TCS": (["Tata Consultancy"], ["TCS"], []),
-    "HDFCBANK": ([], [], ["HDFC Life", "HDFC AMC", "HDFC Ergo", "HDFC Credila", "HDFC Securities", "HDFC Sky", "HDFC Mutual"]),
+    "HDFCBANK": (
+        [],
+        [],
+        ["HDFC Life", "HDFC AMC", "HDFC Ergo", "HDFC Credila", "HDFC Securities", "HDFC Sky", "HDFC Mutual"],
+    ),
     "HDFCLIFE": (["HDFC Life"], [], []),
     "ICICIBANK": ([], [], ["ICICI Prudential", "ICICI Lombard", "ICICI Securities"]),
     "INFY": (["Infosys"], [], []),
-    "SBIN": (["State Bank of India"], ["SBI"], ["SBI Life", "SBI Cards", "SBI Mutual", "SBI MF", "SBI General", "SBI Funds", "SBI Card"]),
+    "SBIN": (
+        ["State Bank of India"],
+        ["SBI"],
+        ["SBI Life", "SBI Cards", "SBI Mutual", "SBI MF", "SBI General", "SBI Funds", "SBI Card"],
+    ),
     "SBILIFE": (["SBI Life"], [], []),
     "BHARTIARTL": (["Bharti Airtel", "Airtel"], [], ["Airtel Africa", "Airtel Payments"]),
     "ITC": ([], ["ITC"], ["ITC Hotels", "ITC Infotech"]),
-    "LT": (["Larsen & Toubro", "Larsen and Toubro"], ["L&T"], ["L&T Finance", "L&T Technology", "LTIMindtree", "L&T Metro"]),
+    "LT": (
+        ["Larsen & Toubro", "Larsen and Toubro"],
+        ["L&T"],
+        ["L&T Finance", "L&T Technology", "LTIMindtree", "L&T Metro"],
+    ),
     "KOTAKBANK": (["Kotak Mahindra Bank", "Kotak Bank"], [], []),
     "AXISBANK": ([], [], []),
     "HINDUNILVR": (["Hindustan Unilever"], ["HUL"], []),
@@ -60,7 +114,18 @@ ALIASES: dict[str, tuple[list[str], list[str], list[str]]] = {
     "BAJAJFINSV": ([], [], []),
     "BAJAJ-AUTO": (["Bajaj Auto"], [], []),
     "MARUTI": (["Maruti Suzuki"], [], []),
-    "M&M": (["Mahindra & Mahindra", "Mahindra and Mahindra"], ["M&M"], ["Tech Mahindra", "Kotak Mahindra", "Mahindra Finance", "Mahindra Lifespace", "Mahindra Logistics", "Mahindra Holidays"]),
+    "M&M": (
+        ["Mahindra & Mahindra", "Mahindra and Mahindra"],
+        ["M&M"],
+        [
+            "Tech Mahindra",
+            "Kotak Mahindra",
+            "Mahindra Finance",
+            "Mahindra Lifespace",
+            "Mahindra Logistics",
+            "Mahindra Holidays",
+        ],
+    ),
     "SUNPHARMA": (["Sun Pharma"], [], []),
     "TITAN": (["Titan Company"], [], ["Titan Intech"]),
     "ULTRACEMCO": (["UltraTech"], [], []),
@@ -105,20 +170,24 @@ def _alias(rx: str, case: bool = False) -> str:
 
 
 def matchers(companies: pd.DataFrame) -> dict[str, tuple[re.Pattern, re.Pattern | None]]:
+    """Build a name pattern and an optional exclusion pattern for each company."""
     out = {}
     for _, r in companies.iterrows():
         sym = r["company"]
         extra, acr, neg = ALIASES.get(sym, ([], [], []))
         full = re.sub(r"\s+(Ltd\.?|Limited)$", "", r["name"]).strip()
         names = {*extra} if sym in NO_BARE_NAME else {full, *extra}
-        pos = "|".join([_alias(rf"\b{re.escape(n)}\b") for n in sorted(names, key=len, reverse=True)]
-                       + [rf"\b{re.escape(a)}\b" for a in acr])
+        pos = "|".join(
+            [_alias(rf"\b{re.escape(n)}\b") for n in sorted(names, key=len, reverse=True)]
+            + [rf"\b{re.escape(a)}\b" for a in acr]
+        )
         negative = "|".join(_alias(rf"\b{re.escape(n)}\b") for n in sorted(neg, key=len, reverse=True))
         out[sym] = (re.compile(pos), re.compile(negative) if negative else None)
     return out
 
 
 def match(text: str, ms: dict) -> list[str]:
+    """Return the companies whose names appear in a text."""
     hits = []
     for sym, (pos, neg) in ms.items():
         t = neg.sub(lambda m: " " * len(m.group()), text) if neg else text
@@ -128,11 +197,13 @@ def match(text: str, ms: dict) -> list[str]:
 
 
 def canonical(url: str) -> str:
+    """URL host and path without query or trailing slash, for de-duplication."""
     u = urlsplit(url)
     return f"{u.netloc.lower()}{u.path.rstrip('/')}"
 
 
 def norm_title(t: str) -> str:
+    """Lower-case title with only letters, digits and spaces, for de-duplication."""
     return re.sub(r"[^a-z0-9 ]", "", t.lower()).strip()
 
 
@@ -159,9 +230,12 @@ def _entries(url: str, now: dt.datetime) -> list:
 
 
 def build(companies: pd.DataFrame, days: int = 400) -> tuple[list[Document], dict]:
+    """Collect news items that name the companies; return the documents and a status per feed."""
     fetched_at, now = now_iso(), dt.datetime.now(IST)
     ms = matchers(companies)
-    items: list[dict] = []  # direct feeds first, so a Google News copy of the same story merges into the publisher's own
+    items: list[
+        dict
+    ] = []  # direct feeds first, so a Google News copy of the same story merges into the publisher's own
     status: dict[str, str] = {}
     for publisher, urls in FEEDS.items():
         for url in urls:
@@ -169,8 +243,17 @@ def build(companies: pd.DataFrame, days: int = 400) -> tuple[list[Document], dic
                 for e in _entries(url, now):
                     w = _when(e)
                     if w and e.get("title") and e.get("link"):
-                        items.append({"publisher": publisher, "title": e.title.strip(), "url": e.link, "when": w,
-                                      "summary": _clean(e.get("summary", ""), publisher), "feed": url, "via": "rss"})
+                        items.append(
+                            {
+                                "publisher": publisher,
+                                "title": e.title.strip(),
+                                "url": e.link,
+                                "when": w,
+                                "summary": _clean(e.get("summary", ""), publisher),
+                                "feed": url,
+                                "via": "rss",
+                            }
+                        )
                 status[url] = "ok"
             except Exception as ex:
                 status[url] = f"{type(ex).__name__}: {ex}"[:100]
@@ -182,8 +265,17 @@ def build(companies: pd.DataFrame, days: int = 400) -> tuple[list[Document], dic
                 w = _when(e)
                 if pub and w and e.get("title"):
                     title = re.sub(rf"\s+-\s+{re.escape(e['source']['title'])}$", "", e.title.strip())
-                    items.append({"publisher": pub, "title": title, "url": e.link, "when": w, "summary": "",
-                                  "feed": "Google News search: " + r["company"], "via": "google-news"})
+                    items.append(
+                        {
+                            "publisher": pub,
+                            "title": title,
+                            "url": e.link,
+                            "when": w,
+                            "summary": "",
+                            "feed": "Google News search: " + r["company"],
+                            "via": "google-news",
+                        }
+                    )
             status["gnews:" + r["company"]] = "ok"
         except Exception as ex:
             status["gnews:" + r["company"]] = f"{type(ex).__name__}: {ex}"[:100]
@@ -204,18 +296,40 @@ def build(companies: pd.DataFrame, days: int = 400) -> tuple[list[Document], dic
             company = None
         else:
             continue
-        docs.append(Document(
-            doc_id="news-" + hashlib.sha1(cu.encode()).hexdigest()[:12], kind=Kind.NEWS, date=it["when"].date(),
-            company=company, source=it["publisher"], author=None, title=it["title"], text=text,
-            meta={"url": it["url"], "published_at": it["when"].isoformat(), "fetched_at": fetched_at, "feed": it["feed"],
-                  "channel": it["via"], "matched_symbols": hits, "title_hit": bool(company and match(it["title"], {company: ms[company]}))}))
+        docs.append(
+            Document(
+                doc_id="news-" + hashlib.sha1(cu.encode()).hexdigest()[:12],
+                kind=Kind.NEWS,
+                date=it["when"].date(),
+                company=company,
+                source=it["publisher"],
+                author=None,
+                title=it["title"],
+                text=text,
+                meta={
+                    "url": it["url"],
+                    "published_at": it["when"].isoformat(),
+                    "fetched_at": fetched_at,
+                    "feed": it["feed"],
+                    "channel": it["via"],
+                    "matched_symbols": hits,
+                    "title_hit": bool(company and match(it["title"], {company: ms[company]})),
+                },
+            )
+        )
     per: dict[str | None, int] = {}
     kept = []
     for d in sorted(docs, key=lambda d: d.meta["published_at"], reverse=True):  # newest first, bounded per company
         per[d.company] = per.get(d.company, 0) + 1
         if per[d.company] <= (40 if d.company is None else 25):
             kept.append(d)
-    meta = {"source": "RSS: Economic Times, Mint, Business Standard, BusinessLine; Google News search RSS (whitelisted publishers)",
-            "fetched_at": fetched_at, "items_seen": len(items), "kept": len(kept),
-            "companies_with_news": len({d.company for d in kept if d.company}), "feed_status": status}
+    meta = {
+        "source": "RSS: Economic Times, Mint, Business Standard, BusinessLine; "
+        "Google News search RSS (whitelisted publishers)",
+        "fetched_at": fetched_at,
+        "items_seen": len(items),
+        "kept": len(kept),
+        "companies_with_news": len({d.company for d in kept if d.company}),
+        "feed_status": status,
+    }
     return kept, meta

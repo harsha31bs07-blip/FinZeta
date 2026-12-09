@@ -1,12 +1,13 @@
 """Runs the desk end to end, and re-runs it when a new item arrives in the feed."""
+
 from __future__ import annotations
 
 import datetime as dt
 import hashlib
 import json
-import re
 import threading
 import uuid
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -17,23 +18,28 @@ from . import agents, guard, portfolio, quant
 from .data import Market
 from .live import is_rate_hike, is_rate_item, official_docs, verify_official
 from .llm import FAST_MODEL, LLM, STRONG_MODEL
+from .schemas import Claim, DocStatus, Document, Forecast, Kind, Passage
 from .sources import HIKES_2022_23
-from .schemas import Claim, Document, DocStatus, Forecast, Kind
 from .store import Store
 from .verify import check_claim, faithfulness
 
 HORIZON = 20
 TARGET = "beats the NIFTY 50 index over the next 20 trading days (about 4 weeks)"
 LIVE_FULL = 6  # companies re-analysed in full during a live re-run; the rest refresh in the background
+EVEN_ODDS = 0.5  # at or above this probability the call is "outperform"
 
 
 class DeskForecast(Forecast):
+    """A forecast plus the cap on the agents' adjustment and the reason for it."""
+
     adjustment_cap: float = 0.0
     adjustment_reason: str = "No judge decision available"
 
 
 @dataclass
 class CompanyResult:
+    """Everything the desk produced for one company, keyed by the evidence it used."""
+
     company: str
     evidence_key: str
     claims: list[Claim]
@@ -46,6 +52,8 @@ class CompanyResult:
 
 
 class Desk:
+    """Runs the research pipeline for every company and re-runs it when a feed item arrives."""
+
     def __init__(self, market: Market, llm: LLM, horizon: int = HORIZON, rounds: int = 2, workers: int = 4):
         self.m, self.llm, self.h, self.rounds, self.workers = market, llm, horizon, rounds, workers
         self.store = Store(market.docs)
@@ -57,7 +65,9 @@ class Desk:
         self.portfolio: dict = {}
         self.feed_log: list[dict] = []
         self.jobs: dict[str, dict] = {}
-        self.live_check = None  # company | None -> fresh official documents (NSE filings / RBI releases), set by serve()
+        self.live_check = (
+            None  # company | None -> fresh official documents (NSE filings / RBI releases), set by serve()
+        )
         self._quant()
 
     # ---------- numbers ----------
@@ -73,25 +83,39 @@ class Desk:
         self.base = quant.base_forecasts(self.panel, self.labels, self.h, self.calibration["k"])
         self.as_of = self.base.attrs["as_of"]
         self.metrics = {c: quant.metrics_for(c, self.base.loc[c], close, self.as_of) for c in self.base.index}
-        hikes = sorted({d.date for d in self.m.docs if d.kind == Kind.MACRO
-                        and (d.meta["repo_bps"] > 0 if "repo_bps" in d.meta else is_rate_hike(d))}
-                       | {dt.date.fromisoformat(x) for x in HIKES_2022_23})
+        hikes = sorted(
+            {
+                d.date
+                for d in self.m.docs
+                if d.kind == Kind.MACRO and (d.meta["repo_bps"] > 0 if "repo_bps" in d.meta else is_rate_hike(d))
+            }
+            | {dt.date.fromisoformat(x) for x in HIKES_2022_23}
+        )
         self.rate_sens = portfolio.rate_sensitivity(close, self.m.sector, self.idx, hikes)
-        self.backtest = portfolio.backtest(close, self.oos, self.panel, self.m.sector, self.idx, self.calibration["k"],
-                                           holdout_start=self.calibration.get("holdout_start"))
+        self.backtest = portfolio.backtest(
+            close,
+            self.oos,
+            self.panel,
+            self.m.sector,
+            self.idx,
+            self.calibration["k"],
+            holdout_start=self.calibration.get("holdout_start"),
+        )
 
     @property
     def companies(self) -> list[str]:
+        """Company codes in the market, in model order."""
         return list(self.base.index)
 
-    def _evidence(self, company: str):
+    def _evidence(self, company: str) -> tuple[list[tuple[Document, Passage]], str]:
         with self.lock:
             ev = self.store.evidence(company, self.screening, as_of=self.as_of.date())
         key = hashlib.sha256(json.dumps([p.passage_id for _, p in ev] + [self.rounds]).encode()).hexdigest()[:16]
         return ev, key
 
     # ---------- one company ----------
-    def analyse(self, company: str, emit=lambda msg: None) -> CompanyResult:
+    def analyse(self, company: str, emit: Callable[[str], None] = lambda msg: None) -> CompanyResult:
+        """Research, debate and judge one company; reuse the last result when its evidence is unchanged."""
         ev, key = self._evidence(company)
         prev = self.results.get(company)
         if prev and prev.evidence_key == key and not prev.error:
@@ -99,23 +123,36 @@ class Desk:
         row, mets = self.base.loc[company], self.metrics[company]
         metric_map = {m.metric_id: m for m in mets}
         sector = str(self.m.sector.get(company, "Unknown"))
-        fc = DeskForecast(company=company, sector=sector, horizon_days=self.h, target=TARGET,
-                          p_base=round(float(row.p_base), 4), p_final=round(float(row.p_base), 4),
-                          direction="outperform" if row.p_base >= 0.5 else "underperform")
+        fc = DeskForecast(
+            company=company,
+            sector=sector,
+            horizon_days=self.h,
+            target=TARGET,
+            p_base=round(float(row.p_base), 4),
+            p_final=round(float(row.p_base), 4),
+            direction="outperform" if row.p_base >= EVEN_ODDS else "underperform",
+        )
         claims: list[Claim] = []
         try:
             emit(f"{company}: research agent reads {len(ev)} accepted passages")
-            claims = [check_claim(c, self.store, self.screening, metric_map)
-                      for c in agents.research(self.llm, company, sector, ev, mets)]
+            claims = [
+                check_claim(c, self.store, self.screening, metric_map)
+                for c in agents.research(self.llm, company, sector, ev, mets)
+            ]
             verified = [c for c in claims if c.verified]
             emit(f"{company}: {len(verified)}/{len(claims)} claims passed citation checks")
             views = agents.debate(self.llm, company, verified, mets, self.rounds)
             emit(f"{company}: debate - " + ", ".join(f"{v.agent.split()[0]} {v.stance}" for v in views))
-            tier_of = {c.claim_id: min((self.store.docs[x.doc_id].tier for x in c.citations), default=1) for c in verified}
-            j, prompt_adj = agents.judge(self.llm, company, float(row.p_base), float(row.base_rate), verified, mets, views,
-                                         tier_of)
-            explanation_inputs = (round(agents.adjust(float(row.p_base), prompt_adj), 4),
-                                  agents.prompt_thesis(j.thesis, verified, mets))
+            tier_of = {
+                c.claim_id: min((self.store.docs[x.doc_id].tier for x in c.citations), default=1) for c in verified
+            }
+            j, prompt_adj = agents.judge(
+                self.llm, company, float(row.p_base), float(row.base_rate), verified, mets, views, tier_of
+            )
+            explanation_inputs = (
+                round(agents.adjust(float(row.p_base), prompt_adj), 4),
+                agents.prompt_thesis(j.thesis, verified, mets),
+            )
             adj, cap, reason, decisive = agents.adjustment_gate(j, verified, self.store.docs, self.screening)
             p_final = agents.adjust(float(row.p_base), adj)
             dropped: list[str] = []
@@ -125,15 +162,23 @@ class Desk:
                 dropped.extend(removed)
                 return clean
 
-            fc = fc.model_copy(update={
-                "p_final": round(p_final, 4), "adjustment": adj,
-                "adjustment_cap": cap, "adjustment_reason": reason,
-                "direction": "outperform" if p_final >= 0.5 else "underperform",
-                "thesis": display(j.thesis), "decisive_claim_ids": decisive,
-                "strongest_objection": display(j.strongest_objection),
-                "what_would_change": display(j.what_would_change),
-                "views": [v.model_copy(update={"argument": display(v.argument), "challenge": display(v.challenge)})
-                          for v in views]})
+            fc = fc.model_copy(
+                update={
+                    "p_final": round(p_final, 4),
+                    "adjustment": adj,
+                    "adjustment_cap": cap,
+                    "adjustment_reason": reason,
+                    "direction": "outperform" if p_final >= EVEN_ODDS else "underperform",
+                    "thesis": display(j.thesis),
+                    "decisive_claim_ids": decisive,
+                    "strongest_objection": display(j.strongest_objection),
+                    "what_would_change": display(j.what_would_change),
+                    "views": [
+                        v.model_copy(update={"argument": display(v.argument), "challenge": display(v.challenge)})
+                        for v in views
+                    ],
+                }
+            )
             emit(f"{company}: judge {j.lean} ({adj:+.2f} logit) -> {p_final:.0%}")
             res = CompanyResult(company, key, claims, fc, dropped_text=dropped, explanation_inputs=explanation_inputs)
         except Exception as e:  # the desk degrades to the statistical forecast rather than inventing one
@@ -144,9 +189,10 @@ class Desk:
         return res
 
     def explain(self, company: str) -> None:
+        """Write the plain-language explanation of one company's forecast."""
         r = self.results[company]
         if r.explanation_drops:
-            del r.dropped_text[-r.explanation_drops:]
+            del r.dropped_text[-r.explanation_drops :]
             r.explanation_drops = 0
         verified = [c for c in r.claims if c.verified]
         p, thesis = r.explanation_inputs or (r.forecast.p_final, r.forecast.thesis)
@@ -157,17 +203,25 @@ class Desk:
             plain, dropped = agents.faithful_text(ex.plain, verified, mets)
             head, dropped_head = agents.faithful_text(ex.headline, verified, mets)
             risk, dropped_risk = agents.faithful_text(ex.risk_note, verified, mets)
-            r.explanation = {"headline": head or f"{r.forecast.p_final:.0%} chance to beat the index",
-                             "plain": plain, "risk_note": risk or agents.GUARDRAIL}
+            r.explanation = {
+                "headline": head or f"{r.forecast.p_final:.0%} chance to beat the index",
+                "plain": plain,
+                "risk_note": risk or agents.GUARDRAIL,
+            }
             removed = dropped + dropped_head + dropped_risk
             r.dropped_text.extend(removed)
             r.explanation_drops = len(removed)
-        except Exception as e:
-            r.explanation = {"headline": f"{r.forecast.p_final:.0%} chance to beat the index", "plain": "",
-                             "risk_note": agents.GUARDRAIL, "error": str(e)[:200]}
+        except Exception as e:  # explanation is optional: fall back to the guardrail text
+            r.explanation = {
+                "headline": f"{r.forecast.p_final:.0%} chance to beat the index",
+                "plain": "",
+                "risk_note": agents.GUARDRAIL,
+                "error": str(e)[:200],
+            }
 
     # ---------- whole desk ----------
-    def run_all(self, companies: list[str] | None = None, emit=print) -> None:
+    def run_all(self, companies: list[str] | None = None, emit: Callable[[str], None] = print) -> None:
+        """Analyse the companies in parallel, build the paper portfolio, then explain each forecast."""
         names = companies or self.companies
         with ThreadPoolExecutor(self.workers) as ex:
             list(ex.map(lambda c: self.analyse(c, emit), names))
@@ -176,21 +230,30 @@ class Desk:
             list(ex.map(self.explain, names))
 
     def build_portfolio(self) -> None:
+        """Build the paper portfolio from the current forecasts within the risk limits."""
         p = pd.Series({c: r.forecast.p_final for c, r in self.results.items()})
         vol = self.base["vol_20d"].reindex(p.index).fillna(0.3)
         beta = self.base["beta_60d"].reindex(p.index).fillna(1.0)
         # The explainer cache key includes the original unbraked book's weight and probability.
-        explanation_p = pd.Series({c: r.explanation_inputs[0] if r.explanation_inputs else p[c]
-                                   for c, r in self.results.items()})
+        explanation_p = pd.Series(
+            {c: r.explanation_inputs[0] if r.explanation_inputs else p[c] for c, r in self.results.items()}
+        )
         self._explanation_weights = portfolio.build(explanation_p, vol, self.m.sector)
         brake = self.backtest.get("brake", {"drawdown": 0.0, "exposure_scale": 1.0})
         w = portfolio.build(p, vol, self.m.sector) * brake["exposure_scale"]
         self.weights = w
         self.portfolio = {
             "as_of": str(pd.Timestamp(self.as_of).date()),
-            "positions": [{"company": c, "sector": str(self.m.sector.get(c, "Unknown")), "weight": round(float(v), 4),
-                           "p_final": round(float(p[c]), 4), "vol_20d": round(float(vol[c]), 4)}
-                          for c, v in w.sort_values(ascending=False).items()],
+            "positions": [
+                {
+                    "company": c,
+                    "sector": str(self.m.sector.get(c, "Unknown")),
+                    "weight": round(float(v), 4),
+                    "p_final": round(float(p[c]), 4),
+                    "vol_20d": round(float(vol[c]), 4),
+                }
+                for c, v in w.sort_values(ascending=False).items()
+            ],
             "cash": round(float(1 - w.sum()), 4),
             "checks": portfolio.checks(w, self.m.sector),
             "stress": portfolio.stress(w, beta, self.m.sector, self.rate_sens),
@@ -202,6 +265,7 @@ class Desk:
 
     # ---------- live feed ----------
     def start_item(self, doc: Document) -> str:
+        """Process a feed item in a background thread; return the job id to poll."""
         job = uuid.uuid4().hex[:10]
         self.jobs[job] = {"events": [], "done": False, "result": None}
         threading.Thread(target=self._run_item, args=(job, doc), daemon=True).start()
@@ -212,12 +276,14 @@ class Desk:
         emit = events.append
         try:
             self.jobs[job]["result"] = self.add_item(doc, emit)
-        except Exception as e:
+        except Exception as e:  # a failed job must still finish and report its error
             emit(f"error: {type(e).__name__}: {e}")
             self.jobs[job]["result"] = {"error": str(e)}
         self.jobs[job]["done"] = True
 
-    def _check_item(self, doc: Document, emit, injections) -> tuple[Document, list[Document], dict]:
+    def _check_item(
+        self, doc: Document, emit: Callable[[str], None], injections: dict[str, list[str]]
+    ) -> tuple[Document, list[Document], dict]:
         """Check a submission against clean primary records and return any new evidence."""
         info: dict = {"verified_by": None, "live": None}
         if not doc.meta.get("added_live") or injections[doc.doc_id] or doc.kind == Kind.SOCIAL:
@@ -225,8 +291,11 @@ class Desk:
         rate_item = is_rate_item(doc)
         if not rate_item and doc.company is None:
             return doc, [], info
-        official = [d for d in official_docs(doc, list(self.store.docs.values()))
-                    if self.screening[d.doc_id].status == DocStatus.ACCEPTED]
+        official = [
+            d
+            for d in official_docs(doc, list(self.store.docs.values()))
+            if self.screening[d.doc_id].status == DocStatus.ACCEPTED
+        ]
         what = "the RBI press-release feed" if rate_item else f"NSE announcements for {doc.company}"
         info["stored_official_docs"] = len(official)
         fresh: list[Document] = []
@@ -242,7 +311,9 @@ class Desk:
                 emit(f"checked {what}: {len(new)} new official items (plus {len(official)} already on file)")
             except Exception as e:  # blocked, offline or slow: say so and use the stored record
                 info["live"] = {"source": what, "error": f"{type(e).__name__}: {e}"[:140]}
-                emit(f"live check unavailable ({type(e).__name__}); using the {len(official)} official documents on file")
+                emit(
+                    f"live check unavailable ({type(e).__name__}); using the {len(official)} official documents on file"
+                )
         else:
             emit(f"verify-first: checking the {len(official)} official documents on file for {doc.company or 'RBI'}")
         match = verify_official(doc, official + fresh, self.as_of.date())
@@ -262,16 +333,26 @@ class Desk:
         if not rate_item:
             sev, mild = guard.categories(doc.title + " " + doc.text)
             # A relevant clarification can answer a claim without admitting the submission as evidence.
-            return doc, [d for d in fresh if (sev or mild) and guard._official_event(doc, d, sev, mild)[0]], info
+            return doc, [d for d in fresh if (sev or mild) and guard.official_event(doc, d, sev, mild)[0]], info
         return doc, [], info
 
-    def add_item(self, doc: Document, emit=print) -> dict:
+    def add_item(self, doc: Document, emit: Callable[[str], None] = print) -> dict:
+        """Screen a new document, add it to the store and re-run the companies it affects."""
         with self.lock:
             title, body = guard.normalize(doc.title), guard.normalize(doc.text)
-            dup = next((d for d in self.store.docs.values()
-                        if d.kind == doc.kind and d.company == doc.company and d.date == doc.date
-                        and bool(d.meta.get("added_live")) == bool(doc.meta.get("added_live"))
-                        and guard.normalize(d.title) == title and guard.normalize(d.text) == body), None)
+            dup = next(
+                (
+                    d
+                    for d in self.store.docs.values()
+                    if d.kind == doc.kind
+                    and d.company == doc.company
+                    and d.date == doc.date
+                    and bool(d.meta.get("added_live")) == bool(doc.meta.get("added_live"))
+                    and guard.normalize(d.title) == title
+                    and guard.normalize(d.text) == body
+                ),
+                None,
+            )
             if dup is not None:
                 emit(f"duplicate of {dup.doc_id}: nothing changes")
                 return {"doc_id": dup.doc_id, "duplicate": True, "changes": []}
@@ -304,13 +385,22 @@ class Desk:
         hike_claim = hike_item and s.status == DocStatus.UNVERIFIED
         sens = ", ".join(f"{k} {v:+.1%}" for k, v in sorted(self.rate_sens.items(), key=lambda x: x[1]))
         if rate_hike and self.rate_sens:
-            emit(f"rate hike: past hikes ({len(HIKES_2022_23) + 2} RBI decisions) moved sectors (excess return vs NIFTY 50, "
-                 f"day -1 to day +5): {sens}")
+            emit(
+                f"rate hike: past hikes ({len(HIKES_2022_23) + 2} RBI decisions) moved sectors "
+                "(excess return vs NIFTY 50, "
+                f"day -1 to day +5): {sens}"
+            )
         if hike_claim and self.rate_sens:
             emit(f"what-if only (unverified, forecasts unchanged): if RBI had hiked, past hikes moved sectors: {sens}")
-        order = sorted(affected, key=lambda c: (c != doc.company,
-                                                self.rate_sens.get(str(self.m.sector.get(c, "")), 0.0)
-                                                if rate_hike else -abs(float(self.base.loc[c, "beta_60d"] or 1.0))))
+        order = sorted(
+            affected,
+            key=lambda c: (
+                c != doc.company,
+                self.rate_sens.get(str(self.m.sector.get(c, "")), 0.0)
+                if rate_hike
+                else -abs(float(self.base.loc[c, "beta_60d"] or 1.0)),
+            ),
+        )
         now, later = order[:LIVE_FULL], order[LIVE_FULL:]
         if not affected:
             emit("no accepted evidence changed: forecasts and portfolio stay exactly as they were")
@@ -320,14 +410,33 @@ class Desk:
             self.build_portfolio()
         for c in now:
             self.explain(c)
-        changes = [{"company": c, "before": before_p.get(c), "after": self.results[c].forecast.p_final,
-                    "weight_before": round(float(before_w.get(c, 0.0)), 4),
-                    "weight_after": round(float(self.weights.get(c, 0.0)), 4),
-                    "why": self.results[c].forecast.thesis} for c in now]
-        entry = {"doc_id": doc.doc_id, "kind": doc.kind.value, "company": doc.company, "status": status,
-                 "reasons": reasons, "re_screened": flipped, "re_analysed": now, "queued": later, "changes": changes,
-                 "verification": check, "fresh_official": [d.doc_id for d in fresh],
-                 "what_if": {"sector_excess_return": self.rate_sens, "stress": self.portfolio.get("stress")} if hike_claim else None}
+        changes = [
+            {
+                "company": c,
+                "before": before_p.get(c),
+                "after": self.results[c].forecast.p_final,
+                "weight_before": round(float(before_w.get(c, 0.0)), 4),
+                "weight_after": round(float(self.weights.get(c, 0.0)), 4),
+                "why": self.results[c].forecast.thesis,
+            }
+            for c in now
+        ]
+        entry = {
+            "doc_id": doc.doc_id,
+            "kind": doc.kind.value,
+            "company": doc.company,
+            "status": status,
+            "reasons": reasons,
+            "re_screened": flipped,
+            "re_analysed": now,
+            "queued": later,
+            "changes": changes,
+            "verification": check,
+            "fresh_official": [d.doc_id for d in fresh],
+            "what_if": {"sector_excess_return": self.rate_sens, "stress": self.portfolio.get("stress")}
+            if hike_claim
+            else None,
+        }
         self.feed_log.append(entry)
         if later:
             emit(f"{len(later)} more companies refresh in the background")
@@ -344,6 +453,7 @@ class Desk:
 
     # ---------- outputs ----------
     def write_outputs(self, out: str | Path) -> None:
+        """Write forecasts, claims, portfolio and run details to an outputs folder."""
         out = Path(out)
         out.mkdir(parents=True, exist_ok=True)
         rows, full, all_claims = [], [], []
@@ -352,26 +462,63 @@ class Desk:
             if r is None:
                 continue
             f = r.forecast
-            rows.append({"company": c, "sector": f.sector, "target": f.target, "horizon_days": f.horizon_days,
-                         "probability": f.p_final, "direction": f.direction, "p_statistical": f.p_base,
-                         "agent_adjustment_logit": f.adjustment, "weight": round(float(self.weights.get(c, 0.0)), 4),
-                         "decisive_claims": " ".join(f.decisive_claim_ids), "thesis": f.thesis})
-            full.append({"forecast": f.model_dump(), "claims": [x.model_dump() for x in r.claims],
-                         "explanation": r.explanation, "dropped_text": r.dropped_text, "error": r.error})
+            rows.append(
+                {
+                    "company": c,
+                    "sector": f.sector,
+                    "target": f.target,
+                    "horizon_days": f.horizon_days,
+                    "probability": f.p_final,
+                    "direction": f.direction,
+                    "p_statistical": f.p_base,
+                    "agent_adjustment_logit": f.adjustment,
+                    "weight": round(float(self.weights.get(c, 0.0)), 4),
+                    "decisive_claims": " ".join(f.decisive_claim_ids),
+                    "thesis": f.thesis,
+                }
+            )
+            full.append(
+                {
+                    "forecast": f.model_dump(),
+                    "claims": [x.model_dump() for x in r.claims],
+                    "explanation": r.explanation,
+                    "dropped_text": r.dropped_text,
+                    "error": r.error,
+                }
+            )
             all_claims += r.claims
         pd.DataFrame(rows).to_csv(out / "forecasts.csv", index=False)
         (out / "forecasts.json").write_text(json.dumps(full, indent=1, default=str), encoding="utf-8")
         pd.DataFrame(self.portfolio.get("positions", [])).to_csv(out / "portfolio.csv", index=False)
         (out / "portfolio.json").write_text(json.dumps(self.portfolio, indent=1, default=str), encoding="utf-8")
-        log = [{"doc_id": k, **v.model_dump(exclude={"doc_id"}), "kind": self.store.docs[k].kind.value,
-                "company": self.store.docs[k].company, "date": str(self.store.docs[k].date)}
-               for k, v in self.screening.items() if v.status != DocStatus.ACCEPTED]
+        log = [
+            {
+                "doc_id": k,
+                **v.model_dump(exclude={"doc_id"}),
+                "kind": self.store.docs[k].kind.value,
+                "company": self.store.docs[k].company,
+                "date": str(self.store.docs[k].date),
+            }
+            for k, v in self.screening.items()
+            if v.status != DocStatus.ACCEPTED
+        ]
         (out / "manipulation_log.json").write_text(json.dumps(log, indent=1, default=str), encoding="utf-8")
         (out / "citations_report.json").write_text(json.dumps(faithfulness(all_claims), indent=1), encoding="utf-8")
         (out / "calibration.json").write_text(json.dumps(self.calibration, indent=1, default=str), encoding="utf-8")
-        (out / "run_meta.json").write_text(json.dumps({
-            "as_of": str(pd.Timestamp(self.as_of).date()), "horizon_days": self.h, "target": TARGET,
-            "companies": len(rows), "llm_usage": self.llm.usage, "debate_rounds": self.rounds,
-            "models": {"fast": FAST_MODEL, "strong": STRONG_MODEL},
-            "agent_errors": {c: r.error for c, r in self.results.items() if r.error}}, indent=1, default=str),
-            encoding="utf-8")
+        (out / "run_meta.json").write_text(
+            json.dumps(
+                {
+                    "as_of": str(pd.Timestamp(self.as_of).date()),
+                    "horizon_days": self.h,
+                    "target": TARGET,
+                    "companies": len(rows),
+                    "llm_usage": self.llm.usage,
+                    "debate_rounds": self.rounds,
+                    "models": {"fast": FAST_MODEL, "strong": STRONG_MODEL},
+                    "agent_errors": {c: r.error for c, r in self.results.items() if r.error},
+                },
+                indent=1,
+                default=str,
+            ),
+            encoding="utf-8",
+        )

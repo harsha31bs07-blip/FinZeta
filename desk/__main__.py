@@ -1,9 +1,11 @@
 """Command line: `run` (batch research + outputs), `serve` (web app + live feed), `shocks` (the Market Shock drills) and
 `fetch` (rebuild the data snapshot)."""
+
 from __future__ import annotations
 
 import argparse
 import json
+import logging
 import os
 import time
 from pathlib import Path
@@ -14,6 +16,7 @@ from .pipeline import Desk
 
 
 def main() -> None:
+    """Parse the command line and run one desk command."""
     ap = argparse.ArgumentParser(prog="desk")
     sub = ap.add_subparsers(dest="cmd", required=True)
     for name in ("run", "serve", "shocks"):
@@ -34,6 +37,8 @@ def main() -> None:
 
     if a.cmd == "fetch":
         from .fetch import fetch
+
+        logging.basicConfig(level=logging.INFO, format="%(message)s")
         fetch(a.out, a.only, a.period, a.days)
         return
 
@@ -43,25 +48,47 @@ def main() -> None:
     if a.cmd == "run":
         desk.run_all(a.companies)
         desk.write_outputs(a.out)
-        print(json.dumps({"seconds": round(time.time() - t0, 1), "usage": desk.llm.usage,
-                          "portfolio_checks": desk.portfolio["checks"]}, indent=1))
+        print(
+            json.dumps(
+                {
+                    "seconds": round(time.time() - t0, 1),
+                    "usage": desk.llm.usage,
+                    "portfolio_checks": desk.portfolio["checks"],
+                },
+                indent=1,
+            )
+        )
     elif a.cmd == "shocks":
         from .drills import run_drills
         from .fetch import live_check
+
         desk.run_all(a.companies, emit=lambda m: None)
         if not os.environ.get("DESK_OFFLINE"):
             desk.live_check = live_check
         res = run_drills(desk)
         Path(a.out).mkdir(parents=True, exist_ok=True)
         (Path(a.out) / "shocks.json").write_text(json.dumps(res, indent=1, default=str), encoding="utf-8")
-        print(json.dumps({k: {"status": v["status"], "re_analysed": len(v["re_analysed"]),
-                              "largest_probability_change": v["largest_probability_change"]} for k, v in res.items()}, indent=1))
+        print(
+            json.dumps(
+                {
+                    k: {
+                        "status": v["status"],
+                        "re_analysed": len(v["re_analysed"]),
+                        "largest_probability_change": v["largest_probability_change"],
+                    }
+                    for k, v in res.items()
+                },
+                indent=1,
+            )
+        )
     else:
         desk.run_all(a.companies, emit=lambda m: None)
         if not os.environ.get("DESK_OFFLINE"):  # DESK_OFFLINE=1 on hosts that block the exchanges: stored record only
             from .fetch import live_check
+
             desk.live_check = live_check
         from .app import serve
+
         serve(desk, port=a.port)
 
 

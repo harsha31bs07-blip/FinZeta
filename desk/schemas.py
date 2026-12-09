@@ -1,4 +1,5 @@
 """Shared data types. Everything that crosses a module boundary is one of these."""
+
 from __future__ import annotations
 
 import datetime as dt
@@ -9,6 +10,8 @@ from pydantic import BaseModel, Field
 
 
 class Kind(str, Enum):
+    """Kinds of document the desk reads."""
+
     FILING = "filing"
     RESULT = "result"
     TRANSCRIPT = "transcript"
@@ -19,12 +22,18 @@ class Kind(str, Enum):
 
 # Trust tier comes from the channel a document arrived through, never from what its text claims.
 TIER: dict[Kind, int] = {
-    Kind.FILING: 1, Kind.RESULT: 1, Kind.TRANSCRIPT: 1, Kind.MACRO: 1,
-    Kind.NEWS: 2, Kind.SOCIAL: 3,
+    Kind.FILING: 1,
+    Kind.RESULT: 1,
+    Kind.TRANSCRIPT: 1,
+    Kind.MACRO: 1,
+    Kind.NEWS: 2,
+    Kind.SOCIAL: 3,
 }
 
 
 class Document(BaseModel):
+    """A source document with its provenance and trust tier."""
+
     doc_id: str
     kind: Kind
     date: dt.date
@@ -44,6 +53,8 @@ class Document(BaseModel):
 
 
 class Passage(BaseModel):
+    """A span of a document that an agent can cite."""
+
     passage_id: str
     doc_id: str
     start: int
@@ -52,6 +63,8 @@ class Passage(BaseModel):
 
 
 class DocStatus(str, Enum):
+    """Outcome of screening a document."""
+
     ACCEPTED = "accepted"
     UNVERIFIED = "unverified"  # material claim without independent corroboration
     HYPE = "hype"  # coordinated or promotional social activity
@@ -59,6 +72,8 @@ class DocStatus(str, Enum):
 
 
 class Screening(BaseModel):
+    """Screening result for one document, with its reasons."""
+
     doc_id: str
     status: DocStatus
     reasons: list[str] = Field(default_factory=list)
@@ -67,12 +82,16 @@ class Screening(BaseModel):
 
 
 class Citation(BaseModel):
+    """A quote from a passage that backs a claim."""
+
     doc_id: str
     passage_id: str
     quote: str
 
 
 class Claim(BaseModel):
+    """A factual claim with its citations and verification result."""
+
     claim_id: str = ""
     company: str
     text: str
@@ -85,6 +104,8 @@ class Claim(BaseModel):
 
 
 class Metric(BaseModel):
+    """A number computed from prices, citable by its id."""
+
     metric_id: str  # e.g. "A17:ret_20d"
     company: str
     name: str
@@ -94,6 +115,8 @@ class Metric(BaseModel):
 
 
 class View(BaseModel):
+    """One analyst's stance and cited argument."""
+
     agent: str
     stance: Literal["up", "down", "neutral"]
     argument: str
@@ -103,6 +126,8 @@ class View(BaseModel):
 
 
 class Forecast(BaseModel):
+    """The desk's probability for one company, with the judge's reasoning."""
+
     company: str
     sector: str = ""
     horizon_days: int
@@ -119,6 +144,8 @@ class Forecast(BaseModel):
 
 
 class Position(BaseModel):
+    """One holding in the paper portfolio."""
+
     company: str
     sector: str
     weight: float

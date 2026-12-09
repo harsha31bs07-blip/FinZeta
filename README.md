@@ -13,8 +13,8 @@ risk-managed **paper** portfolio, then explains it in plain language.
 RBI policy releases, news feeds and five years of NIFTY 50 prices, kept in a compressed snapshot under `data/`
 (`python -m desk fetch` rebuilds it; while the app runs, items added to the live feed are checked against NSE and RBI
 live, and prices stay as of the snapshot). `outputs/` holds the batch run over all 50 companies, and `python -m pytest`
-runs 69 tests (the Market Shock drills among them) on a small **synthetic test market** under `tests/` (made-up
-companies, used only by the tests and never reported as results).
+runs 88 tests (the Market Shock drills and the web UI accessibility checks among them) on a small **synthetic test
+market** under `tests/` (made-up companies, used only by the tests and never reported as results).
 
 ## How it works
 
@@ -119,7 +119,7 @@ the next 20 trading days). The numbers are honest, including the unflattering on
 
 ```bash
 pip install -r requirements-dev.txt
-python -m pytest -q                                  # 69 tests on the synthetic test market, no API key needed
+python -m pytest -q                                  # 88 tests (synthetic test market and UI checks), no API key
 
 python -m desk fetch --out data                      # refresh the snapshot from the live sources (about 10 minutes)
 python -m desk fetch --out data --only news rbi      # or only some sources: universe prices nse rbi news
@@ -133,6 +133,28 @@ DESK_OFFLINE=1 python -m desk serve --data data      # host blocks the exchanges
 In the web app, **Add to the feed, re-run live** accepts any item (news, social post, filing, results, call, RBI
 release). Presets fill in a rate hike, a fraud claim and a poisoned document. The desk screens the item, re-analyses the
 companies whose evidence changed, rebuilds the portfolio and shows the before → after with the reason.
+
+## Accessibility
+
+The web UI aims at WCAG 2.2 AA. It has a skip link, header, main and footer landmarks with one `h1` and ordered
+headings, and real buttons with types and accessible names (a company row opens with Enter or Space on its name). Every
+control shows a visible focus ring. Text contrast is at least 4.5:1 and control borders at least 3:1, checked in
+`tests/test_accessibility.py`. Up and down are shown with words and arrows, never by colour alone. Re-run progress,
+results and errors are announced through live regions, and focus moves to the heading of the company you open. Tables
+have captions and header scopes. The page respects reduced motion and forced colours, switches to one column on narrow
+screens and at 200% zoom (wide data tables scroll inside their card), keeps click targets at 24 px or more, and shows a notice when JavaScript is off. All untrusted
+text is escaped or set with `textContent`.
+
+## Development
+
+```bash
+pip install -r requirements-dev.txt
+python -m ruff check desk tests          # lint, rules in pyproject.toml
+python -m ruff format --check desk tests
+python -m pytest                         # every test runs offline, no API key
+```
+
+`.github/workflows/ci.yml` runs the same checks on every push, in replay mode with no key.
 
 ## Data layout
 
@@ -208,5 +230,6 @@ figure is an estimate at list prices (only Flash-Lite has a price set, other mod
 ## AI coding assistants (disclosure)
 
 As the rules require: this project was built during the hackathon with AI coding assistants. **Claude Code**
-(Anthropic) wrote the code under the author's direction, and **OpenAI Codex** reviewed the design. Open-source
-libraries used: FastAPI, pydantic, pandas, NumPy, scikit-learn, google-genai, uvicorn, pytest.
+(Anthropic) wrote most of the code under the author's direction, and **OpenAI Codex** reviewed the design and the code
+and wrote some of the fixes. Open-source libraries used: FastAPI, pydantic, pandas, NumPy, scikit-learn, google-genai,
+uvicorn, pytest; development tools: ruff.

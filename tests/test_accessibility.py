@@ -1,0 +1,155 @@
+"""Accessibility checks on the static web UI: landmarks, names, live regions, focus styles and colour contrast."""
+
+import re
+from html.parser import HTMLParser
+from pathlib import Path
+
+import pytest
+
+STATIC = Path(__file__).resolve().parent.parent / "desk" / "static"
+HTML = (STATIC / "index.html").read_text(encoding="utf-8")
+CSS = (STATIC / "style.css").read_text(encoding="utf-8")
+JS = (STATIC / "app.js").read_text(encoding="utf-8")
+
+
+class Page(HTMLParser):
+    """Records start tags in order, plus the text and nesting facts the checks need."""
+
+    def __init__(self):
+        super().__init__()
+        self.tags: list[tuple[str, dict]] = []
+        self.label_depth = 0
+        self.unlabelled: list[str] = []
+        self.fieldsets: list[bool] = []  # one entry per open fieldset: has it a legend yet?
+        self.fieldsets_without_legend = 0
+        self.button: dict | None = None
+        self._text = ""
+        self.buttons: list[tuple[dict, str]] = []
+        self.title = ""
+        self._in_title = False
+
+    def handle_starttag(self, tag, attrs):
+        a = {k: v or "" for k, v in attrs}
+        self.tags.append((tag, a))
+        if tag == "label":
+            self.label_depth += 1
+        elif tag in ("input", "select", "textarea") and not self.label_depth:
+            self.unlabelled.append(a.get("name", tag))
+        elif tag == "fieldset":
+            self.fieldsets.append(False)
+        elif tag == "legend" and self.fieldsets:
+            self.fieldsets[-1] = True
+        elif tag == "button":
+            self.button, self._text = a, ""
+        elif tag == "title":
+            self._in_title = True
+
+    def handle_endtag(self, tag):
+        if tag == "label":
+            self.label_depth -= 1
+        elif tag == "fieldset":
+            self.fieldsets_without_legend += not self.fieldsets.pop()
+        elif tag == "button" and self.button is not None:
+            self.buttons.append((self.button, self._text.strip()))
+            self.button = None
+        elif tag == "title":
+            self._in_title = False
+
+    def handle_data(self, data):
+        if self.button is not None:
+            self._text += data
+        if self._in_title:
+            self.title += data
+
+
+@pytest.fixture(scope="module")
+def page() -> Page:
+    p = Page()
+    p.feed(HTML)
+    return p
+
+
+def _all(page: Page, tag: str) -> list[dict]:
+    return [a for t, a in page.tags if t == tag]
+
+
+def test_page_basics(page):
+    assert _all(page, "html")[0].get("lang") == "en"
+    assert page.title.strip()
+    viewport = next(a["content"] for a in _all(page, "meta") if a.get("name") == "viewport")
+    assert "user-scalable=no" not in viewport and "maximum-scale" not in viewport
+    assert len(_all(page, "h1")) == 1
+    assert _all(page, "header") and _all(page, "footer")
+    assert [a.get("id") for a in _all(page, "main")] == ["main"]
+
+
+def test_skip_link_first(page):
+    first = _all(page, "a")[0]
+    assert "skip-link" in first.get("class", "").split() and first.get("href") == "#main"
+
+
+def test_controls_named(page):
+    assert page.buttons
+    for attrs, text in page.buttons:
+        assert attrs.get("type"), attrs
+        assert text or attrs.get("aria-label"), attrs
+    assert page.unlabelled == []
+    assert _all(page, "fieldset") and page.fieldsets_without_legend == 0
+
+
+def test_live_regions(page):
+    roles = {a.get("role") for _, a in page.tags}
+    assert {"status", "alert"} <= roles
+    events = next(a for t, a in page.tags if a.get("id") == "events")
+    assert events.get("aria-live") == "polite"
+    assert _all(page, "noscript")
+
+
+def test_css_focus_and_motion():
+    assert ":focus-visible" in CSS
+    assert "prefers-reduced-motion" in CSS
+    assert ".skip-link" in CSS
+    assert not re.search(r"outline:\s*none", CSS)
+
+
+def _luminance(hex_colour: str) -> float:
+    rgb = [int(hex_colour.lstrip("#")[i : i + 2], 16) / 255 for i in (0, 2, 4)]
+    lin = [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in rgb]
+    return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2]
+
+
+def _ratio(a: str, b: str) -> float:
+    hi, lo = sorted((_luminance(a), _luminance(b)), reverse=True)
+    return (hi + 0.05) / (lo + 0.05)
+
+
+ROOT = dict(re.findall(r"--([\w-]+):\s*(#[0-9a-fA-F]{6})", CSS.split("}", 1)[0]))
+TEXT_PAIRS = [  # WCAG 1.4.3: normal text needs 4.5:1
+    ("ink", "paper"),
+    ("ink", "card"),
+    ("paper", "ink"),
+    ("muted", "paper"),
+    ("muted", "card"),
+    ("muted", "ochre-bg"),
+    ("proof", "proof-bg"),
+    ("alarm", "alarm-bg"),
+    ("warn", "ochre-bg"),
+    ("alarm", "card"),
+]
+UI_PAIRS = [("edge", "card"), ("edge", "#ffffff"), ("proof", "card")]  # 1.4.11: borders and focus ring need 3:1
+
+
+@pytest.mark.parametrize(("fg", "bg"), TEXT_PAIRS)
+def test_text_contrast(fg, bg):
+    assert _ratio(ROOT[fg], ROOT[bg]) >= 4.5
+
+
+@pytest.mark.parametrize(("fg", "bg"), UI_PAIRS)
+def test_control_contrast(fg, bg):
+    assert _ratio(ROOT[fg], ROOT.get(bg, bg)) >= 3.0
+
+
+def test_generated_markup():
+    assert not re.search(r"<button(?![^>]*\btype=)", JS)
+    assert "<caption" in JS and 'scope="col"' in JS
+    assert 'tabindex="0" data-c' not in JS and "onkeydown" not in JS

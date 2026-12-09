@@ -1,5 +1,6 @@
 """Deterministic citation checks. A claim survives only if every citation points to an accepted passage that
 contains the quoted text, and every number in the claim appears in a quote or in a cited computed metric."""
+
 from __future__ import annotations
 
 import re
@@ -12,28 +13,80 @@ _NUM = re.compile(r"(?<![\w.])[-+]?\d[\d,]*(?:\.\d+)?")
 MIN_QUOTE = 12
 # Dates are context, not figures: they are taken out before a claim's numbers are checked.
 _MON = r"(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?"
-_DATE = re.compile(rf"\b\d{{4}}-\d{{2}}-\d{{2}}\b|\b\d{{1,2}}[ -]{_MON}[ -,]*\d{{4}}\b|\b{_MON} \d{{1,2}},? \d{{4}}\b", re.I)
+_DATE = re.compile(
+    rf"\b\d{{4}}-\d{{2}}-\d{{2}}\b|\b\d{{1,2}}[ -]{_MON}[ -,]*\d{{4}}\b|\b{_MON} \d{{1,2}},? \d{{4}}\b", re.I
+)
 _YEAR = re.compile(r"\b(?:in|of|since|from|to|by|during|for|year|fy|cy|q[1-4])\s+(?:19|20)\d{2}\b", re.I)
 _DAYS = re.compile(r"(?:\s*(?:,|and|or|to|&|/|-)\s*\d+)*\s*-?\s*(?:trading\s+|calendar\s+)?(?:days?|sessions?)\b", re.I)
-_UP = re.compile(r"\b(?:rose|rise[ns]?|rising|increase[ds]?|increasing|grew|grow(?:s|ing|th)?|gain(?:ed|s)?|"
-                 r"jump(?:ed|s)?|surge[ds]?|climb(?:ed|s)?|higher)\b|\bup\s+(?:by\s+)?[+-]?\d", re.I)
-_DOWN = re.compile(r"\b(?:fell|fall(?:s|en|ing)?|decline[ds]?|declining|decrease[ds]?|decreasing|drop(?:ped|s)?|"
-                   r"lower|slip(?:ped|s)?|plunge[ds]?|slump(?:ed|s)?|shrank|shrink(?:s|ing)?|tumble[ds]?)\b"
-                   r"|\bdown\s+(?:by\s+)?[+-]?\d", re.I)
+_UP = re.compile(
+    r"\b(?:rose|rise[ns]?|rising|increase[ds]?|increasing|grew|grow(?:s|ing|th)?|gain(?:ed|s)?|"
+    r"jump(?:ed|s)?|surge[ds]?|climb(?:ed|s)?|higher)\b|\bup\s+(?:by\s+)?[+-]?\d",
+    re.I,
+)
+_DOWN = re.compile(
+    r"\b(?:fell|fall(?:s|en|ing)?|decline[ds]?|declining|decrease[ds]?|decreasing|drop(?:ped|s)?|"
+    r"lower|slip(?:ped|s)?|plunge[ds]?|slump(?:ed|s)?|shrank|shrink(?:s|ing)?|tumble[ds]?)\b"
+    r"|\bdown\s+(?:by\s+)?[+-]?\d",
+    re.I,
+)
 NOT_PERCENT = {"beta_60d", "volume_z", "vol_ratio"}  # not fractions: never read as a percentage
 SIGNED = ("ret_", "rel_")  # metrics whose sign is a direction (a fall is negative)
 _WORD = re.compile(r"[a-z]{4,}")
-_GENERIC = set("""company companies firm group shares share stock stocks quarter quarterly year years yearly annual
+_GENERIC = set(
+    """company companies firm group shares share stock stocks quarter quarterly year years yearly annual
 period reported report reports percent cent crore crores lakh lakhs million billion rupees according statement filing
 said says with from that this which were have been will into than over also about their they there after before during
-while against compared total versus basis points""".split())
-_DIR_STEMS = {"rose", "rise", "risen", "risin", "incre", "grew", "grow", "grows", "growi", "growt", "gain", "gaine",
-              "gains", "jump", "jumpe", "jumps", "surge", "climb", "highe", "fell", "fall", "falls", "falle", "falli",
-              "decli", "decre", "drop", "dropp", "drops", "lower", "slip", "slipp", "slips", "plung", "slump", "shran",
-              "shrin", "tumbl"}
+while against compared total versus basis points""".split()
+)
+_DIR_STEMS = {
+    "rose",
+    "rise",
+    "risen",
+    "risin",
+    "incre",
+    "grew",
+    "grow",
+    "grows",
+    "growi",
+    "growt",
+    "gain",
+    "gaine",
+    "gains",
+    "jump",
+    "jumpe",
+    "jumps",
+    "surge",
+    "climb",
+    "highe",
+    "fell",
+    "fall",
+    "falls",
+    "falle",
+    "falli",
+    "decli",
+    "decre",
+    "drop",
+    "dropp",
+    "drops",
+    "lower",
+    "slip",
+    "slipp",
+    "slips",
+    "plung",
+    "slump",
+    "shran",
+    "shrin",
+    "tumbl",
+}
 # A few accounting synonyms, so a faithful paraphrase still shares a topic with its quote.
-_SYN = {"sales": {"reven"}, "turno": {"reven"}, "topli": {"reven"}, "earni": {"profi"}, "ebitd": {"profi"},
-        "incom": {"reven", "profi"}}
+_SYN = {
+    "sales": {"reven"},
+    "turno": {"reven"},
+    "topli": {"reven"},
+    "earni": {"profi"},
+    "ebitd": {"profi"},
+    "incom": {"reven", "profi"},
+}
 
 
 def _topics(text: str) -> set[str]:
@@ -65,13 +118,16 @@ def numbers(text: str) -> list[tuple[float, int]]:
     return out
 
 
-def _matches(value: float, decimals: int, pool: list[float]) -> bool:
+def matches(value: float, decimals: int, pool: list[float]) -> bool:
+    """True when a number matches one in the pool to the precision it was written with."""
     tol = 0.5 * 10 ** (-decimals) + 1e-9
     return any(abs(abs(value) - abs(p)) <= tol for p in pool)
 
 
-def check_claim(claim: Claim, store: Store, screening: dict[str, Screening],
-                metrics: dict[str, Metric] | None = None) -> Claim:
+def check_claim(
+    claim: Claim, store: Store, screening: dict[str, Screening], metrics: dict[str, Metric] | None = None
+) -> Claim:
+    """Check a claim's citations and numbers against its sources; mark it verified or record why not."""
     metrics = metrics or {}
     c = claim.model_copy(deep=True)
     c.verified, c.failure = False, ""
@@ -100,7 +156,9 @@ def check_claim(claim: Claim, store: Store, screening: dict[str, Screening],
             return c
         quote_dir = _direction(cit.quote)
         if claim_dir and quote_dir and claim_dir != quote_dir:
-            c.failure = f"claim says {'up' if claim_dir > 0 else 'down'} but the quote in {cit.passage_id} says the opposite"
+            c.failure = (
+                f"claim says {'up' if claim_dir > 0 else 'down'} but the quote in {cit.passage_id} says the opposite"
+            )
             return c
         topics |= _topics(cit.quote)
         pool += [(v, "quote") for v, _ in numbers(cit.quote)]
@@ -132,8 +190,9 @@ def check_claim(claim: Claim, store: Store, screening: dict[str, Screening],
             c.failure = f"number {value:g} is not in any cited source"
             return c
         sign = mt.group()[0]
-        want = "down" if sign == "-" or (sign != "+" and claim_dir < 0) else \
-               "up" if sign == "+" or claim_dir > 0 else None
+        want = (
+            "down" if sign == "-" or (sign != "+" and claim_dir < 0) else "up" if sign == "+" or claim_dir > 0 else None
+        )
         if want and all(k in ("up", "down") for k in hits) and want not in hits:
             c.failure = f"number {value:g} has the opposite direction to the cited metric"
             return c
@@ -142,6 +201,7 @@ def check_claim(claim: Claim, store: Store, screening: dict[str, Screening],
 
 
 def faithfulness(claims: list[Claim]) -> dict:
+    """Share of claims that passed verification, with a count of each failure reason."""
     total = len(claims)
     ok = sum(c.verified for c in claims)
     reasons: dict[str, int] = {}
@@ -149,5 +209,10 @@ def faithfulness(claims: list[Claim]) -> dict:
         if not c.verified:
             key = re.sub(r"\S*#p\d+|\b[A-Z]?\d[\w-]*\b", "*", c.failure)
             reasons[key] = reasons.get(key, 0) + 1
-    return {"claims": total, "verified": ok, "dropped": total - ok,
-            "rate": round(ok / total, 3) if total else None, "drop_reasons": reasons}
+    return {
+        "claims": total,
+        "verified": ok,
+        "dropped": total - ok,
+        "rate": round(ok / total, 3) if total else None,
+        "drop_reasons": reasons,
+    }

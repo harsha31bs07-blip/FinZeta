@@ -1,10 +1,11 @@
 """Loads a market in the desk's canonical layout (see README "Data layout"):
 
-  companies.csv   company, sector
-  prices.csv      date, company, close, volume   (open/high/low optional)
-  index.csv       date, close                     (optional; otherwise an equal-weight index is built)
-  documents.jsonl one Document per line: doc_id, kind, date, company, source, author, title, text, meta
+companies.csv   company, sector
+prices.csv      date, company, close, volume   (open/high/low optional)
+index.csv       date, close                     (optional; otherwise an equal-weight index is built)
+documents.jsonl one Document per line: doc_id, kind, date, company, source, author, title, text, meta
 """
+
 from __future__ import annotations
 
 import gzip
@@ -19,6 +20,8 @@ from .schemas import Document
 
 @dataclass
 class Market:
+    """Companies, prices, index and documents loaded from a data folder."""
+
     companies: pd.DataFrame
     prices: pd.DataFrame
     index: pd.Series | None
@@ -26,10 +29,12 @@ class Market:
 
     @property
     def sector(self) -> pd.Series:
+        """Sector of each company, 'Unknown' when it is missing."""
         return self.companies.set_index("company")["sector"].fillna("Unknown")
 
 
 def load(path: str | Path) -> Market:
+    """Load a market snapshot (companies, prices, index, documents) from a data folder."""
     path = Path(path)
     companies = pd.read_csv(path / "companies.csv", dtype=str)
     if "sector" not in companies:

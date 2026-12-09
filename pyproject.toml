@@ -1,0 +1,24 @@
+[project]
+name = "finzeta"
+version = "0.2.0"
+description = "A multi-agent research desk for Indian (NSE) stocks that cites every claim"
+readme = "README.md"
+requires-python = ">=3.10"
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+extend-exclude = ["data", "outputs", "replay"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "C4", "PIE", "RET", "N", "D1", "PLE", "PLW"]
+ignore = [
+  "D107",   # __init__ is documented in the class docstring
+  "SIM905", # stop-word lists read better as one split string
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["D1"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

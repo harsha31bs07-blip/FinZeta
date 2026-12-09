@@ -1,4 +1,5 @@
 """Serve the web app on the SYNTHETIC test market with the offline stand-in model (UI development only)."""
+
 from desk.app import serve
 from desk.llm import LLM
 from desk.pipeline import Desk
