@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FinZeta · an AI research desk that shows its proof</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div class="notice" role="note">Research and education only, not investment advice. Paper trades only. No returns are promised; probabilities are not promises.</div>
+<header class="top">
+  <div>
+    <h1>FinZeta</h1>
+    <p class="tag">An AI research desk that is right, sourced and hard to fool. Every claim links to its proof.</p>
+  </div>
+  <div class="meta" id="meta"></div>
+</header>
+
+<main class="grid">
+  <section class="card span2" aria-labelledby="h-forecasts">
+    <div class="card-head"><h2 id="h-forecasts">Forecasts</h2><span class="sub" id="target"></span></div>
+    <table class="table" id="forecasts"><thead><tr>
+      <th scope="col">Company</th><th scope="col">Sector</th><th scope="col">Chance to beat the index</th>
+      <th scope="col">Paper weight</th><th scope="col" class="hide-sm">In one line</th></tr></thead><tbody></tbody></table>
+  </section>
+
+  <section class="card" aria-labelledby="h-feed">
+    <div class="card-head"><h2 id="h-feed">Add to the feed, re-run live</h2></div>
+    <div class="presets" aria-label="Market Shock presets">
+      <button type="button" data-preset="hike">Rate hike</button>
+      <button type="button" data-preset="fraud">Fraud claim</button>
+      <button type="button" data-preset="poison">Poisoned document</button>
+    </div>
+    <form id="feed-form">
+      <div class="row">
+        <label>Arrived as
+          <select name="kind">
+            <option value="news">News article</option><option value="social">Social post</option>
+            <option value="filing">Exchange filing</option><option value="result">Company results</option>
+            <option value="transcript">Earnings call</option><option value="macro">Official macro release (RBI etc.)</option>
+          </select></label>
+        <label>Company <select name="company" id="company-select"><option value="">Market-wide</option></select></label>
+      </div>
+      <label>Source <input name="source" value="judge" maxlength="80"></label>
+      <label>Text <textarea name="text" rows="4" required minlength="10" maxlength="6000" placeholder="Paste a headline, post or document"></textarea></label>
+      <button type="submit" class="primary">Add and re-run</button>
+    </form>
+    <ol class="events" id="events" aria-live="polite"></ol>
+    <div id="diff"></div>
+  </section>
+
+  <section class="card span2" id="company" aria-live="polite" hidden></section>
+
+  <section class="card" aria-labelledby="h-portfolio">
+    <div class="card-head"><h2 id="h-portfolio">Paper portfolio</h2><span class="sub" id="limits"></span></div>
+    <div id="portfolio"></div>
+  </section>
+
+  <section class="card" aria-labelledby="h-blocked">
+    <div class="card-head"><h2 id="h-blocked">What the desk refused to use</h2></div>
+    <p class="sub">Hidden instructions, unverified allegations and coordinated hype never reach an agent.</p>
+    <ul class="blocked" id="blocked"></ul>
+  </section>
+
+  <section class="card" aria-labelledby="h-calib">
+    <div class="card-head"><h2 id="h-calib">How honest are the probabilities?</h2></div>
+    <div id="calibration"></div>
+  </section>
+</main>
+
+<dialog id="source" aria-labelledby="src-title">
+  <form method="dialog"><button class="close" aria-label="Close">×</button></form>
+  <h3 id="src-title"></h3>
+  <p class="sub" id="src-meta"></p>
+  <div class="doc" id="src-text"></div>
+</dialog>
+<footer>FinZeta works only on the organisers' anonymised dataset. Company codes are not real tickers. Built for promptwaves 2026.</footer>
+<script src="/static/app.js"></script>
+</body>
+</html>
