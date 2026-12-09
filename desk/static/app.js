@@ -1,6 +1,10 @@
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const pct = (x) => `${Math.round(x * 100)}%`;
+// Signed change in percentage points, e.g. "+3.2 points".
+const points = (d) => `${d > 0 ? "+" : ""}${(d * 100).toFixed(1)} points`;
+// How far a log-odds cap can move a probability p, in points.
+const capPoints = (p, cap) => (1 / (1 + Math.exp(-(Math.log(p / (1 - p)) + cap))) - p) * 100;
 let STATE = null, CURRENT = null;
 let companyRequest = 0, companySelection;
 let announcementTimer, refreshTimer;
@@ -109,9 +113,9 @@ async function openCompany(c, { focus = true } = {}) {
     sec.hidden = false;
     sec.innerHTML = `
       <div class="card-head"><h2 id="h-company" tabindex="-1">Company ${esc(c)} <span class="sub">${esc(f.sector)}</span></h2>
-        <span class="sub">statistical model ${pct(f.p_base)} → desk ${pct(f.p_final)}</span></div>
+        <span class="sub">statistical model ${pct(f.p_base)} → desk ${pct(f.p_final)} (${f.p_final === f.p_base ? "unchanged" : points(f.p_final - f.p_base)} after the debate)</span></div>
       <div class="lead">
-        <div><div class="big">${pct(f.p_final)}</div><div class="sub">chance to beat the index in ~4 weeks</div></div>
+        <div><div class="big">${pct(f.p_final)}</div><div class="sub">chance to do better than the NIFTY 50 over about 4 weeks. Both can fall: this is not a chance of profit.</div></div>
         <div class="lead-text"><h3>${withCites(e.headline)}</h3><p>${withCites(e.plain || f.thesis)}</p>
         <p class="sub">${withCites(e.risk_note)}</p></div></div>
       <h3>The debate</h3>
@@ -119,10 +123,10 @@ async function openCompany(c, { focus = true } = {}) {
         <span class="pill ${v.stance === "up" ? "ok" : v.stance === "down" ? "bad" : ""}">${esc(v.stance)}</span></div>
         <p>${withCites(v.argument)}</p>${v.challenge ? `<div class="challenge">Challenge ${withCites(v.challenge)}</div>` : ""}</div>`).join("")}</div>
       <h3>Judge</h3><p>${withCites(f.thesis)}</p>
-      <dl class="kv"><dt>Strongest objection</dt><dd>${withCites(f.strongest_objection)}</dd>
-        <dt>What would change the call</dt><dd>${withCites(f.what_would_change)}</dd>
+      <dl class="kv"><dt>Strongest objection</dt><dd>${withCites(f.strongest_objection) || "<span class='sub'>No objection backed by a verified claim.</span>"}</dd>
+        <dt>What would change the call</dt><dd>${withCites(f.what_would_change) || "<span class='sub'>No trigger backed by a verified claim.</span>"}</dd>
         <dt>Decisive evidence</dt><dd>${withCites(f.decisive_claim_ids.map((id) => `[${id}]`).join(" ")) || "None"}</dd>
-        <dt>Adjustment cap</dt><dd>${f.adjustment_cap.toFixed(2)} logit · ${esc(f.adjustment_reason)}</dd></dl>
+        <dt>Adjustment cap</dt><dd>the agents may move the model by at most ${capPoints(f.p_base, f.adjustment_cap).toFixed(1)} points here (${f.adjustment_cap.toFixed(2)} on the log-odds scale) · ${esc(f.adjustment_reason)}</dd></dl>
       ${d.dropped_text.length ? `<p class="sub">${d.dropped_text.length} agent sentences removed by the citation check</p>` : ""}
       <h3 class="mt">Claims (${verified.length} verified, ${dropped.length} dropped)</h3>
       <ul class="claims">${verified.map((x) => `<li>${withCites(`[${x.claim_id}]`)} ${esc(x.text)}</li>`).join("")}
@@ -207,8 +211,9 @@ function renderCalibration() {
   const c = STATE.calibration || {};
   if (c.k === undefined) return;
   $("#calibration").innerHTML = c.brier_final === undefined ? `<p class="sub">${esc(c.note || "")}</p>` : `
-    <p class="sub">Brier score on a held-out stretch of history (lower is better; always saying 50% scores 0.25).</p>
-    <dl class="kv"><dt>Our forecasts</dt><dd>${c.brier_final.toFixed(4)}</dd><dt>Raw model</dt><dd>${c.brier_model_raw.toFixed(4)}</dd>
+    <p class="sub">Brier score of the statistical model on a held-out stretch of history (lower is better; always saying 50% scores 0.25).</p>
+    <p>${c.brier_final >= c["brier_coin_0.5"] ? "Four-week moves against the index are close to a coin flip, and on held-out history the statistical model has no edge. So the desk shrinks it hard and keeps forecasts near 50% unless verified evidence moves them: it will not be confidently wrong." : "On held-out history the statistical model beats always saying 50%."} The agents' adjustments are not part of this back-test.</p>
+    <dl class="kv"><dt>Statistical model, shrunk</dt><dd>${c.brier_final.toFixed(4)}</dd><dt>Statistical model, raw</dt><dd>${c.brier_model_raw.toFixed(4)}</dd>
     <dt>Always 50%</dt><dd>${c["brier_coin_0.5"].toFixed(4)}</dd><dt>Historical base rate</dt><dd>${c.brier_base_rate.toFixed(4)}</dd>
     <dt>Shrink factor</dt><dd>${c.k} <span class="sub">(${c.holdout_rows} held-out forecasts)</span></dd></dl>
     <h3 class="mt">When we say X%, it happened…</h3>
