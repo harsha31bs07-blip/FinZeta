@@ -162,7 +162,8 @@ def verify_official(doc: Document, pool: list[Document], as_of: dt.date | None =
     ambiguous_date = None in dates or len(dates) > 1
     stated = next(iter(dates)) if len(dates) == 1 else doc.date if doc.date != as_of else None
     if is_rate_item(doc):
-        if ambiguous_date:
+        # A rate record can confirm a rate decision, never an allegation riding along with it.
+        if ambiguous_date or set(guard.categories(text)[0]) - {"regulator"}:
             return None
         figures = _DATE.sub("", text)
         direction = [key for key, rx in _DIRECTIONS.items() if rx.search(figures)]

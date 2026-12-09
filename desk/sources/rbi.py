@@ -132,7 +132,8 @@ def feed_docs(fetched_at: str, *, require_entries: bool = False) -> list[Documen
         prid = re.search(r"prid=(\d+)", e.link)
         if not prid or DROP.search(e.title) or not KEEP.search(e.title):
             continue
-        when = pd.Timestamp(e.published).tz_localize(IST)
+        when = pd.Timestamp(e.published)
+        when = when.tz_convert(IST) if when.tzinfo else when.tz_localize(IST)
         soup = BeautifulSoup(e.get("summary", ""), "lxml")
         docs.append(
             Document(

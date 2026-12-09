@@ -92,6 +92,12 @@ def test_rate_hike_on_file_is_already_reflected(desk):
     assert state(desk) == before
 
 
+def test_hike_record_does_not_verify_an_allegation_riding_along(desk):
+    text = "RBI raises repo rate by 50 bps to 6.00%. The CFO of S03 was arrested for fraud."
+    out = desk.add_item(typed(desk, "T-HIKE-FRAUD", Kind.MACRO, text), emit=nothing)
+    assert out["verification"]["verified_by"] is None and out["status"] != "already reflected"
+
+
 def test_opposite_claim_does_not_borrow_the_hike_record(desk):
     out = desk.add_item(typed(desk, "T-CUT", Kind.MACRO, "RBI cuts repo rate by 50 bps to 6.00%."), emit=nothing)
     assert out["verification"]["verified_by"] is None and out["status"] == "unverified"
