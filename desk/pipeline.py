@@ -51,6 +51,10 @@ class CompanyResult:
     explanation_drops: int = 0
 
 
+class FeedBusyError(Exception):
+    """All live-feed job slots are in use."""
+
+
 class Desk:
     """Runs the research pipeline for every company and re-runs it when a feed item arrives."""
 
@@ -65,6 +69,7 @@ class Desk:
         self.portfolio: dict = {}
         self.feed_log: list[dict] = []
         self.jobs: dict[str, dict] = {}
+        self._jobs_lock = threading.Lock()
         self.live_check = (
             None  # company | None -> fresh official documents (NSE filings / RBI releases), set by serve()
         )
@@ -266,20 +271,43 @@ class Desk:
     # ---------- live feed ----------
     def start_item(self, doc: Document) -> str:
         """Process a feed item in a background thread; return the job id to poll."""
-        job = uuid.uuid4().hex[:10]
-        self.jobs[job] = {"events": [], "done": False, "result": None}
-        threading.Thread(target=self._run_item, args=(job, doc), daemon=True).start()
+        with self._jobs_lock:
+            if sum(not record["done"] for record in self.jobs.values()) >= 4:
+                raise FeedBusyError("The desk is busy with other re-runs. Try again in a minute.")
+            job = uuid.uuid4().hex[:10]
+            while job in self.jobs:
+                job = uuid.uuid4().hex[:10]
+            self.jobs[job] = {"events": [], "done": False, "result": None}
+            try:
+                threading.Thread(target=self._run_item, args=(job, doc), daemon=True).start()
+            except Exception:
+                del self.jobs[job]
+                raise
+            if len(self.jobs) > 200:
+                oldest_finished = next(key for key, record in self.jobs.items() if record["done"])
+                del self.jobs[oldest_finished]
         return job
 
     def _run_item(self, job: str, doc: Document) -> None:
-        events = self.jobs[job]["events"]
-        emit = events.append
+        def emit(message: str) -> None:
+            with self._jobs_lock:
+                self.jobs[job]["events"].append(message)
+
         try:
-            self.jobs[job]["result"] = self.add_item(doc, emit)
+            result = self.add_item(doc, emit)
         except Exception as e:  # a failed job must still finish and report its error
             emit(f"error: {type(e).__name__}: {e}")
-            self.jobs[job]["result"] = {"error": str(e)}
-        self.jobs[job]["done"] = True
+            result = {"error": str(e)}
+        with self._jobs_lock:
+            self.jobs[job].update(result=result, done=True)
+
+    def job_status(self, job: str) -> dict | None:
+        """Read a consistent snapshot of a job's progress and result."""
+        with self._jobs_lock:
+            record = self.jobs.get(job)
+            if record is None:
+                return None
+            return {**record, "events": record["events"].copy()}
 
     def _check_item(
         self, doc: Document, emit: Callable[[str], None], injections: dict[str, list[str]]

@@ -153,3 +153,42 @@ def test_generated_markup():
     assert not re.search(r"<button(?![^>]*\btype=)", JS)
     assert "<caption" in JS and 'scope="col"' in JS
     assert 'tabindex="0" data-c' not in JS and "onkeydown" not in JS
+
+
+def test_only_latest_company_request_updates_panel():
+    company = JS.split("async function openCompany", 1)[1].split("async function showClaim", 1)[0]
+    guard = "if (request !== companyRequest) return;"
+    assert "const request = ++companyRequest;" in company
+    assert re.search(r"await api\([^\n]+\);\s*" + re.escape(guard), company)
+    assert re.search(r"catch \(err\) \{\s*" + re.escape(guard), company)
+
+
+def test_feed_refreshes_open_company_without_scroll_or_heading_focus():
+    submit = JS.split('$("#feed-form").onsubmit', 1)[1]
+    assert submit.index("await load();") < submit.index("await openCompany(CURRENT.forecast.company, { focus: false })")
+    assert "{ focus = true }" in JS
+    assert re.search(r"if \(focus\) \{\s*sec\.scrollIntoView\([^\n]+\);\s*sec\.querySelector\([^\n]+\)\.focus", JS)
+
+
+def test_citation_fetch_reports_failure_without_opening_dialog(page):
+    claim = JS.split("async function showClaim", 1)[1].split("function renderPortfolio", 1)[0]
+    assert re.search(r'catch \(err\) \{\s*showError\("#page-error", [^\n]+\);\s*return;', claim)
+    assert claim.index("catch (err)") < claim.index(".showModal()")
+    assert any(a.get("id") == "page-error" and a.get("role") == "alert" for _, a in page.tags)
+
+
+def test_company_presets_start_disabled_until_forecasts_load():
+    assert """document.querySelectorAll('[data-preset="fraud"], [data-preset="poison"]')""" in JS
+    assert JS.index("COMPANY_PRESETS.forEach((b) => { b.disabled = true; });") < JS.index("load().catch(")
+    assert re.search(r"STATE = await api\([^\n]+\);\s*COMPANY_PRESETS\.forEach\(.*!STATE\.forecasts\.length", JS)
+
+
+def test_company_scroll_reads_current_motion_preference():
+    assert 'const REDUCED_MOTION = window.matchMedia("(prefers-reduced-motion: reduce)");' in JS
+    assert re.findall(r"scrollIntoView\(\{ behavior: (\S+) \?", JS) == ["REDUCED_MOTION.matches"] * 2
+
+
+def test_source_dialog_wraps_long_tokens_and_preserves_whitespace():
+    doc = re.search(r"\.doc\s*\{([^}]+)\}", CSS)[1]
+    assert "overflow-wrap: anywhere" in doc
+    assert "white-space: pre-wrap" in doc

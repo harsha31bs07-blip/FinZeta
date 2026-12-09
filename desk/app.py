@@ -8,11 +8,11 @@ import uuid
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from .pipeline import TARGET, Desk
+from .pipeline import TARGET, Desk, FeedBusyError
 from .schemas import DocStatus, Document, Kind
 
 STATIC = Path(__file__).resolve().parent / "static"
@@ -141,13 +141,16 @@ def feed(item: FeedItem):
         text=item.text,
         meta={"added_live": dt.datetime.now(dt.timezone.utc).isoformat()},
     )
-    return {"job": d.start_item(doc), "doc_id": doc.doc_id}
+    try:
+        return {"job": d.start_item(doc), "doc_id": doc.doc_id}
+    except FeedBusyError as e:
+        return PlainTextResponse(str(e), status_code=429)
 
 
 @app.get("/api/jobs/{job}")
 def job(job: str):
     """Return the progress events and the result of a feed job."""
-    j = DESK.jobs.get(job)
+    j = DESK.job_status(job)
     if j is None:
         raise HTTPException(404, "unknown job")
     return j

@@ -1,4 +1,5 @@
 import time
+from threading import Event
 from urllib.parse import quote
 
 import pytest
@@ -54,3 +55,57 @@ def test_feed_rejects_unknown_company(client):
         client.post("/api/feed", json={"kind": "news", "company": "ZZZ", "text": "something happened here"}).status_code
         == 400
     )
+
+
+@pytest.fixture
+def job_desk(monkeypatch):
+    d = Desk(market(), LLM(fake=fake_llm), workers=2)
+    monkeypatch.setattr(webapp, "DESK", d)
+    return d
+
+
+def test_feed_refuses_fifth_active_job(job_desk, monkeypatch):
+    release = Event()
+
+    def add_item(doc, emit):
+        release.wait(timeout=10)
+        return {"status": "done"}
+
+    monkeypatch.setattr(job_desk, "add_item", add_item)
+    client = TestClient(webapp.app)
+    payload = {"text": "something happened here"}
+    jobs = []
+    try:
+        for _ in range(4):
+            response = client.post("/api/feed", json=payload)
+            assert response.status_code == 200
+            jobs.append(response.json()["job"])
+        response = client.post("/api/feed", json=payload)
+        assert response.status_code == 429
+        assert response.headers["content-type"].startswith("text/plain")
+        assert response.text == "The desk is busy with other re-runs. Try again in a minute."
+    finally:
+        release.set()
+        for _ in range(50):
+            if all(job_desk.job_status(job)["done"] for job in jobs):
+                break
+            time.sleep(0.01)
+    assert all(job_desk.job_status(job)["done"] for job in jobs)
+    assert client.post("/api/feed", json=payload).status_code == 200
+
+
+def test_job_store_prunes_oldest_finished_jobs(job_desk, monkeypatch):
+    job_desk.jobs["active"] = {"events": [], "done": False, "result": None}
+    for i in range(199):
+        job_desk.jobs[str(i)] = {"events": [], "done": True, "result": {"status": "done"}}
+    monkeypatch.setattr(job_desk, "add_item", lambda doc, emit: {"status": "done"})
+    client = TestClient(webapp.app)
+
+    response = client.post("/api/feed", json={"text": "something happened here"})
+
+    assert response.status_code == 200
+    assert len(job_desk.jobs) == 200
+    assert client.get("/api/jobs/active").json()["done"] is False
+    assert client.get("/api/jobs/0").status_code == 404
+    assert client.get("/api/jobs/1").json()["done"] is True
+    assert client.get(f"/api/jobs/{response.json()['job']}").status_code == 200
