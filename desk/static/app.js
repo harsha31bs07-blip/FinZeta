@@ -198,7 +198,20 @@ function renderPortfolio() {
     <h3 class="mt">Backtest after calibration</h3>
     <p class="sub">${bt.period_start ? `${esc(bt.period_start)} to ${esc(bt.period_end)} with a frozen shrink factor` : esc(bt.note || "")}</p>
     <table class="table"><caption class="sr-only">Backtest after calibration</caption><thead><tr><th scope="col">Strategy</th><th scope="col">Return</th><th scope="col">Sharpe</th><th scope="col">Max drawdown</th></tr></thead><tbody>
-    ${Object.entries(bt).filter(([, v]) => v && v.sharpe !== undefined).map(([k, v]) => `<tr><td>${esc(k)}</td><td>${(v.total_return * 100).toFixed(1)}%</td><td>${v.sharpe}</td><td>${(v.max_drawdown * 100).toFixed(1)}%</td></tr>`).join("")}</tbody></table>`;
+    ${Object.entries(bt).filter(([, v]) => v && v.sharpe !== undefined).map(([k, v]) => `<tr><td>${esc(k)}</td><td>${(v.total_return * 100).toFixed(1)}%</td><td>${v.sharpe}</td><td>${(v.max_drawdown * 100).toFixed(1)}%</td></tr>`).join("")}</tbody></table>
+    ${backtestTakeaway(bt)}`;
+}
+
+function backtestTakeaway(bt) {
+  const ours = bt["probability tilt (ours)"];
+  if (!ours || ours.total_return === undefined) return "";
+  const rows = Object.entries(bt).filter(([, v]) => v && v.total_return !== undefined);
+  const [bestName, best] = rows.reduce((a, b) => (b[1].total_return > a[1].total_return ? b : a));
+  const brake = ours.brake_days ? ` The drawdown brake held exposure at half for ${ours.brake_days} of ${ours.days} days, which limited both the upside and the losses.` : "";
+  const lead = bestName === "probability tilt (ours)"
+    ? `Our tilt had the highest return here (${(ours.total_return * 100).toFixed(1)}%).`
+    : `Honest read: ${esc(bestName)} returned ${(best.total_return * 100).toFixed(1)}%, more than our ${(ours.total_return * 100).toFixed(1)}%.`;
+  return `<p class="sub">${lead}${brake} Past returns on one period are not a promise.</p>`;
 }
 
 function renderBlocked() {
