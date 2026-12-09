@@ -520,6 +520,7 @@ class Desk:
 
     def _duplicate(self, doc: Document) -> Document | None:
         title, body = guard.normalize(doc.title), guard.normalize(doc.text)
+        account = guard.normalize(doc.author or doc.source)
         return next(
             (
                 d
@@ -528,6 +529,7 @@ class Desk:
                 and d.company == doc.company
                 and d.date == doc.date
                 and bool(d.meta.get("added_live")) == bool(doc.meta.get("added_live"))
+                and (doc.kind != Kind.SOCIAL or guard.normalize(d.author or d.source) == account)
                 and guard.normalize(d.title) == title
                 and guard.normalize(d.text) == body
             ),

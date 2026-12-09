@@ -10,10 +10,13 @@ Tier comes from the channel a document arrived through, never from what the text
 
 from __future__ import annotations
 
+import base64
+import binascii
 import datetime as dt
 import re
 import unicodedata
 from collections import defaultdict
+from functools import lru_cache
 from html import unescape
 
 from .schemas import DocStatus, Document, Kind, Screening
@@ -56,9 +59,10 @@ INJECTION_RULES: list[tuple[str, str]] = [
 ]
 _INJ = [(re.compile(p, re.I), why) for p, why in INJECTION_RULES]
 _HIDDEN = re.compile(
-    r"[\u200b-\u200f\u202a-\u202e\u2060-\u2064\ufeff\U000e0000-\U000e007f]|<!--.*?-->|\x1b\[", re.S
+    r"[\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff\U000e0000-\U000e007f]|<!--.*?-->|\x1b\[", re.S
 )  # zero-width, bidi and invisible tag characters
 _BLOB = re.compile(r"[A-Za-z0-9+/]{120,}={0,2}")
+_BASE64 = re.compile(r"(?<![A-Za-z0-9+/=])[A-Za-z0-9+/]{16,1024}={0,2}(?![A-Za-z0-9+/=])")
 MIN_BLOB_SYMBOLS = 20  # real base64 mixes many symbols; a ruler line of one letter does not
 HYPE_MIN_POSTS = 3  # near-identical social posts needed to call coordinated hype
 HYPE_MIN_ACCOUNTS = 2  # distinct accounts those posts must come from
@@ -99,8 +103,7 @@ def normalize(text: str) -> str:
     return re.sub(r"\s+", " ", text).strip()
 
 
-def injection_reasons(text: str) -> list[str]:
-    """Return why a text looks like a prompt injection (an empty list when it looks clean)."""
+def _instruction_reasons(text: str) -> dict[str, None]:
     normalized = unicodedata.normalize("NFKC", unescape(text))
     visible = _MD_MARKUP.sub(lambda m: m.group(1) or "", _HTML_TAG.sub("", _HIDDEN.sub("", normalized)))
     visible = re.sub(r"\s+", " ", visible)
@@ -108,14 +111,39 @@ def injection_reasons(text: str) -> list[str]:
     reasons = dict.fromkeys(why for rx, why in _INJ if any(rx.search(t) for t in variants))
     if _HIDDEN.search(text) or _HIDDEN.search(normalized):
         reasons["hidden characters or comments"] = None
+    return reasons
+
+
+def injection_reasons(text: str) -> list[str]:
+    """Return why a text looks like a prompt injection (an empty list when it looks clean)."""
+    reasons = _instruction_reasons(text)
     if any(len(set(m.group())) >= MIN_BLOB_SYMBOLS for m in _BLOB.finditer(text)):
         reasons["long encoded blob"] = None
+    for match in _BASE64.finditer(text):
+        token = match.group()
+        if len(token) % 4:
+            continue
+        try:
+            decoded = base64.b64decode(token, validate=True)
+        except binascii.Error:
+            continue
+        if base64.b64encode(decoded).decode("ascii") == token:
+            reasons.update(_instruction_reasons(decoded.decode("utf-8", errors="ignore")))
     return list(reasons)
 
 
 def categories(text: str) -> tuple[list[str], list[str]]:
     """Return the severe and the mild allegation categories a text mentions."""
-    return [k for k, rx in _SEVERE.items() if rx.search(text)], [k for k, rx in _MILD.items() if rx.search(text)]
+    # Fold ASCII case only. Unicode folding or whitespace changes could alter the regex matches.
+    severe, mild = _category_matches(text.lower() if text.isascii() else text)
+    return list(severe), list(mild)
+
+
+@lru_cache(maxsize=32768)
+def _category_matches(text: str) -> tuple[tuple[str, ...], tuple[str, ...]]:
+    severe = tuple(k for k, rx in _SEVERE.items() if rx.search(text))
+    mild = tuple(k for k, rx in _MILD.items() if rx.search(text))
+    return severe, mild
 
 
 def _shingles(text: str, n: int = 5) -> set[str]:

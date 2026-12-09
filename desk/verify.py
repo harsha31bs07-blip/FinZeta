@@ -9,14 +9,26 @@ from .guard import normalize
 from .schemas import Claim, DocStatus, Metric, Screening
 from .store import Store
 
-_NUM = re.compile(r"(?<![\w.])[-+]?\d[\d,]*(?:\.\d+)?")
+_NUMBER = r"[-+]?\d[\d,]*(?:\.\d+)?"
+_NUM = re.compile(rf"(?<![\w.]){_NUMBER}")
+_RUPEE_PREFIX = r"₹|\b(?:rs\.?|inr)"
+_RUPEE_UNIT = r"(?:lakhs?|lacs?|crores?|cr)\b"
+_FIGURE = re.compile(
+    rf"(?:(?P<currency>{_RUPEE_PREFIX})\s*)?"
+    rf"(?P<number>(?(currency)|(?<![\w.])){_NUMBER})(?:\s*(?P<unit>{_RUPEE_UNIT}))?",
+    re.I,
+)
+_TABLE_UNIT = re.compile(rf"^[ \t]*(?:{_RUPEE_PREFIX})[ \t]*(?P<unit>{_RUPEE_UNIT})[ \t]*\r?\n", re.I)
+_TABLE_AMOUNT = re.compile(rf"^[ \t]*({_NUMBER})[ \t]*\r?$", re.M)
 MIN_QUOTE = 12
 # Dates are context, not figures: they are taken out before a claim's numbers are checked.
 _MON = r"(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?"
 _DATE = re.compile(
     rf"\b\d{{4}}-\d{{2}}-\d{{2}}\b|\b\d{{1,2}}[ -]{_MON}[ -,]*\d{{4}}\b|\b{_MON} \d{{1,2}},? \d{{4}}\b", re.I
 )
-_YEAR = re.compile(r"\b(?:in|of|since|from|to|by|during|for|year|fy|cy|q[1-4])\s+(?:19|20)\d{2}\b", re.I)
+_YEAR = re.compile(
+    rf"\b(?:in|of|since|from|to|by|during|for|year|fy|cy|q[1-4])\s+(?:19|20)\d{{2}}\b(?!\s*{_RUPEE_UNIT})", re.I
+)
 _DAYS = re.compile(r"(?:\s*(?:,|and|or|to|&|/|-)\s*\d+)*\s*-?\s*(?:trading\s+|calendar\s+)?(?:days?|sessions?)\b", re.I)
 _UP = re.compile(
     r"\b(?:rose|rise[ns]?|rising|increase[ds]?|increasing|grew|grow(?:s|ing|th)?|gain(?:ed|s)?|"
@@ -124,6 +136,14 @@ def matches(value: float, decimals: int, pool: list[float]) -> bool:
     return any(abs(abs(value) - abs(p)) <= tol for p in pool)
 
 
+def _amount_scale(figure: re.Match) -> int:
+    """Return the multiplier for a rupee amount, or zero for an unqualified number."""
+    unit = figure["unit"]
+    if unit:
+        return 100_000 if unit.lower().startswith("l") else 10_000_000
+    return int(bool(figure["currency"]))
+
+
 def check_claim(
     claim: Claim, store: Store, screening: dict[str, Screening], metrics: dict[str, Metric] | None = None
 ) -> Claim:
@@ -134,7 +154,7 @@ def check_claim(
     if not c.citations and not c.metric_ids:
         c.failure = "no source"
         return c
-    pool: list[tuple[float, str]] = []  # (value, kind): "quote", "metric", or "up"/"down" for a signed return metric
+    pool: list[tuple[float, str, int]] = []  # (normalized value, source kind, amount scale)
     windows: list[float] = []
     claim_dir, topics = _direction(c.text), set()
     for cit in c.citations:
@@ -161,7 +181,14 @@ def check_claim(
             )
             return c
         topics |= _topics(cit.quote)
-        pool += [(v, "quote") for v, _ in numbers(cit.quote)]
+        for figure in _FIGURE.finditer(cit.quote):
+            scale = _amount_scale(figure)
+            pool.extend((value * (scale or 1), "quote", scale) for value, _ in numbers(figure["number"]))
+        # A table can declare its currency units on a separate line before the quoted rows.
+        if header := _TABLE_UNIT.match(p.text):
+            scale = _amount_scale(header)
+            for cell in _TABLE_AMOUNT.findall(cit.quote):
+                pool.extend((value * scale, "quote", scale) for value, _ in numbers(cell))
     claim_topics = _topics(c.text)
     if c.citations and claim_topics and not claim_topics & topics:
         c.failure = "the quotes do not mention what the claim is about"
@@ -172,24 +199,31 @@ def check_claim(
             c.failure = f"unknown metric {mid}"
             return c
         kind = ("up" if m.value >= 0 else "down") if m.name.startswith(SIGNED) else "metric"
-        pool.append((m.value, kind))
+        pool.append((m.value, kind, 0))
         if m.name not in NOT_PERCENT:
-            pool.append((m.value * 100, kind))
+            pool.append((m.value * 100, kind, 0))
         windows += [v for v, _ in numbers(m.window.split(",")[0])]  # the window length, e.g. "20 trading days"
     text = _YEAR.sub(" ", _DATE.sub(" ", c.text))
-    for mt in _NUM.finditer(text):
-        parsed = numbers(mt.group())
+    for mt in _FIGURE.finditer(text):
+        parsed = numbers(mt["number"])
         if not parsed:
             continue
         value, dec = parsed[0]
-        tol = 0.5 * 10 ** (-dec) + 1e-9
-        hits = [k for p, k in pool if abs(abs(value) - abs(p)) <= tol]
+        scale = _amount_scale(mt)
+        tol = 0.5 * 10 ** (-dec)
+        amount = abs(value) * (scale or 1)
+        hits = [
+            kind
+            for p, kind, source_scale in pool
+            if (scale and source_scale or max(scale, source_scale) <= 1)
+            and abs(amount - abs(p)) <= tol * (scale or 1) + 1e-9
+        ]
         if not hits:
-            if _DAYS.match(text, mt.end()) and any(abs(value - w) <= tol for w in windows):
+            if not scale and _DAYS.match(text, mt.end()) and any(abs(value - w) <= tol + 1e-9 for w in windows):
                 continue  # "20 trading days": the length of a cited metric's window
             c.failure = f"number {value:g} is not in any cited source"
             return c
-        sign = mt.group()[0]
+        sign = mt["number"][0]
         want = (
             "down" if sign == "-" or (sign != "+" and claim_dir < 0) else "up" if sign == "+" or claim_dir > 0 else None
         )
