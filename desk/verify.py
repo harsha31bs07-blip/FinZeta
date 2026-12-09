@@ -5,10 +5,11 @@ from __future__ import annotations
 
 import re
 
-from .guard import normalize
-from .schemas import Claim, DocStatus, Metric, Screening
+from .guard import normalize, quote_span
+from .schemas import Claim, DocStatus, Document, Metric, Passage, Screening
 from .store import Store
 
+NSE_ANNOUNCEMENTS = "https://www.nseindia.com/companies-listing/corporate-filings-announcements"
 _NUMBER = r"[-+]?\d[\d,]*(?:\.\d+)?"
 _NUM = re.compile(rf"(?<![\w.]){_NUMBER}")
 _RUPEE_PREFIX = r"₹|\b(?:rs\.?|inr)"
@@ -144,6 +145,22 @@ def _amount_scale(figure: re.Match) -> int:
     return int(bool(figure["currency"]))
 
 
+def source_url(doc: Document) -> str | None:
+    """Return the attachment URL or, for attachmentless NSE records, the exchange's announcements page."""
+    url = doc.meta.get("url")
+    if isinstance(url, str) and url.startswith(("https://", "http://")):
+        return url
+    if doc.company and doc.meta.get("exchange_record") == "NSE corporate announcements":
+        return NSE_ANNOUNCEMENTS
+    return None
+
+
+def citation_span(passage: Passage, quote: str) -> tuple[int, int] | None:
+    """Locate a quote within its cited passage and return document-relative offsets."""
+    span = quote_span(passage.text, quote, min_length=MIN_QUOTE)
+    return (passage.start + span[0], passage.start + span[1]) if span else None
+
+
 def check_claim(
     claim: Claim, store: Store, screening: dict[str, Screening], metrics: dict[str, Metric] | None = None
 ) -> Claim:
@@ -174,6 +191,9 @@ def check_claim(
         if len(q) < MIN_QUOTE or q not in normalize(p.text):
             c.failure = f"quote not found in {cit.passage_id}"
             return c
+        if span := citation_span(p, cit.quote):
+            cit.start, cit.end = span
+        cit.url = source_url(doc)
         quote_dir = _direction(cit.quote)
         if claim_dir and quote_dir and claim_dir != quote_dir:
             c.failure = (

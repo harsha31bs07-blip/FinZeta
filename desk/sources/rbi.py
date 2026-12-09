@@ -122,10 +122,13 @@ def mpc_doc(date: str, bps: int, repo: float, prid: int, fetched_at: str) -> Doc
     )
 
 
-def feed_docs(fetched_at: str) -> list[Document]:
+def feed_docs(fetched_at: str, *, require_entries: bool = False) -> list[Document]:
     """Documents for the relevant press releases in the RBI RSS feed."""
+    feed = feedparser.parse(get(RSS).content)
+    if require_entries and (feed.bozo or not feed.entries):
+        raise RuntimeError("RBI press release feed is invalid or empty")
     docs = []
-    for e in feedparser.parse(get(RSS).content).entries:
+    for e in feed.entries:
         prid = re.search(r"prid=(\d+)", e.link)
         if not prid or DROP.search(e.title) or not KEEP.search(e.title):
             continue
@@ -157,7 +160,7 @@ def build(companies: pd.DataFrame, days: int = 400) -> tuple[list[Document], dic
     fetched_at = now_iso()
     docs = [mpc_doc(*row, fetched_at) for row in MPC]
     seen = {d.doc_id for d in docs}
-    docs += [d for d in feed_docs(fetched_at) if d.doc_id not in seen]
+    docs += [d for d in feed_docs(fetched_at, require_entries=True) if d.doc_id not in seen]
     meta = {
         "source": "RBI press releases (rbi.org.in)",
         "fetched_at": fetched_at,

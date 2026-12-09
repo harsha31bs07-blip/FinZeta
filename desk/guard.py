@@ -16,6 +16,7 @@ import datetime as dt
 import re
 import unicodedata
 from collections import defaultdict
+from collections.abc import Iterator
 from functools import lru_cache
 from html import unescape
 
@@ -101,6 +102,58 @@ def normalize(text: str) -> str:
     text = re.sub(r"[“”‟]", '"', text)
     text = re.sub(r"[‐-―]", "-", text)
     return re.sub(r"\s+", " ", text).strip()
+
+
+def _nfkc_chunks(text: str) -> Iterator[tuple[str, int, int]]:
+    """Yield normalized chunks with original bounds, keeping characters that can compose together."""
+    start = 0
+    for end in range(1, len(text)):
+        char = text[end]
+        if char.isascii():
+            chunk = unicodedata.normalize("NFKC", text[start:end])
+        else:
+            if unicodedata.combining(unicodedata.normalize("NFKD", char)[0]):
+                continue
+            chunk = unicodedata.normalize("NFKC", text[start:end])
+            next_chunk = unicodedata.normalize("NFKC", char)
+            if unicodedata.normalize("NFKC", chunk + next_chunk) != chunk + next_chunk:
+                continue
+        yield chunk, start, end
+        start = end
+    yield unicodedata.normalize("NFKC", text[start:]), start, len(text)
+
+
+def quote_span(text: str, quote: str, *, min_length: int = 1) -> tuple[int, int] | None:
+    """Return original character offsets for a verbatim quote under the standard matching rules."""
+    needle = normalize(quote).strip(" .\"'")
+    haystack = normalize(text)
+    if len(needle) < min_length or (match := haystack.find(needle)) < 0:
+        return None
+
+    # Case folding can expand a character, and a whitespace run represents one normalized space.
+    bounds: list[tuple[int, int]] = []
+    space = None
+    for chunk, start, end in _nfkc_chunks(text):
+        for char in chunk.lower():
+            if char.isspace():
+                space = (space[0] if space else start, end)
+            else:
+                if space and bounds:
+                    bounds.append(space)
+                space = None
+                bounds.append((start, end))
+    if len(bounds) != len(haystack):  # chunked normalization disagrees with the whole text: no highlight
+        return None
+
+    while match >= 0:
+        left, left_end = bounds[match]
+        right_start, right = bounds[match + len(needle) - 1]
+        for start in range(left, left_end):
+            for end in range(right, max(start, right_start), -1):
+                if normalize(text[start:end]) == needle:
+                    return start, end
+        match = haystack.find(needle, match + 1)
+    return None
 
 
 def _instruction_reasons(text: str) -> dict[str, None]:

@@ -28,6 +28,8 @@ def fetch_universe() -> tuple[pd.DataFrame, dict]:
                     "isin": df["ISIN Code"].str.strip(),
                 }
             )
+            if len(out) != 50 or out["company"].nunique() != 50 or out.eq("").any().any() or out.isna().any().any():
+                raise ValueError("incomplete NIFTY 50 constituent list")
             return out, {
                 "source": "NSE Indices Ltd, NIFTY 50 constituents",
                 "url": url,

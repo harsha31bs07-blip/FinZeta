@@ -6,7 +6,7 @@ const points = (d) => `${d > 0 ? "+" : ""}${(d * 100).toFixed(1)} points`;
 // How far a log-odds cap can move a probability p, in points.
 const capPoints = (p, cap) => (1 / (1 + Math.exp(-(Math.log(p / (1 - p)) + cap))) - p) * 100;
 let STATE = null, CURRENT = null;
-let companyRequest = 0, companySelection;
+let companyRequest = 0, sourceRequest = 0, companySelection;
 let announcementTimer, refreshTimer;
 const REDUCED_MOTION = window.matchMedia("(prefers-reduced-motion: reduce)");
 
@@ -84,13 +84,21 @@ function renderForecasts() {
   $("#forecasts").closest("section").setAttribute("aria-busy", "false");
 }
 
+function claimFor(id) {
+  return CURRENT?.claims.find((x) => x.verified && x.company === CURRENT.forecast.company && x.claim_id === id);
+}
+
+function metricFor(id) {
+  return CURRENT?.metrics.find((x) => x.company === CURRENT.forecast.company && x.metric_id === id);
+}
+
 function withCites(text) {
   return String(text ?? "").split(/(\[[^\[\]\r\n]+\])/).map((part, index) => {
     if (index % 2 === 0) return esc(part);
-    const ids = part.slice(1, -1).split(/[\s,]+/).filter(Boolean);
-    if (!ids.every((id) => CURRENT.claims.some((x) => x.verified && x.claim_id === id) ||
-      CURRENT.metrics.some((x) => x.metric_id === id))) return esc(part);
-    return ids.map((id) => `<button type="button" class="cite" data-claim="${esc(id)}" aria-label="Show the source of ${esc(id)}">${esc(id.split(":")[1])}</button>`).join(" ");
+    const reference = part.slice(1, -1).trim();
+    const ids = claimFor(reference) || metricFor(reference) ? [reference] : reference.split(/[\s,]+/);
+    if (!ids.every((id) => claimFor(id) || metricFor(id))) return esc(part);
+    return ids.map((id) => `<button type="button" class="cite" data-claim="${esc(id)}" aria-label="Show the source of ${esc(id)}">${esc(id.slice(id.lastIndexOf(":") + 1))}</button>`).join(" ");
   }).join("");
 }
 
@@ -130,7 +138,7 @@ async function openCompany(c, { focus = true } = {}) {
       ${d.dropped_text.length ? `<p class="sub">${d.dropped_text.length} agent sentences removed by the citation check</p>` : ""}
       <h3 class="mt">Claims (${verified.length} verified, ${dropped.length} dropped)</h3>
       <ul class="claims">${verified.map((x) => `<li>${withCites(`[${x.claim_id}]`)} ${esc(x.text)}</li>`).join("")}
-        ${dropped.map((x) => `<li class="dropped-claim"><span class="pill bad">dropped</span> ${esc(x.failure)}</li>`).join("")}</ul>`;
+        ${dropped.map((x) => `<li class="dropped-claim">unverified · ${esc(x.failure)}</li>`).join("")}</ul>`;
     sec.querySelectorAll(".cite").forEach((b) => (b.onclick = () => showClaim(b.dataset.claim)));
     sec.setAttribute("aria-busy", "false");
     if (focus) {
@@ -156,32 +164,67 @@ async function openCompany(c, { focus = true } = {}) {
 }
 
 async function showClaim(id) {
-  const claim = CURRENT && CURRENT.claims.find((x) => x.claim_id === id);
-  const metric = CURRENT && CURRENT.metrics.find((x) => x.metric_id === id);
+  const request = ++sourceRequest;
+  const company = CURRENT;
+  const claim = claimFor(id), metric = metricFor(id);
   if (!claim && !metric) return;
-  if (metric || !claim.citations.length) {
-    const m = metric ? [metric] : CURRENT.metrics.filter((x) => claim.metric_ids.includes(x.metric_id));
-    $("#src-title").textContent = "Computed from prices";
-    $("#src-meta").textContent = claim ? claim.text : metric.metric_id;
-    $("#src-text").innerHTML = m.map((x) => `<p><b>${esc(x.metric_id)}</b> = ${x.value}<br>${esc(x.formula)}<br><span class="sub">${esc(x.window)}</span></p>`).join("");
-  } else {
-    const c = claim.citations[0];
-    let d;
-    showError("#page-error", "");
-    try {
-      d = await api(`/api/passage/${encodeURIComponent(c.passage_id)}`);
-    } catch (err) {
-      showError("#page-error", `Could not open source: ${err.message}`);
-      return;
+  showError("#page-error", "");
+  let passages;
+  try {
+    passages = await Promise.all((claim?.citations || []).map((c) => {
+      const query = new URLSearchParams({ quote: c.quote });
+      return api(`/api/passage/${encodeURIComponent(c.passage_id)}?${query}`);
+    }));
+  } catch (err) {
+    showError("#page-error", `Could not open source: ${err.message}`);
+    return;
+  }
+  if (request !== sourceRequest || company !== CURRENT) return;
+
+  $("#src-title").textContent = passages.length ? `Sources for ${id}` : "Computed from prices";
+  $("#src-meta").textContent = claim ? claim.text : metric.metric_id;
+  const body = $("#src-text");
+  body.replaceChildren();
+  for (const { doc, passage, start, end } of passages) {
+    const section = document.createElement("section");
+    const title = document.createElement("h3");
+    title.textContent = doc.title || doc.doc_id;
+    const meta = document.createElement("p");
+    meta.className = "sub";
+    meta.textContent = `${doc.doc_id} · ${doc.kind} (tier ${doc.tier}) · ${doc.date} · ${doc.source} · passage ${passage.passage_id}`;
+    section.append(title, meta);
+    if (doc.url) {
+      const link = document.createElement("a");
+      link.href = doc.url;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.textContent = doc.url;
+      section.append(link);
     }
-    const text = d.doc.text, quote = c.quote.trim();
-    const i = text.toLowerCase().indexOf(quote.toLowerCase());
-    const body = i >= 0 ? esc(text.slice(0, i)) + "<mark>" + esc(text.slice(i, i + quote.length)) + "</mark>" + esc(text.slice(i + quote.length)) : esc(text);
-    $("#src-title").textContent = d.doc.title || d.doc.doc_id;
-    $("#src-meta").textContent = `${d.doc.doc_id} · ${d.doc.kind} (tier ${d.doc.tier}) · ${d.doc.date} · ${d.doc.source} · passage ${c.passage_id}`;
-    $("#src-text").innerHTML = body;
+    const excerpt = document.createElement("p");
+    if (start != null && end != null) {
+      // Server offsets count Unicode code points.
+      const text = Array.from(passage.text);
+      const left = start - passage.start, right = end - passage.start;
+      const before = document.createElement("span"), mark = document.createElement("mark"), after = document.createElement("span");
+      before.textContent = text.slice(0, left).join("");
+      mark.textContent = text.slice(left, right).join("");
+      after.textContent = text.slice(right).join("");
+      excerpt.append(before, mark, after);
+    } else {
+      excerpt.textContent = passage.text;
+    }
+    section.append(excerpt);
+    body.append(section);
+  }
+  const metrics = metric ? [metric] : claim.metric_ids.map(metricFor).filter(Boolean);
+  for (const m of metrics) {
+    const entry = document.createElement("p");
+    entry.textContent = `${m.metric_id} = ${m.value}\n${m.formula}\n${m.window}`;
+    body.append(entry);
   }
   $("#source").showModal();
+  body.scrollTop = 0;
 }
 
 function renderPortfolio() {

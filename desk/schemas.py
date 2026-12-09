@@ -87,6 +87,9 @@ class Citation(BaseModel):
     doc_id: str
     passage_id: str
     quote: str
+    start: int | None = None
+    end: int | None = None
+    url: str | None = None
 
 
 class Claim(BaseModel):

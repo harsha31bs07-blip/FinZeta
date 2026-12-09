@@ -19,6 +19,7 @@ from pydantic import BaseModel, Field
 
 from .pipeline import TARGET, CompanyResult, Desk, DeskForecast, FeedBusyError
 from .schemas import Claim, DocStatus, Document, Kind
+from .verify import citation_span, source_url
 
 log = logging.getLogger(__name__)
 STATIC = Path(__file__).resolve().parent / "static"
@@ -141,7 +142,7 @@ def company(company: str):
 
 
 @app.get("/api/passage/{passage_id:path}")
-def passage(passage_id: str):
+def passage(passage_id: str, quote: str | None = None):
     """Return a cited passage with its source document."""
     desk = _ready_desk()
     p = desk.store.passages.get(passage_id)
@@ -149,8 +150,11 @@ def passage(passage_id: str):
         raise HTTPException(404, "unknown passage")
     d = desk.store.docs[p.doc_id]
     s = desk.screening.get(d.doc_id)
+    span = citation_span(p, quote) if quote is not None else None
     return {
         "passage": p.model_dump(),
+        "start": span[0] if span else None,
+        "end": span[1] if span else None,
         "doc": {
             "doc_id": d.doc_id,
             "kind": d.kind.value,
@@ -160,6 +164,7 @@ def passage(passage_id: str):
             "title": d.title,
             "text": d.text,
             "tier": d.tier,
+            "url": source_url(d),
         },
         "status": s.status.value if s else None,
     }

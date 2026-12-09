@@ -96,8 +96,13 @@ def fetch_prices(symbols: list[str], period: str = "5y") -> tuple[pd.DataFrame, 
     is_index = long["ticker"].str.startswith("^")
     stocks = long[~is_index].assign(company=lambda d: d["ticker"].str[:-3])
     stocks = stocks[["date", "company", "close", "adj_close", "volume"]].sort_values(["company", "date"])
-    stocks, adjustments = repair_breaks(stocks)
+    stocks, adjustments = repair_breaks(stocks) if not stocks.empty else (stocks, [])
     nifty = long[long["ticker"] == "^NSEI"].set_index("date")["close"].sort_index().rename("close")
+    missing = sorted(set(symbols) - set(stocks["company"]))
+    if nifty.empty:
+        missing.append("NIFTY 50 (^NSEI)")
+    if missing:
+        raise RuntimeError(f"price download missing closing prices for {', '.join(missing)}")
     meta = {
         "source": "Yahoo Finance via yfinance " + yf.__version__,
         "period": period,
@@ -108,6 +113,6 @@ def fetch_prices(symbols: list[str], period: str = "5y") -> tuple[pd.DataFrame, 
         "last_date": str(stocks["date"].max().date()),
         "provisional_bar_dropped": str(provisional.date()) if provisional is not None else None,
         "adjustments": adjustments,
-        "missing": sorted(set(symbols) - set(stocks["company"])),
+        "missing": missing,
     }
     return stocks, nifty, meta

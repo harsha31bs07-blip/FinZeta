@@ -9,6 +9,11 @@ import gzip
 import hashlib
 import json
 import logging
+import os
+import shutil
+import tempfile
+from collections.abc import Callable
+from contextlib import ExitStack
 from pathlib import Path
 
 import pandas as pd
@@ -45,6 +50,42 @@ def _file_info(path: Path) -> dict:
     return {"file": path.name, "bytes": len(b), "sha256": hashlib.sha256(b).hexdigest()}
 
 
+def _publish(writes: dict[Path, Callable[[Path], None]]) -> list[dict]:
+    """Stage every file before replacing any archive, and restore a pair if publication fails."""
+    with ExitStack() as cleanup:
+
+        def temp(path: Path) -> Path:
+            fd, name = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.", suffix=path.suffix)
+            os.close(fd)
+            staged = Path(name)
+            cleanup.callback(staged.unlink, missing_ok=True)
+            return staged
+
+        staged, backups, replaced, files = {}, {}, [], []
+        for path, write in writes.items():
+            staged[path] = temp(path)
+            write(staged[path])
+            files.append({**_file_info(staged[path]), "file": path.name})
+            if not path.exists():
+                continue
+            shutil.copymode(path, staged[path])
+            if len(writes) > 1:
+                backups[path] = temp(path)
+                shutil.copy(path, backups[path])
+        try:
+            for path, new in staged.items():
+                os.replace(new, path)
+                replaced.append(path)
+        except OSError:
+            for path in reversed(replaced):
+                if path in backups:
+                    os.replace(backups[path], path)
+                else:
+                    path.unlink()
+            raise
+        return files
+
+
 def fetch(out: str | Path, only: list[str] | None = None, period: str = "5y", days: int = 400) -> dict:
     """Fetch the selected data sources into a data folder and update its manifest."""
     out = Path(out)
@@ -74,25 +115,34 @@ def fetch(out: str | Path, only: list[str] | None = None, period: str = "5y", da
         from .sources.universe import fetch_universe
 
         uni, meta = fetch_universe()
-        uni.to_csv(out / "companies.csv", index=False)
-        return {**meta, "files": [_file_info(out / "companies.csv")]}
+        if uni.empty:
+            raise ValueError("universe returned no companies")
+        files = _publish({out / "companies.csv": lambda path: uni.to_csv(path, index=False)})
+        return {**meta, "files": files}
 
     def prices() -> dict:
         from .sources.prices import fetch_prices
 
         px, nifty, meta = fetch_prices(list(companies()["company"]), period=period)
-        px.to_csv(out / "prices.csv.gz", index=False)
-        nifty.to_csv(out / "index.csv.gz")
-        return {**meta, "files": [_file_info(out / "prices.csv.gz"), _file_info(out / "index.csv.gz")]}
+        files = _publish(
+            {out / "prices.csv.gz": lambda path: px.to_csv(path, index=False), out / "index.csv.gz": nifty.to_csv}
+        )
+        return {**meta, "files": files}
 
     def companies() -> pd.DataFrame:
         return pd.read_csv(out / "companies.csv", dtype=str)
 
     def docs_step(name: str, build) -> dict:
         docs, meta = build(companies(), days=days)
-        path = out / f"documents-{name}.jsonl.gz"
-        write_docs(path, docs)
-        return {**meta, "docs": len(docs), "files": [_file_info(path)]}
+        if not docs:
+            raise ValueError(f"{name} returned no documents")
+        if failed := meta.get("failed_symbols"):
+            raise ValueError(f"{name} failed to fetch filings for {', '.join(sorted(failed))}")
+        feeds = meta.get("feed_status", {})
+        if feeds and all(status != "ok" for status in feeds.values()):
+            raise ValueError(f"{name} failed to fetch every feed")
+        files = _publish({out / f"documents-{name}.jsonl.gz": lambda path: write_docs(path, docs)})
+        return {**meta, "docs": len(docs), "files": files}
 
     def nse() -> dict:
         from .sources.nse import build
@@ -116,5 +166,5 @@ def fetch(out: str | Path, only: list[str] | None = None, period: str = "5y", da
     run("news", news)
     latest = json.loads(mpath.read_text(encoding="utf-8")) if mpath.exists() else {}  # another fetch may have written
     latest.update({k: manifest[k] for k in only if k in manifest})
-    mpath.write_text(json.dumps(latest, indent=1), encoding="utf-8")
+    _publish({mpath: lambda path: path.write_text(json.dumps(latest, indent=1), encoding="utf-8")})
     return latest
