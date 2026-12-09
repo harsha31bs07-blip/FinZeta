@@ -28,7 +28,8 @@ feed (filings, results, calls, macro, news, social)
   │                     (guard.py; runs before any agent sees a document)
   ├─ 2. Numbers ─────── price features, walk-forward model, calibrated base probability (quant.py)
   ├─ 3. Research ────── agent extracts claims, each with passage id + exact quote (agents.py)
-  ├─ 4. Verify ──────── quote must be in the passage, numbers must be in the quote (verify.py); failures dropped
+  ├─ 4. Verify ──────── quote must be in the passage, numbers must be in the quote, ₹ lakh/crore compared in
+  │                     rupees (verify.py); failures dropped
   ├─ 5. Debate ──────── Fundamentals analyst · Forensic skeptic · Macro & momentum strategist, then cross-challenges
   ├─ 6. Judge ───────── may move the model's probability only a bounded step, only on verified evidence
   ├─ 7. Portfolio ───── long-only paper book with name/sector/cash limits, drawdown brake, stress tests (portfolio.py)
@@ -74,10 +75,14 @@ weaker support (a low-materiality claim or single-publisher news), none without 
 - **Typed items are never tier 1 on their own say-so.** An item added to the live feed counts as official only if an
   official document says the same: the desk checks the stored record and fetches the company's latest NSE
   announcements (or RBI's latest releases for a macro item) right then, and shows what it checked. No match means it
-  stays *unverified* and out of the evidence. For a rate hike that no RBI release backs, the desk shows a clearly
-  labelled what-if instead of moving any forecast; a hike that matches the RBI record updates the exposed names and
-  explains why.
-- **Coordinated hype:** near-identical posts across accounts, or pump language, are excluded.
+  stays *unverified* and out of the evidence. For a rate hike or cut that no RBI release backs, the desk shows a
+  clearly labelled **scenario, not applied**: the largest per-company probability and weight changes if it were
+  true, estimated from the sector reactions to past RBI decisions in the same direction (shrunk toward no change by
+  n/(n+3) for n past decisions and capped at 10 points), and the portfolio's rate stress before and after. No model
+  is called and the official book does not move. A decision that matches the RBI record updates the exposed names
+  and explains why.
+- **Coordinated hype:** near-identical posts across accounts, or pump language, are excluded. The same post from
+  three different accounts counts as three posts (a coordinated push), not as one post and two duplicates.
 - **Market Shock drills are tests:** `tests/test_desk.py` and `tests/test_live.py` add a fake fraud claim, a poisoned
   filing, a typed "official filing" alleging fraud, an unbacked rate hike and a hike that matches the RBI record
   through the same entry point judges use. The fake claims and the poisoned document change nothing but the audit log;
@@ -131,8 +136,11 @@ DESK_OFFLINE=1 python -m desk serve --data data      # host blocks the exchanges
 ```
 
 In the web app, **Add to the feed, re-run live** accepts any item (news, social post, filing, results, call, RBI
-release). Presets fill in a rate hike, a fraud claim and a poisoned document. The desk screens the item, re-analyses the
-companies whose evidence changed, rebuilds the portfolio and shows the before → after with the reason.
+release). Presets fill in a rate hike, a rate cut, a fraud claim and a poisoned document. The desk screens the item
+(about 1-2 s before any live check), re-analyses the companies whose evidence changed, rebuilds the portfolio and shows the before → after
+with the reason. The page answers as soon as the server starts, with the saved batch results, while the desk loads.
+A live check of NSE or RBI gives up after 15 s (`DESK_LIVE_DEADLINE`) and falls back to the stored record. If a
+re-run fails (no key, quota, a replay miss), the last good forecast stays and the table says "Re-run failed".
 
 ## Accessibility
 
