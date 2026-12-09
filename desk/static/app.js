@@ -295,14 +295,18 @@ $("#feed-form").onsubmit = async (ev) => {
     const reasons = (r.reasons || []).filter((reason) => !unreachable || reason !== "source unreachable");
     const outcome = v.already_reflected ? `Already reflected in ${source}. No companies rescheduled.` :
       `<b>${esc(status)}</b>${reasons.length ? ": " + esc(reasons.join("; ")) : ""}`;
+    const verified = v.official_date
+      ? `<div class="diff"><b>Verified</b> · ${esc(v.official_date)} · ${esc(v.official_title)}<br>Official record ${source}${v.quote ? `<blockquote>${esc(v.quote)}</blockquote>` : ""}</div>`
+      : "";
     $("#diff").innerHTML = r.duplicate ? `<div class="diff">Already in the feed: nothing changes.</div>` :
-      `<div class="diff">${outcome}</div>` +
-      (record ? `<div class="diff">${v.already_reflected ? "" : `Official record ${source}`}${v.quote ? `<blockquote>${esc(v.quote)}</blockquote>` : ""}</div>` : "") +
-      (r.fresh_official && r.fresh_official.length ? `<div class="diff">Added ${r.fresh_official.length} new official record(s).</div>` : "") +
+      (verified || `<div class="diff">${outcome}</div>`) +
+      (!verified && record ? `<div class="diff">${v.already_reflected ? "" : `Official record ${source}`}${v.quote ? `<blockquote>${esc(v.quote)}</blockquote>` : ""}</div>` : "") +
+      (!verified && r.fresh_official?.length ? `<div class="diff">Added ${r.fresh_official.length} new official record(s).</div>` : "") +
       (r.scenario ? renderScenario(r.scenario, r.status) : "") +
       (r.scenario_reason ? `<div class="diff">${esc(r.scenario_reason)}</div>` : "") +
       (r.changes || []).map((c) => `<div class="diff"><b>${esc(c.company)}</b> ${c.before == null ? "" : pct(c.before) + " → "}${pct(c.after)} · weight ${pct(c.weight_before)} → ${pct(c.weight_after)}<br>${esc(c.why)}</div>`).join("") +
-      (r.changes && !r.changes.length && !v.already_reflected ? `<div class="diff">No accepted evidence changed, so no forecast or weight moved.</div>` : "");
+      (r.pending_note ? `<div class="diff">${esc(r.pending_note)}</div>` :
+        r.changes && !r.changes.length && !v.already_reflected ? `<div class="diff">No accepted evidence changed, so no forecast or weight moved.</div>` : "");
     const failures = await load();
     // Let any pending click finish so the refresh follows the user's latest selection.
     let selection;

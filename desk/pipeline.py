@@ -232,6 +232,8 @@ class Desk:
                 reason = "Replay answer missing"
             elif "429" in str(e) or "RESOURCE_EXHAUSTED" in str(e):
                 reason = "Model quota exhausted"
+            elif "GEMINI_API_KEY is not set" in str(e):
+                reason = "No model key configured"
             error = f"{reason} at {dt.datetime.now(dt.timezone.utc).isoformat(timespec='seconds')}"
             res = CompanyResult(company, key, claims, fc, error=error)
         with self.lock:
@@ -508,6 +510,7 @@ class Desk:
             info["already_reflected"] = record.doc_id in self.store.docs
             if info["already_reflected"]:
                 return doc, []
+            info.update(official_date=record.date.isoformat(), official_title=record.title)
             record = record.model_copy(update={"meta": {**record.meta, "live_quote": match.quote}})
             return doc, [record]
         if info["live"] and info["live"].get("error"):
@@ -608,7 +611,10 @@ class Desk:
         if hike_claim and self.rate_sens:
             emit(f"what-if only (unverified, forecasts unchanged): if RBI had hiked, past hikes moved sectors: {sens}")
         scenario_fields = {}
-        if move and (status == "unverified" or (status == "accepted" and check["verified_by"] and fresh)):
+        verified_fresh = bool(check["verified_by"] and fresh)
+        if verified_fresh and move and (decision := repo_decision(fresh[0])):
+            move = decision.direction, abs(decision.bps) if decision.bps is not None else None
+        if move and (status == "unverified" or (status == "accepted" and verified_fresh)):
             direction, bp = move
             reaction, events = self._rate_reactions(rate_records, direction)
             if events and before_p:
@@ -648,6 +654,7 @@ class Desk:
             self.explain(r.company, r)
         with self.lock:
             completed = [r for r in current if self._current(r)]
+            failures = sorted({r.error.split(" at ", 1)[0] for r in completed if r.error}) if verified_fresh else []
             changes = [
                 {
                     "company": r.company,
@@ -655,9 +662,10 @@ class Desk:
                     "after": r.forecast.p_final,
                     "weight_before": round(float(before_w.get(r.company, 0.0)), 4),
                     "weight_after": round(float(self.weights.get(r.company, 0.0)), 4),
-                    "why": r.forecast.thesis,
+                    "why": (r.forecast.thesis or "").strip() or "No thesis was produced for this forecast.",
                 }
                 for r in completed
+                if not (verified_fresh and r.error)
             ]
         entry = {
             "doc_id": doc.doc_id,
@@ -676,6 +684,10 @@ class Desk:
             else None,
             **scenario_fields,
         }
+        if failures:
+            entry["pending_note"] = (
+                f"Verified. New forecast pending: the research agents could not run ({', '.join(failures)})."
+            )
         self.feed_log.append(entry)
         if later:
             emit(f"{len(later)} more companies refresh in the background")

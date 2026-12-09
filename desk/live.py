@@ -143,9 +143,22 @@ def verify_official(doc: Document, pool: list[Document], as_of: dt.date | None =
     if doc.kind == Kind.SOCIAL:
         return None
     as_of = as_of or doc.date
-    official = official_docs(doc, pool)
+    cutoff = as_of
+    receipt = doc.meta.get("added_live")
+    if isinstance(receipt, str):
+        try:
+            received = dt.datetime.fromisoformat(receipt.replace("Z", "+00:00"))
+        except ValueError:
+            pass
+        else:
+            if received.tzinfo is None:
+                received = received.replace(tzinfo=dt.timezone.utc)
+            india = dt.timezone(dt.timedelta(hours=5, minutes=30), "Asia/Kolkata")
+            # Live, the receipt day is never before the price date; the synthetic test market is dated ahead of it.
+            cutoff = max(as_of, received.astimezone(india).date())
+    official = [c for c in official_docs(doc, pool) if c.date <= cutoff]
     text = guard.normalize(doc.title + " " + doc.text)
-    dates = {_parse_date(m.group(), as_of) for m in _DATE.finditer(text)}
+    dates = {_parse_date(m.group(), cutoff) for m in _DATE.finditer(text)}
     ambiguous_date = None in dates or len(dates) > 1
     stated = next(iter(dates)) if len(dates) == 1 else doc.date if doc.date != as_of else None
     if is_rate_item(doc):
@@ -158,9 +171,7 @@ def verify_official(doc: Document, pool: list[Document], as_of: dt.date | None =
         values = [(float(m["value"].replace("−", "-")), bool(m["bps"])) for m in _VALUE.finditer(figures)]
         decisions = [(c, decision) for c in official if (decision := repo_decision(c))]
         if stated is None:
-            decisions = sorted(
-                ((c, d) for c, d in decisions if d.date <= as_of), key=lambda pair: pair[1].date, reverse=True
-            )[:1]
+            decisions = sorted(decisions, key=lambda pair: pair[1].date, reverse=True)[:1]
         else:
             decisions = sorted(
                 ((c, d) for c, d in decisions if abs((d.date - stated).days) <= 1),
@@ -183,7 +194,7 @@ def verify_official(doc: Document, pool: list[Document], as_of: dt.date | None =
                 return None
             if affirmed:
                 corroborating.add(c.doc_id)
-    day = stated or as_of
+    day = stated or cutoff
     historical = None
     for c in sorted(official, key=lambda c: abs((c.date - day).days)):
         statements = {_filing_key(s): s.strip() for s in guard._STATEMENT.split(c.text)}
@@ -193,10 +204,10 @@ def verify_official(doc: Document, pool: list[Document], as_of: dt.date | None =
         if (
             not ambiguous_date
             and abs((c.date - day).days) <= 1
-            and abs((c.date - as_of).days) <= 1
+            and abs((c.date - cutoff).days) <= 1
             and (not severe or c.doc_id in corroborating)
         ):
             return OfficialMatch(c, quote)
-        if c.date < as_of - dt.timedelta(days=1) and historical is None:
+        if c.date < cutoff - dt.timedelta(days=1) and historical is None:
             historical = OfficialMatch(c, quote, historical=True)
     return historical
