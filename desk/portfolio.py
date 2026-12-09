@@ -64,7 +64,9 @@ def inverse_vol(vol: pd.Series, sector: pd.Series, lim: dict | None = None) -> p
     return _water_fill(1 / vol.clip(lower=lim["vol_floor"]), sector, 1 - lim["min_cash"], lim)
 
 
-def stress(w: pd.Series, beta: pd.Series, sector: pd.Series, rate_sens: dict[str, float]) -> list[dict]:
+def stress(
+    w: pd.Series, beta: pd.Series, sector: pd.Series, rate_sens: dict[str, float], *, rate_direction: str = "hike"
+) -> list[dict]:
     """Instant P&L of the portfolio under simple shocks (fractions of portfolio value)."""
     if w.empty:
         return []
@@ -79,9 +81,9 @@ def stress(w: pd.Series, beta: pd.Series, sector: pd.Series, rate_sens: dict[str
             "how": "each holding moves beta x -10%",
         },
         {
-            "scenario": "RBI rate hike",
+            "scenario": f"RBI rate {rate_direction}",
             "pnl": round(float(sum(w[c] * rate_sens.get(sec[c], 0.0) for c in w.index)), 4),
-            "how": "sector reactions to past rate hikes in the dataset",
+            "how": f"sector reactions to past rate {rate_direction}s in the dataset",
         },
         {"scenario": "Largest holding falls 25%", "pnl": round(float(w.max() * -0.25), 4), "how": f"{w.idxmax()} -25%"},
         {
@@ -201,21 +203,45 @@ def backtest(
 
 
 def rate_sensitivity(
-    close: pd.DataFrame, sector: pd.Series, idx: pd.Series, hike_dates: list, days: int = 5
-) -> dict[str, float]:
-    """Average sector excess return from the close before each past rate hike to `days` sessions after it.
+    close: pd.DataFrame, sector: pd.Series, idx: pd.Series, dates: list, days: int = 5
+) -> tuple[dict[str, float], int]:
+    """Average sector excess returns from the pre-decision close over `days` sessions, counting day 0.
 
-    Day 0 (the decision day) is included.
+    Also return the number of decisions with a usable window.
     """
-    if not hike_dates:
-        return {}
     res: dict[str, list[float]] = {}
-    for h in hike_dates:
-        pos = int(close.index.searchsorted(pd.Timestamp(h)))  # first trading day on/after the decision
+    events = 0
+    for date in dates:
+        pos = int(close.index.searchsorted(pd.Timestamp(date)))  # first trading day on/after the decision
         if pos < 1 or pos + days - 1 >= len(close.index):
             continue
         t0, t1 = close.index[pos - 1], close.index[pos + days - 1]  # last close before it -> `days` sessions later
         ex = (close.loc[t1] / close.loc[t0] - 1) - (idx.loc[t1] / idx.loc[t0] - 1)
-        for sec, v in ex.groupby(sector.reindex(ex.index)).mean().items():
+        usable = ex[np.isfinite(ex)].groupby(sector).mean()
+        events += int(not usable.empty)
+        for sec, v in usable.items():
             res.setdefault(sec, []).append(float(v))
-    return {s: round(float(np.mean(v)), 4) for s, v in res.items()}
+    return {s: round(float(np.mean(v)), 4) for s, v in res.items()}, events
+
+
+def rate_scenario(
+    p: pd.Series,
+    excess: pd.Series,
+    vol: pd.Series,
+    sector: pd.Series,
+    reaction: dict[str, float],
+    scale: float,
+    *,
+    shrink: float = 1.0,
+    cap: float = 0.10,
+) -> tuple[pd.Series, pd.Series]:
+    """Shift matured returns, apply the change in win frequency, and build a separate braked book.
+
+    The change is multiplied by `shrink` (few past events give a noisy reaction) and capped at `cap` per company.
+    """
+    excess = excess[np.isfinite(excess)]
+    moves = excess.index.get_level_values("company").map(sector).map(reaction).fillna(0.0)
+    win_change = ((excess + moves > 0).astype(int) - (excess > 0).astype(int)).groupby(level="company").mean()
+    win_change = (win_change * shrink).clip(-cap, cap)
+    p_after = (p + win_change.reindex(p.index, fill_value=0.0)).clip(0.01, 0.99)
+    return p_after, build(p_after, vol, sector) * scale

@@ -6,6 +6,8 @@ import datetime as dt
 import hashlib
 import json
 import logging
+import math
+import re
 import threading
 import uuid
 from collections.abc import Callable
@@ -17,10 +19,20 @@ import pandas as pd
 
 from . import agents, guard, portfolio, quant
 from .data import Market
-from .live import fetch_official, is_rate_hike, is_rate_item, live_deadline, official_docs, verify_official
+from .live import (
+    _DIRECTIONS,
+    _VALUE,
+    fetch_official,
+    is_rate_hike,
+    is_rate_item,
+    live_deadline,
+    official_docs,
+    verify_official,
+)
 from .llm import FAST_MODEL, LLM, STRONG_MODEL, ReplayMissError
 from .schemas import Claim, DocStatus, Document, Forecast, Kind, Passage
 from .sources import HIKES_2022_23
+from .sources.rbi import repo_decision
 from .store import Store
 from .verify import check_claim, faithfulness
 
@@ -28,7 +40,22 @@ HORIZON = 20
 TARGET = "beats the NIFTY 50 index over the next 20 trading days (about 4 weeks)"
 LIVE_FULL = 6  # companies re-analysed in full during a live re-run; the rest refresh in the background
 EVEN_ODDS = 0.5  # at or above this probability the call is "outperform"
+SCENARIO_PRIOR_EVENTS = 3  # rate scenarios: shrink by n / (n + 3) past decisions, so one event counts a quarter
+SCENARIO_CAP = 0.10  # rate scenarios: at most 10 probability points per company
 log = logging.getLogger(__name__)
+
+
+def _rate_move(doc: Document) -> tuple[str, float | None] | None:
+    """Identify an unambiguous hike or cut using the verification grammar, also allowing shorthand."""
+    text = guard.normalize(doc.title + " " + doc.text)
+    directions = {key for key, pattern in _DIRECTIONS.items() if pattern.search(text)}
+    if not directions:
+        directions = set(re.findall(r"\brates?\s+(hike|cut)s?\b", text))
+    if len(directions) != 1 or "hold" in directions:
+        return None
+    sizes = {abs(float(m["value"].replace("−", "-"))) for m in _VALUE.finditer(text) if m["bps"]}
+    bp = sizes.pop() if len(sizes) == 1 else None
+    return directions.pop(), bp if bp is not None and math.isfinite(bp) else None
 
 
 class DeskForecast(Forecast):
@@ -104,7 +131,7 @@ class Desk:
             }
             | {dt.date.fromisoformat(x) for x in HIKES_2022_23}
         )
-        self.rate_sens = portfolio.rate_sensitivity(close, self.m.sector, self.idx, hikes)
+        self.rate_sens, self.rate_hike_events = portfolio.rate_sensitivity(close, self.m.sector, self.idx, hikes)
         self.backtest = portfolio.backtest(
             close,
             self.oos,
@@ -323,6 +350,71 @@ class Desk:
         }
 
     # ---------- live feed ----------
+    def _rate_reactions(self, records: list[Document], direction: str) -> tuple[dict[str, float], int]:
+        dates = {dt.date.fromisoformat(d) for d in HIKES_2022_23} if direction == "hike" else set()
+        for record in records:
+            bps = record.meta.get("repo_bps")
+            if bps is not None:
+                recorded = "hike" if bps > 0 else "cut" if bps < 0 else "hold"
+            elif decision := repo_decision(record):
+                recorded = decision.direction
+            else:
+                move = _rate_move(record)
+                recorded = move[0] if move else None
+            if recorded == direction:
+                dates.add(record.date)
+        return portfolio.rate_sensitivity(self.close, self.m.sector, self.idx, sorted(dates))
+
+    def _rate_scenario(
+        self,
+        direction: str,
+        bp: float | None,
+        events: int,
+        reaction: dict[str, float],
+        before: dict[str, float],
+        weights: pd.Series,
+    ) -> dict:
+        p = pd.Series(before, dtype=float)
+        sector = self.m.sector
+        vol = self.base["vol_20d"].reindex(p.index).fillna(0.3)
+        beta = self.base["beta_60d"].reindex(p.index).fillna(1.0)
+        scale = self.backtest.get("brake", {}).get("exposure_scale", 1.0)
+        labels = self.labels if self.h == HORIZON else quant.labels(self.close, self.idx, HORIZON)
+        shrink = events / (events + SCENARIO_PRIOR_EVENTS)
+        after, scenario_weights = portfolio.rate_scenario(
+            p, labels["excess"], vol, sector, reaction, scale, shrink=shrink, cap=SCENARIO_CAP
+        )
+        movers = []
+        for company in p.index:
+            w0, w1 = float(weights.get(company, 0.0)), float(scenario_weights.get(company, 0.0))
+            if after[company] != p[company] or w0 != w1:
+                movers.append(
+                    {
+                        "company": company,
+                        "before": float(p[company]),
+                        "after": float(after[company]),
+                        "weight_before": w0,
+                        "weight_after": w1,
+                    }
+                )
+        movers.sort(
+            key=lambda c: (-abs(c["after"] - c["before"]), -abs(c["weight_after"] - c["weight_before"]), c["company"])
+        )
+        return {
+            "direction": direction,
+            "bp": bp,
+            "events": events,
+            "shrink": round(shrink, 3),
+            "assumption": (
+                "the initial sector move persists through the 4-week horizon; because few past decisions exist, "
+                f"each change is shrunk toward no change by {events}/({events}+{SCENARIO_PRIOR_EVENTS}) "
+                f"and capped at {SCENARIO_CAP * 100:.0f} points"
+            ),
+            "companies": movers[:8],
+            "stress_before": portfolio.stress(weights, beta, sector, reaction, rate_direction=direction),
+            "stress_after": portfolio.stress(scenario_weights, beta, sector, reaction, rate_direction=direction),
+        }
+
     def start_item(self, doc: Document) -> str:
         """Process a feed item in a background thread; return the job id to poll."""
         with self._jobs_lock:
@@ -444,7 +536,9 @@ class Desk:
 
     def add_item(self, doc: Document, emit: Callable[[str], None] = print) -> dict:
         """Screen a new document, add it to the store and re-run the companies it affects."""
-        blocked = guard.injection_reasons(doc.title + "\n" + doc.text)
+        text = doc.title + "\n" + doc.text
+        blocked = guard.injection_reasons(text)
+        move = _rate_move(doc) if not blocked and is_rate_item(doc) and not guard.categories(text)[0] else None
         eligible = (
             doc.meta.get("added_live")
             and not blocked
@@ -473,6 +567,7 @@ class Desk:
                     emit(f"checked {live['source']}: {live['new_official_items']} new official items")
             before_p = {c: r.forecast.p_final for c, r in self.results.items()}
             before_w = self.weights.copy()
+            rate_records = self._official(doc) if move else []
             before_keys = {c: self._evidence(c)[1] for c in self.companies}
             old = {k: v.status for k, v in self.screening.items()}
             for d in [doc, *fresh]:
@@ -504,12 +599,36 @@ class Desk:
         sens = ", ".join(f"{k} {v:+.1%}" for k, v in sorted(self.rate_sens.items(), key=lambda x: x[1]))
         if rate_hike and self.rate_sens:
             emit(
-                f"rate hike: past hikes ({len(HIKES_2022_23) + 2} RBI decisions) moved sectors "
+                f"rate hike: past hikes ({self.rate_hike_events} completed RBI decisions) moved sectors "
                 "(excess return vs NIFTY 50, "
                 f"day -1 to day +5): {sens}"
             )
         if hike_claim and self.rate_sens:
             emit(f"what-if only (unverified, forecasts unchanged): if RBI had hiked, past hikes moved sectors: {sens}")
+        scenario_fields = {}
+        if move and (status == "unverified" or (status == "accepted" and check["verified_by"] and fresh)):
+            direction, bp = move
+            reaction, events = self._rate_reactions(rate_records, direction)
+            if events and before_p:
+                scenario = self._rate_scenario(direction, bp, events, reaction, before_p, before_w)
+                scenario_fields["scenario"] = scenario
+                label = "Scenario only" if status == "unverified" else "Deterministic impact estimate"
+                sample = f"{events} past RBI {direction}{'s' if events != 1 else ''}"
+                if scenario["companies"]:
+                    top = scenario["companies"][0]
+                    emit(
+                        f"{label} from {sample}: {top['company']} moves from {top['before']:.1%} to {top['after']:.1%}."
+                    )
+                else:
+                    emit(f"{label} from {sample}: no company probability or weight moves.")
+            else:
+                reason = (
+                    f"No completed RBI {direction} event windows with usable price history."
+                    if not events
+                    else "No current official forecasts are available."
+                )
+                scenario_fields["scenario_reason"] = reason
+                emit(f"No rate {direction} scenario: {reason}")
         order = sorted(
             affected,
             key=lambda c: (
@@ -553,6 +672,7 @@ class Desk:
             "what_if": {"sector_excess_return": self.rate_sens, "stress": self.portfolio.get("stress")}
             if hike_claim
             else None,
+            **scenario_fields,
         }
         self.feed_log.append(entry)
         if later:
