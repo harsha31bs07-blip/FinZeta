@@ -201,5 +201,152 @@
   "license": "CC BY-SA 4.0",
   "author": "Titan Company",
   "trademark": false
+ },
+ "APOLLOHOSP": {
+  "file": "APOLLOHOSP.png",
+  "source": "https://en.wikipedia.org/wiki/File:Apollo_Hospitals_Logo.svg",
+  "license": "Logo from the company's English Wikipedia article (non-free or trademark; used only to identify the company)",
+  "author": "Apollo Hospitals",
+  "trademark": true
+ },
+ "COALINDIA": {
+  "file": "COALINDIA.png",
+  "source": "https://en.wikipedia.org/wiki/File:Coal_India_Logo.svg",
+  "license": "Logo from the company's English Wikipedia article (non-free or trademark; used only to identify the company)",
+  "author": "Coal India",
+  "trademark": true
+ },
+ "GRASIM": {
+  "file": "GRASIM.png",
+  "source": "https://en.wikipedia.org/wiki/File:Aditya_Birla_Grasim_Logo.svg",
+  "license": "Logo from the company's English Wikipedia article (non-free or trademark; used only to identify the company)",
+  "author": "Grasim Industries",
+  "trademark": true
+ },
+ "HDFCLIFE": {
+  "file": "HDFCLIFE.png",
+  "source": "https://en.wikipedia.org/wiki/File:HDFC_Life_Logo.svg",
+  "license": "Logo from the company's English Wikipedia article (non-free or trademark; used only to identify the company)",
+  "author": "HDFC Life",
+  "trademark": true
+ },
+ "HINDALCO": {
+  "file": "HINDALCO.png",
+  "source": "https://en.wikipedia.org/wiki/File:Hindalco_Logo.svg",
+  "license": "Logo from the company's English Wikipedia article (non-free or trademark; used only to identify the company)",
+  "author": "Hindalco Industries",
+  "trademark": true
+ },
+ "HINDUNILVR": {
+  "file": "HINDUNILVR.png",
+  "source": "https://en.wikipedia.org/wiki/File:Hindustan_Unilever_Logo.svg",
+  "license": "Logo from the company's English Wikipedia article (non-free or trademark; used only to identify the company)",
+  "author": "Hindustan Unilever",
+  "trademark": true
+ },
+ "JIOFIN": {
+  "file": "JIOFIN.png",
+  "source": "https://en.wikipedia.org/wiki/File:Jio_Financial_Services_Logo.svg",
+  "license": "Logo from the company's English Wikipedia article (non-free or trademark; used only to identify the company)",
+  "author": "Jio Financial Services",
+  "trademark": true
+ },
+ "M&M": {
+  "file": "M&M.png",
+  "source": "https://en.wikipedia.org/wiki/File:Mahindra_Automotive_new_logo.png",
+  "license": "Logo from the company's English Wikipedia article (non-free or trademark; used only to identify the company)",
+  "author": "Mahindra & Mahindra",
+  "trademark": true
+ },
+ "RELIANCE": {
+  "file": "RELIANCE.png",
+  "source": "https://en.wikipedia.org/wiki/File:Reliance_Industries.svg",
+  "license": "Logo from the company's English Wikipedia article (non-free or trademark; used only to identify the company)",
+  "author": "Reliance Industries",
+  "trademark": true
+ },
+ "TATACONSUM": {
+  "file": "TATACONSUM.png",
+  "source": "https://en.wikipedia.org/wiki/File:TATA-CONSUMER-PRODUCTS_BLUE_LOGO_Feb_13.png",
+  "license": "Logo from the company's English Wikipedia article (non-free or trademark; used only to identify the company)",
+  "author": "Tata Consumer Products",
+  "trademark": true
+ },
+ "TRENT": {
+  "file": "TRENT.png",
+  "source": "https://en.wikipedia.org/wiki/File:Trent_Limited.svg",
+  "license": "Logo from the company's English Wikipedia article (non-free or trademark; used only to identify the company)",
+  "author": "Trent Limited",
+  "trademark": true
+ },
+ "ULTRACEMCO": {
+  "file": "ULTRACEMCO.png",
+  "source": "https://en.wikipedia.org/wiki/File:Ultratech_Cement_Logo.svg",
+  "license": "Logo from the company's English Wikipedia article (non-free or trademark; used only to identify the company)",
+  "author": "UltraTech Cement",
+  "trademark": true
+ },
+ "EICHERMOT": {
+  "file": "EICHERMOT.png",
+  "source": "https://en.wikipedia.org/wiki/File:Eicher_Logo.svg",
+  "license": "Logo from the company's English Wikipedia article (non-free or trademark; used only to identify the company)",
+  "author": "Eicher Motors",
+  "trademark": true
+ },
+ "KOTAKBANK": {
+  "file": "KOTAKBANK.png",
+  "source": "https://en.wikipedia.org/wiki/File:Kotak_Mahindra_Bank_logo.svg",
+  "license": "Logo from the company's English Wikipedia article (non-free or trademark; used only to identify the company)",
+  "author": "Kotak Mahindra Bank",
+  "trademark": true
+ },
+ "NESTLEIND": {
+  "file": "NESTLEIND.png",
+  "source": "https://commons.wikimedia.org/wiki/File:Nestl%C3%A9_textlogo.svg",
+  "license": "Logo from the company's English Wikipedia article (non-free or trademark; used only to identify the company)",
+  "author": "Nestlé India",
+  "trademark": true
+ },
+ "POWERGRID": {
+  "file": "POWERGRID.png",
+  "source": "https://en.wikipedia.org/wiki/File:Power_Grid_Corporation_of_India_Logo.svg",
+  "license": "Logo from the company's English Wikipedia article (non-free or trademark; used only to identify the company)",
+  "author": "Power Grid Corporation of India",
+  "trademark": true
+ },
+ "SHRIRAMFIN": {
+  "file": "SHRIRAMFIN.png",
+  "source": "https://en.wikipedia.org/wiki/File:Shriram_Group.svg",
+  "license": "Logo from the company's English Wikipedia article (non-free or trademark; used only to identify the company)",
+  "author": "Shriram Group",
+  "trademark": true
+ },
+ "TMPV": {
+  "file": "TMPV.png",
+  "source": "https://commons.wikimedia.org/wiki/File:Tata_Motors_Logo.svg",
+  "license": "Logo from the company's English Wikipedia article (non-free or trademark; used only to identify the company)",
+  "author": "Tata Motors",
+  "trademark": true
+ },
+ "ETERNAL": {
+  "file": "ETERNAL.png",
+  "source": "https://commons.wikimedia.org/wiki/File:Eternal_logo.png",
+  "license": "Logo from the company's English Wikipedia article (non-free or trademark; used only to identify the company)",
+  "author": "Eternal Limited",
+  "trademark": true
+ },
+ "JSWSTEEL": {
+  "file": "JSWSTEEL.png",
+  "source": "https://en.wikipedia.org/wiki/File:JSW_Steel_logo.svg",
+  "license": "Logo from the company's English Wikipedia article (non-free or trademark; used only to identify the company)",
+  "author": "JSW Steel",
+  "trademark": true
+ },
+ "MAXHEALTH": {
+  "file": "MAXHEALTH.png",
+  "source": "https://en.wikipedia.org/wiki/File:Max_Healthcare.svg",
+  "license": "Logo from the company's English Wikipedia article (non-free or trademark; used only to identify the company)",
+  "author": "Max Healthcare",
+  "trademark": true
  }
 }

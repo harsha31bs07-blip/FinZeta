@@ -197,7 +197,7 @@ adds an item.
 | Company announcements, results, call transcripts, exchange clarifications | NSE corporate-announcements API (nseindia.com) and its PDFs (nsearchives.nseindia.in): 4,974 documents from 8,315 announcements, 729 with PDF text (letterhead stripped, length capped) | evidence, verification | 1 |
 | Monetary policy | RBI press releases (rbi.org.in): 8 MPC statements, Oct 2025 to Dec 2026 (the RBI RSS feed added no further relevant releases in this snapshot) | macro evidence, rate-hike study | 1 |
 | Market and company news | RSS of The Economic Times, Mint and BusinessLine, plus Google News search RSS per company (whitelisted publishers only): 502 items, each a headline with a link, plus the publisher's RSS summary where the feed gives one (71 of 502) | supporting evidence | 2 |
-| Company logos (29 of 50) | Wikimedia Commons: public domain, except Bajaj Finserv and Titan (CC BY-SA 4.0) and HCLTech (CC0); file, source page, licence and author per logo in `desk/static/logos/credits.json`. Trademarks of their owners, shown only to identify the company; the rest get a monogram | display only | - |
+| Company logos (50 of 50) | 29 from Wikimedia Commons (public domain, except Bajaj Finserv and Titan (CC BY-SA 4.0) and HCLTech (CC0)); 21 from the company's English Wikipedia article (non-free logo files). File, source page and licence per logo in `desk/static/logos/credits.json`. Trademarks of their owners, shown only to identify the company; any company without one gets a monogram | display only | - |
 
 Tier 1 (exchange filings, RBI) is the only evidence that can verify a market-moving claim. News can support a claim but
 never overrides an official record, and a social post never counts as evidence. A claim with no matching official record

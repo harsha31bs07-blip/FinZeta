@@ -1,7 +1,7 @@
 :root {
-  --paper: #f6f1e7; --card: #fffdf8; --ink: #1c1611; --muted: #5c5144; --line: #e7dece; --edge: #8a7558; --field: #ffffff;
+  --paper: #faf8f4; --card: #ffffff; --ink: #1c1611; --muted: #57504a; --line: #ebe6dd; --edge: #8a7558; --field: #ffffff;
   --khata: #8a1c33; --khata-ink: #fff6ea; --accent: #8a1c33; --brand: #8a1c33; --marigold: #d99a14; --mark: #f6d27a; --rule: rgba(163, 36, 26, .28); --ruled: rgba(138, 117, 88, .13);
-  --proof: #17603f; --proof-bg: #e1efe6; --alarm: #a8261b; --alarm-bg: #f9e2db; --ochre: #a8740f; --ochre-bg: #f6ead2; --warn: #6b4a06;
+  --proof: #17603f; --proof-bg: #e7f3eb; --alarm: #a8261b; --alarm-bg: #fbe8e3; --ochre: #a8740f; --ochre-bg: #f9f0dc; --warn: #6b4a06;
   --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
   --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
   --mono: ui-monospace, "Cascadia Mono", Consolas, "SFMono-Regular", monospace;
@@ -284,7 +284,7 @@ footer p { margin: 0 0 6px; }
 .open .co-name { font: 400 12.5px var(--sans); color: var(--muted); text-decoration: none; max-width: 15ch; line-height: 1.25; overflow-wrap: anywhere; }
 
 /* Company logo tiles: always on light paper so dark logos stay visible at night. */
-.logo { display: inline-flex; align-items: center; justify-content: center; flex: none; vertical-align: middle; background: #fffaf0; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.logo { display: inline-flex; align-items: center; justify-content: center; flex: none; vertical-align: middle; background: #ffffff; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
 .co-cell { display: flex; align-items: center; gap: 0; }
 .logo-sm { width: 38px; height: 26px; margin: 0 6px 0 0; padding: 2px 3px; }
 .logo-lg { width: 72px; height: 44px; margin-right: 12px; padding: 4px 6px; }
@@ -369,3 +369,7 @@ input:hover, select:hover, textarea:hover { border-color: var(--ink); }
 :root[data-theme="dark"] .notice { background: var(--line); color: var(--ink); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .notice { background: var(--line); color: var(--ink); } }
 .mic-row label { white-space: nowrap; }
+
+/* Lighter day theme (Dec 10): near-white paper; the disclaimer is a soft strip instead of a black bar. */
+.notice { background: #f2eee7; color: var(--ink); border-bottom: 1px solid var(--line); }
+.top { border-bottom-color: var(--line); }
