@@ -297,3 +297,12 @@ footer p { margin: 0 0 6px; }
 @media (max-width: 1280px) { .col-sector { display: none; } .open .co-sector { display: block; font-style: italic; } }
 #h-company:has(> .logo-lg) { display: flex; align-items: center; flex-wrap: wrap; row-gap: 4px; }
 @media (max-width: 480px) { .logo-sm { width: 30px; height: 22px; margin-right: 4px; } .logo-lg { width: 52px; height: 34px; } .open .co-sector { display: none; } .open .co-name { max-width: 12ch; } }
+.mic-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 4px 0 8px; }
+.mic-row[hidden] { display: none; }
+#mic-btn { min-height: 36px; padding: 6px 14px; border: 1px solid var(--khata); border-radius: 18px; background: var(--card); color: var(--khata); font-weight: 700; cursor: pointer; }
+#mic-btn::before { content: "\25CF  "; color: var(--alarm); }
+#mic-btn[aria-pressed="true"] { background: var(--khata); color: var(--khata-ink); }
+#mic-btn[aria-pressed="true"]::before { animation: blink 1s steps(2) infinite; color: #ffb4a6; }
+@keyframes blink { 50% { opacity: 0; } }
+.mic-row .inline { display: inline-flex; align-items: center; gap: 6px; margin: 0; }
+#mic-note { flex: 1 1 100%; }

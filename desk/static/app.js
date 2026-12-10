@@ -352,10 +352,33 @@ function withCites(text) {
   }).join("");
 }
 
-// Reading aloud uses the browser's own voices: no server, no model call, and never automatic.
+// Reading aloud, only on a click: Gnani's Timbre voices (made for Indian languages) when the server has a key,
+// otherwise, or if Gnani fails, the browser's own voices.
 const CAN_SPEAK = "speechSynthesis" in window;
+let GNANI = false, AUDIO = null;
 
-function speak(text, lang, note) {
+async function speak(text, lang, note) {
+  if (AUDIO) { AUDIO.pause(); AUDIO = null; }
+  if (CAN_SPEAK) speechSynthesis.cancel();
+  if (GNANI) {
+    note.textContent = "Fetching the Gnani voice…";
+    try {
+      const r = await fetch("/api/speak", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: text.slice(0, 2000), lang }) });
+      if (!r.ok) throw new Error(await r.text());
+      const url = URL.createObjectURL(await r.blob());
+      AUDIO = new Audio(url);
+      AUDIO.onended = () => URL.revokeObjectURL(url);
+      await AUDIO.play();
+      note.textContent = "Read aloud by Gnani's Timbre voice, built for Indian languages.";
+      return;
+    } catch {
+      note.textContent = "";  // fall back to the browser's voice below
+    }
+  }
+  browserSpeak(text, lang, note);
+}
+
+function browserSpeak(text, lang, note) {
   if (!CAN_SPEAK) { note.textContent = "This browser cannot read aloud. The text above is the same summary."; return; }
   speechSynthesis.cancel();
   const voice = speechSynthesis.getVoices().find((v) => v.lang.replace("_", "-") === lang)
@@ -1035,3 +1058,68 @@ load().catch((e) => { startupFailed(e); }).then(() => syncFromUrl());
 function refreshState() {
   load().catch((e) => showError("#page-error", `Could not refresh the desk: ${e.message}`));
 }
+
+// Spoken feed items: record up to 30 s from the microphone (only after a click), encode 16 kHz WAV in the page and let
+// Gnani's Prisma model transcribe it into the text box. The reader checks the text before pressing Add and re-run.
+let REC = null;
+function toWav(chunks, from, to) {
+  const n = chunks.reduce((a, c) => a + c.length, 0), all = new Float32Array(n);
+  let o = 0;
+  for (const c of chunks) { all.set(c, o); o += c.length; }
+  const ratio = from / to, len = Math.floor(n / ratio), v = new DataView(new ArrayBuffer(44 + len * 2));
+  const str = (p, t) => [...t].forEach((ch, i) => v.setUint8(p + i, ch.charCodeAt(0)));
+  str(0, "RIFF"); v.setUint32(4, 36 + len * 2, true); str(8, "WAVE"); str(12, "fmt "); v.setUint32(16, 16, true);
+  v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, to, true); v.setUint32(28, to * 2, true);
+  v.setUint16(32, 2, true); v.setUint16(34, 16, true); str(36, "data"); v.setUint32(40, len * 2, true);
+  for (let i = 0; i < len; i++) {  // average the source samples that fall in each output sample
+    const a = Math.floor(i * ratio), b = Math.min(n, Math.floor((i + 1) * ratio));
+    let sum = 0;
+    for (let j = a; j < b; j++) sum += all[j];
+    v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, sum / Math.max(1, b - a))) * 0x7fff, true);
+  }
+  return new Blob([v], { type: "audio/wav" });
+}
+
+async function micToggle() {
+  const btn = $("#mic-btn"), note = $("#mic-note");
+  if (REC) { REC.stop(); return; }
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+  catch { note.textContent = "The microphone is not available or not allowed. You can type the item instead."; return; }
+  const ctx = new AudioContext(), src = ctx.createMediaStreamSource(stream), proc = ctx.createScriptProcessor(4096, 1, 1);
+  const chunks = [];
+  proc.onaudioprocess = (e) => chunks.push(new Float32Array(e.inputBuffer.getChannelData(0)));
+  src.connect(proc); proc.connect(ctx.destination);
+  const timer = setTimeout(() => REC && REC.stop(), 30000);
+  btn.setAttribute("aria-pressed", "true"); btn.textContent = "Stop and transcribe";
+  note.textContent = "Listening… speak the news item (up to 30 seconds).";
+  REC = { stop: async () => {
+    clearTimeout(timer); REC = null;
+    proc.disconnect(); src.disconnect(); stream.getTracks().forEach((t) => t.stop());
+    const rate = ctx.sampleRate;
+    await ctx.close();
+    btn.setAttribute("aria-pressed", "false"); btn.textContent = "Speak it";
+    if (chunks.length < 4) { note.textContent = "That was too short. Press Speak it and talk for a few seconds."; return; }
+    note.textContent = "Transcribing with Gnani…";
+    try {
+      const r = await fetch(`/api/transcribe?lang=${encodeURIComponent($("#mic-lang").value)}`,
+        { method: "POST", headers: { "Content-Type": "audio/wav" }, body: toWav(chunks, rate, 16000) });
+      if (!r.ok) throw new Error(await r.text());
+      const out = await r.json();
+      const box = $('#feed-form textarea[name="text"]');
+      box.value = `${box.value ? box.value.trim() + " " : ""}${out.text}`.slice(0, 6000);
+      box.focus();
+      note.textContent = "Transcribed by Gnani's Prisma model. Check the text, then press Add and re-run.";
+    } catch (e) {
+      note.textContent = String(e.message || "The transcription failed. You can type the item instead.").slice(0, 200);
+    }
+  } };
+}
+
+fetch("/api/voice").then((r) => (r.ok ? r.json() : {})).then((v) => {
+  GNANI = Boolean(v.gnani);
+  if (GNANI && navigator.mediaDevices?.getUserMedia && window.AudioContext) {
+    $("#mic-row").hidden = false;
+    $("#mic-btn").onclick = micToggle;
+  }
+}).catch(() => {});

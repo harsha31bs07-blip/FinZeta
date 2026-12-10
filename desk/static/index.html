@@ -145,7 +145,14 @@
         <label>Source <input name="source" value="" maxlength="80" placeholder="Where did you see it? (optional)"></label>
         <label>Text (required) <textarea name="text" rows="4" required minlength="10" maxlength="6000" aria-describedby="text-hint privacy-note" placeholder="Paste a headline, post or document"></textarea></label>
         <p class="sub" id="text-hint">10 to 6,000 characters. The desk screens every item before any agent reads it.</p>
-        <p class="sub privacy" id="privacy-note">Don't paste personal information. What you add is screened, may be sent to Google's Gemini model for analysis, is kept only in this server's memory (never saved to disk) and is cleared when the server restarts. No accounts, no cookies, no tracking.</p>
+        <div class="mic-row" id="mic-row" hidden>
+          <button type="button" id="mic-btn" aria-pressed="false" aria-describedby="mic-note">Speak it</button>
+          <label class="inline">Spoken in <select id="mic-lang">
+            <option value="en-IN">English</option><option value="hi-IN" lang="hi">हिंदी</option><option value="ta-IN" lang="ta">தமிழ்</option>
+            <option value="kn-IN" lang="kn">ಕನ್ನಡ</option><option value="indic-auto">Detect the language</option></select></label>
+          <span class="sub" id="mic-note" aria-live="polite">Say a rumour or headline; Gnani's speech model writes it into the box.</span>
+        </div>
+        <p class="sub privacy" id="privacy-note">Don't paste personal information. What you add is screened, may be sent to Google's Gemini model for analysis, is kept only in this server's memory (never saved to disk) and is cleared when the server restarts. A spoken item, and any summary you ask to hear, goes to Gnani's Indian-language voice service only for that request and is not stored here. No accounts, no cookies, no tracking.</p>
         <button type="submit" class="primary">Add and re-run</button>
         <p class="error" id="feed-error" role="alert"></p>
       </form>
@@ -197,7 +204,7 @@
   <h3>Not advice</h3>
   <p>FinZeta is a research and education project built for the promptwaves 2026 hackathon. It is an AI tool, not a SEBI-registered investment adviser or research analyst, and nothing here is a recommendation to buy or sell.</p>
   <h3>Your data</h3>
-  <p>Don't paste personal information. What you add is screened, may be sent to Google's Gemini model for analysis, is kept only in this server's memory (never saved to disk) and is cleared when the server restarts. No accounts, no cookies, no tracking.</p>
+  <p>Don't paste personal information. What you add is screened, may be sent to Google's Gemini model for analysis, is kept only in this server's memory (never saved to disk) and is cleared when the server restarts. A spoken item, and any summary you ask to hear, goes to Gnani's Indian-language voice service only for that request and is not stored here. No accounts, no cookies, no tracking.</p>
   <p>Your watchlist and display settings are saved only in this browser (local storage) and are never sent to the server.</p>
   <h3>Sources</h3>
   <p>NSE corporate filings, RBI press releases, news feeds and price data. Each source's terms are listed in the project README. <a href="https://github.com/harsha31bs07-blip/FinZeta" target="_blank" rel="noopener">Project source and README on GitHub<span class="sr-only"> (opens in a new tab)</span></a></p>
@@ -211,6 +218,7 @@
 </dialog>
 <footer>
   <p>FinZeta cites the source of every fact: exchange filings, RBI releases, news feeds and price data (see the README for data sources and their terms). Built for promptwaves 2026.</p>
+  <p class="sub">Voices: summaries are read aloud by <a href="https://gnani.ai/" rel="noopener">Gnani</a> Timbre (Hindi, Tamil, Kannada, English) and spoken feed items are transcribed by Gnani Prisma; without Gnani the browser's own voice reads aloud.</p>
   <p class="sub">Company logos come from <a href="https://commons.wikimedia.org/" rel="noopener">Wikimedia Commons</a> (public domain; Bajaj Finserv and Titan CC BY-SA 4.0, HCLTech CC0; sources in <a href="/static/logos/credits.json">credits.json</a>). They are trademarks of their owners, shown only to identify each company. Companies without a logo on file get a monogram.</p>
   <p><button type="button" class="linklike" data-open-about>About and method</button> · <a href="https://github.com/harsha31bs07-blip/FinZeta" target="_blank" rel="noopener">Source on GitHub<span class="sr-only"> (opens in a new tab)</span></a></p>
 </footer>

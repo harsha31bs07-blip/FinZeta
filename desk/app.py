@@ -12,16 +12,18 @@ from collections.abc import Callable
 from pathlib import Path
 
 import pandas as pd
-from fastapi import FastAPI, HTTPException, Response
+from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.responses import FileResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
+from starlette.concurrency import run_in_threadpool
 
 from . import agents
 from .pipeline import TARGET, CompanyResult, Desk, DeskForecast, FeedBusyError
 from .portfolio import LIMITS
 from .schemas import Claim, DocStatus, Document, Kind
 from .verify import citation_span, source_url
+from .voice import MAX_AUDIO, MAX_TEXT, Voice, VoiceError
 
 log = logging.getLogger(__name__)
 STATIC = Path(__file__).resolve().parent / "static"
@@ -29,6 +31,7 @@ STATIC = Path(__file__).resolve().parent / "static"
 _CREDITS = STATIC / "logos" / "credits.json"
 LOGOS = {c: v["file"] for c, v in json.loads(_CREDITS.read_text(encoding="utf-8")).items()} if _CREDITS.exists() else {}
 app = FastAPI(title="FinZeta research desk")
+VOICE = Voice()  # Gnani voice; idle without GNANI_API_KEY
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
 
 
@@ -250,6 +253,51 @@ def feed(item: FeedItem):
         return {"job": d.start_item(doc), "doc_id": doc.doc_id}
     except FeedBusyError as e:
         return PlainTextResponse(str(e), status_code=429)
+
+
+class SpeakItem(BaseModel):
+    """Text to read aloud with Gnani's Indian voices."""
+
+    text: str = Field(min_length=1, max_length=MAX_TEXT)
+    lang: str = Field(max_length=12)
+
+
+def _visitor(request: Request) -> str:
+    """The caller's address (Render's proxy puts the real one first in X-Forwarded-For)."""
+    forwarded = request.headers.get("x-forwarded-for", "")
+    return forwarded.split(",")[0].strip() or (request.client.host if request.client else "?")
+
+
+@app.get("/api/voice")
+def voice_status():
+    """Whether Gnani voice is configured, so the page knows to offer it."""
+    return {"gnani": VOICE.enabled}
+
+
+@app.post("/api/speak")
+def speak(item: SpeakItem, request: Request):
+    """MP3 of a summary read by Gnani Timbre (only on a click; the page falls back to the browser's voice on error)."""
+    try:
+        audio = VOICE.speak(item.text, item.lang, _visitor(request))
+    except VoiceError as e:
+        return PlainTextResponse(str(e), status_code=e.status)
+    return Response(audio, media_type="audio/mpeg", headers={"Cache-Control": "private, max-age=3600"})
+
+
+@app.post("/api/transcribe")
+async def transcribe(request: Request, lang: str = "en-IN"):
+    """Text of a spoken feed item (WAV body, at most 30 s) by Gnani Prisma; the audio is not stored."""
+    if int(request.headers.get("content-length") or 0) > MAX_AUDIO:
+        return PlainTextResponse("Send a WAV clip of at most 30 seconds.", status_code=413)
+    audio = b""
+    async for chunk in request.stream():
+        audio += chunk
+        if len(audio) > MAX_AUDIO:
+            return PlainTextResponse("Send a WAV clip of at most 30 seconds.", status_code=413)
+    try:
+        return await run_in_threadpool(VOICE.transcribe, audio, lang, _visitor(request))
+    except VoiceError as e:
+        return PlainTextResponse(str(e), status_code=e.status)
 
 
 @app.get("/api/jobs/{job}")

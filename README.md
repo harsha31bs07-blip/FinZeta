@@ -13,7 +13,7 @@ risk-managed **paper** portfolio, then explains it in plain language.
 RBI policy releases, news feeds and five years of NIFTY 50 prices, kept in a compressed snapshot under `data/`
 (`python -m desk fetch` rebuilds it; while the app runs, items added to the live feed are checked against NSE and RBI
 live, and prices stay as of the snapshot). `outputs/` holds the batch run over all 50 companies, and `python -m pytest`
-runs 273 tests (the Market Shock drills and the web UI accessibility checks among them), mostly on a small **synthetic
+runs 310 tests (the Market Shock drills and the web UI accessibility checks among them), mostly on a small **synthetic
 test market** under `tests/` (made-up companies, used only by the tests and never reported as results), plus checks over
 the shipped snapshot and results (every verified citation must highlight its passage).
 
@@ -47,7 +47,7 @@ feed (filings, results, calls, macro, news, social)
 | 4 | Cites everything | `desk/verify.py` `check_claim`; UI opens the passage with the quote highlighted | `outputs/citations_report.json` |
 | 5 | Rejects manipulation | `desk/guard.py` `screen` (injection, origin dedup, corroboration, hype) | `outputs/manipulation_log.json` |
 | 6 | Manages risk | `desk/portfolio.py` `build`, `checks`, `stress`, `backtest` | `outputs/portfolio.csv`, `outputs/portfolio.json` |
-| 7 | Explains simply, with voice and Indian languages | `desk/agents.py` `explain`, web app (`hindiSummary`, `tamilSummary`, `kannadaSummary`, `speak`) | company pages: plain-English text, fixed-template Hindi, Tamil and Kannada summaries (a three-button language switch) built from the forecast's own numbers, and Listen buttons in en-IN, hi-IN, ta-IN and kn-IN that use the browser's voices (no server call, no model call, never automatic) |
+| 7 | Explains simply, with voice and Indian languages | `desk/agents.py` `explain`, web app (`hindiSummary`, `tamilSummary`, `kannadaSummary`, `speak`), `desk/voice.py` (Gnani Timbre voices, Gnani Prisma speech input) | company pages: plain-English text, fixed-template Hindi, Tamil and Kannada summaries (a three-button language switch) built from the forecast's own numbers, and Listen buttons in en-IN, hi-IN, ta-IN and kn-IN that use the browser's voices (no server call, no model call, never automatic) |
 | 8 | Stays within guardrails | guardrail prompt, advice-language filter in `faithful_text`, paper-only portfolio | banner on every page |
 
 ## Why the forecasts are honest (calibration)
@@ -130,7 +130,7 @@ the next 20 trading days). The numbers are honest, including the unflattering on
 
 ```bash
 pip install -r requirements-dev.txt
-python -m pytest -q                                  # 273 tests (synthetic test market and UI checks), no API key
+python -m pytest -q                                  # 310 tests (synthetic test market and UI checks), no API key
 
 python -m desk fetch --out data                      # refresh the snapshot from the live sources (about 10 minutes)
 python -m desk fetch --out data --only news rbi      # or only some sources: universe prices nse rbi news
@@ -139,6 +139,7 @@ python -m desk run --data data --out outputs         # batch: research, debate, 
 python -m desk serve --data data                     # web app on :7860 with the live feed
 DESK_LLM=replay python -m desk serve --data data     # no key: answers come from replay/llm_cache.jsonl.gz
 DESK_OFFLINE=1 python -m desk serve --data data      # host blocks the exchanges: verify against the stored record only
+export GNANI_API_KEY=...                             # optional: Gnani voices for Listen and the Speak it button
 ```
 
 In the web app, **Add to the feed, re-run live** accepts any item (news, social post, filing, results, call, RBI
@@ -246,6 +247,18 @@ hash in `replay/llm_cache.jsonl.gz`, so re-runs only call for what changed, and 
 without a key. `outputs/run_meta.json` records calls, cache hits and tokens. The free tier bills nothing; its `usd`
 figure is an estimate at list prices (only Flash-Lite has a price set, other models count tokens at $0 until
 `DESK_PRICES` gives one).
+
+### Voice: Gnani (sponsor)
+
+Listen reads a summary aloud in English, Hindi, Tamil or Kannada with **Gnani Timbre v3.0** (`timbre-v3.0`, voice
+Sunaina), and **Speak it** on the Market Shock desk records up to 30 s from the microphone and has **Gnani Prisma v3.0**
+(`prisma-v3.0`) write it into the feed box, where the reader checks it before Add and re-run. Both go through
+`desk/voice.py` on the server (`POST /api/speak`, `POST /api/transcribe`): the key (`GNANI_API_KEY`) never reaches the
+page; only the four languages, at most 2,000 characters or a 30 s WAV; 20 uncached requests per visitor per 10 minutes;
+a daily budget of 300,000 characters and 600 clips; one request a second to Gnani (its free-tier limit); and a cache, so
+a repeated Listen costs nothing. Nothing is stored. Without a key, or if Gnani fails, Listen falls back to the browser's
+own voice and the microphone button stays hidden. Cost: Rs 18 per 10,000 characters of speech, Rs 20 per hour of audio
+transcribed (the hackathon's sponsor credits).
 
 ## AI coding assistants (disclosure)
 

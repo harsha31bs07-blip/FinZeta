@@ -242,7 +242,9 @@ def test_voice_and_hindi_summary_are_client_side_and_never_automatic():
     assert 'aria-label="Listen to this summary in English"' in company and 'listenLabel: "हिंदी में सुनें"' in JS
     assert "speechSynthesis.speak(" not in company and ".onclick = () => speak(" in company  # only on a click
     assert "No ${lang} voice was found" in JS and "This browser cannot read aloud" in JS
-    assert "fetch(" not in JS.split("function speak", 1)[1].split("// A trigger or objection", 1)[0]
+    browser_voice = JS.split("function browserSpeak", 1)[1].split("// The same text without the citation", 1)[0]
+    assert "fetch(" not in browser_voice  # the browser fallback never calls the server
+    assert 'fetch("/api/speak"' in JS and "browserSpeak(text, lang, note)" in JS  # Gnani first, then the fallback
     assert "const summary = L.summary(f, c);" in company
     assert "listen.onclick = () => speak(summary, L.tag, note)" in company
     assert "indicSwitchHtml()" in company and 'aria-pressed="${code === INDIC_LANG}"' in JS
