@@ -43,7 +43,10 @@ async function api(path, opts) {
 
 // Decorative: the percentage is always printed next to the bar.
 function bar(p) {
-  return `<span class="bar ${p < 0.5 ? "down" : ""}" aria-hidden="true"><i style="width:${(p * 100).toFixed(1)}%"></i></span>`;
+  // Centred on 50%: the fill shows the distance from a coin flip, full width at 10 points.
+  const d = Math.max(-1, Math.min(1, (p - 0.5) / 0.1));
+  const side = d >= 0 ? `left:50%;width:${(d * 50).toFixed(1)}%` : `right:50%;width:${(-d * 50).toFixed(1)}%`;
+  return `<span class="bar ${p < 0.5 ? "down" : ""}" aria-hidden="true"><i style="${side}"></i></span>`;
 }
 
 async function load() {
@@ -65,26 +68,44 @@ async function load() {
   return message;
 }
 
-function renderForecasts() {
-  const rows = [...STATE.forecasts].sort((a, b) => b.p - a.p);
-  const body = $("#forecasts tbody");
-  body.innerHTML = rows.map((f) => `
-    <tr data-c="${esc(f.company)}">
+function forecastRow(f) {
+  const move = ((f.p - f.p_base) * 100).toFixed(1);
+  return `
+    <tr data-c="${esc(f.company)}"${f.adj ? "" : ' class="kept"'}>
       <th scope="row"><button type="button" class="open" aria-label="Open research for ${esc(f.company)}">${esc(f.company)}</button>
         ${f.error ? `<span class="pill warn" title="${esc(f.error_detail)}">Re-run failed</span>` : ""}</th>
-      <td>${esc(f.sector)}</td>
-      <td><span class="prob">${bar(f.p)} <b>${pct(f.p)}</b>${f.adj ? ` <span data-adjustment class="pill ${f.adj > 0 ? "ok" : "bad"}"><span aria-hidden="true">${f.adj > 0 ? "▲" : "▼"}</span> agents ${f.adj > 0 ? "raised" : "lowered"}</span>` : ` <span class="pill" title="The desk kept the statistical estimate">model only</span>`}</span></td>
-      <td>${f.weight ? pct(f.weight) : "<span class='sub'>not held</span>"}</td>
-      <td class="hide-sm">${esc(f.headline)}</td></tr>`).join("");
+      <td class="hide-sm">${esc(f.sector)}</td>
+      <td><span class="prob">${bar(f.p)} <b>${pct(f.p)}</b></span></td>
+      <td>${f.adj ? `<span data-adjustment class="pill ${f.adj > 0 ? "ok" : "bad"}"><span aria-hidden="true">${f.adj > 0 ? "▲" : "▼"}</span><span class="sr-only">agents ${f.adj > 0 ? "raised" : "lowered"} by</span> ${move.replace("-", "−")} pts</span>` : `<span class="pill" title="The desk kept the statistical estimate">model only</span>`}</td>
+      <td class="num">${f.weight ? pct(f.weight) : "<span class='sub'>not held</span>"}</td></tr>`;
+}
+
+function renderForecasts() {
+  const rows = [...STATE.forecasts].sort((a, b) => b.p - a.p);
+  const changed = rows.filter((f) => f.adj), kept = rows.filter((f) => !f.adj);
+  const table = $("#forecasts");
+  const open = table.querySelector("[data-kept-toggle]")?.getAttribute("aria-expanded") === "true";
+  table.querySelectorAll("tbody").forEach((b) => b.remove());
+  table.insertAdjacentHTML("beforeend", `<tbody>${changed.map(forecastRow).join("")}</tbody>` + (kept.length ? `
+    <tbody><tr class="group"><td colspan="5"><button type="button" data-kept-toggle aria-expanded="${open}" aria-controls="kept-rows">
+      ${kept.length} forecasts kept at the statistical estimate</button>
+      <span class="sub">${changed.length ? "The agents had no verified evidence strong enough to move these." : ""}</span></td></tr></tbody>
+    <tbody id="kept-rows"${open ? "" : " hidden"}>${kept.map(forecastRow).join("")}</tbody>` : ""));
+  const toggle = table.querySelector("[data-kept-toggle]");
+  if (toggle) toggle.onclick = () => {
+    const show = toggle.getAttribute("aria-expanded") !== "true";
+    toggle.setAttribute("aria-expanded", String(show));
+    $("#kept-rows").hidden = !show;
+  };
   // One delegated handler: a click anywhere on a row, or Enter/Space on its button, opens the company once.
-  body.onclick = (e) => {
+  table.onclick = (e) => {
     const tr = e.target.closest("tr[data-c]");
     if (tr) companySelection = openCompany(tr.dataset.c);
   };
   $("#forecast-note").textContent = forecastNote(rows.filter((f) => f.adj));
   $("#forecasts").closest("section").setAttribute("aria-busy", "false");
-  const moved = new Map(rows.filter((f) => f.adj).map((f) => [f.company, f]));
-  body.querySelectorAll("[data-adjustment]").forEach((badge) => {
+  const moved = new Map(changed.map((f) => [f.company, f]));
+  table.querySelectorAll("[data-adjustment]").forEach((badge) => {
     badge.title = moved.get(badge.closest("tr").dataset.c)?.adjustment_reason || "";
   });
 }
@@ -320,17 +341,19 @@ function renderPortfolio() {
   if (!p.positions) return;
   $("#limits").textContent = `≤${pct(p.limits.max_name)} a name · ≤${pct(p.limits.max_sector)} a sector · ≥${pct(p.limits.min_cash)} cash`;
   const bt = p.backtest || {};
-  $("#portfolio").innerHTML = `
+  $("#portfolio").innerHTML = `<div class="split"><div>
     <p><span class="pill ${p.checks.ok ? "ok" : "bad"}">${p.checks.ok ? "all limits met" : "limit breached"}</span> cash ${pct(p.cash)}</p>
     ${p.brake ? `<p class="sub">Drawdown brake · ${(p.brake.drawdown * 100).toFixed(2)}% drawdown · ${pct(p.brake.exposure_scale)} exposure scale${p.backtest?.period_end ? ` · as of the ${esc(p.backtest.period_end)} backtest close, carried forward` : ""}</p>` : ""}
-    <table class="table"><caption class="sr-only">Paper positions</caption><thead><tr><th scope="col">Company</th><th scope="col">Sector</th><th scope="col">Weight</th><th scope="col">Chance</th></tr></thead><tbody>${p.positions.map((x) => `<tr><td>${esc(x.company)}</td><td>${esc(x.sector)}</td><td>${pct(x.weight)}</td><td class="sub">p ${pct(x.p_final)}</td></tr>`).join("")}</tbody></table>
-    <h3 class="mt">Stress tests</h3>
-    <dl class="kv">${(p.stress || []).map((s) => `<dt>${esc(s.scenario)}</dt><dd>${(s.pnl * 100).toFixed(1)}% <span class="sub">${esc(s.how)}</span></dd>`).join("")}</dl>
+    <table class="table"><caption class="sr-only">Paper positions</caption><thead><tr><th scope="col">Company</th><th scope="col">Sector</th><th scope="col">Weight</th><th scope="col">Chance</th></tr></thead><tbody>${p.positions.map((x) => `<tr><td>${esc(x.company)}</td><td>${esc(x.sector)}</td><td class="num">${pct(x.weight)}</td><td class="num">${pct(x.p_final)}</td></tr>`).join("")}</tbody></table>
+    </div><div>
+    <h3>Stress tests</h3>
+    <table class="table"><caption class="sr-only">Stress tests on the paper book</caption><thead><tr><th scope="col">Scenario</th><th scope="col">Book</th><th scope="col">Basis</th></tr></thead><tbody>
+    ${(p.stress || []).map((s) => `<tr><th scope="row">${esc(s.scenario)}</th><td class="num">${(s.pnl * 100).toFixed(1)}%</td><td class="sub">${esc(s.how)}</td></tr>`).join("")}</tbody></table>
     <h3 class="mt">Backtest after calibration</h3>
     <p class="sub">${bt.period_start ? `${esc(bt.period_start)} to ${esc(bt.period_end)} with a frozen shrink factor` : esc(bt.note || "")}</p>
     <table class="table"><caption class="sr-only">Backtest after calibration</caption><thead><tr><th scope="col">Strategy</th><th scope="col">Return</th><th scope="col">Sharpe</th><th scope="col">Max drawdown</th></tr></thead><tbody>
     ${Object.entries(bt).filter(([, v]) => v && v.sharpe !== undefined).map(([k, v]) => `<tr><td>${esc(k)}</td><td>${(v.total_return * 100).toFixed(1)}%</td><td>${v.sharpe}</td><td>${(v.max_drawdown * 100).toFixed(1)}%</td></tr>`).join("")}</tbody></table>
-    ${backtestTakeaway(bt)}`;
+    ${backtestTakeaway(bt)}</div></div>`;
 }
 
 function backtestTakeaway(bt) {
@@ -345,9 +368,18 @@ function backtestTakeaway(bt) {
   return `<p class="sub">${lead}${brake} Past returns on one period are not a promise.</p>`;
 }
 
+let blockedFilter = "all";
 function renderBlocked() {
   const label = { injection: "hidden instructions", unverified: "unverified", hype: "coordinated hype" };
-  $("#blocked").innerHTML = STATE.blocked.map((b) => `<li><span class="pill ${b.status === "unverified" ? "warn" : "bad"}">${esc(label[b.status] || b.status)}</span>
+  const items = STATE.blocked, counts = {};
+  items.forEach((b) => { counts[b.status] = (counts[b.status] || 0) + 1; });
+  if (blockedFilter !== "all" && !counts[blockedFilter]) blockedFilter = "all";
+  $("#blocked-count").textContent = items.length ? `· ${items.length}` : "";
+  $("#blocked-filters").innerHTML = items.length ? [["all", "All", items.length], ...Object.entries(counts).map(([k, n]) => [k, label[k] || k, n])]
+    .map(([k, name, n]) => `<button type="button" data-filter="${esc(k)}" aria-pressed="${k === blockedFilter}">${esc(name)} ${n}</button>`).join("") : "";
+  $("#blocked-filters").querySelectorAll("[data-filter]").forEach((b) => (b.onclick = () => { blockedFilter = b.dataset.filter; renderBlocked(); }));
+  $("#blocked").innerHTML = items.filter((b) => blockedFilter === "all" || b.status === blockedFilter)
+    .map((b) => `<li><span class="pill ${b.status === "unverified" ? "warn" : "bad"}">${esc(label[b.status] || b.status)}</span>
     <b>${esc(b.company || "market")}</b> · ${esc(b.kind)} · ${esc(b.date)}<br>${esc(b.title)}<br><span class="sub">${esc(b.reasons.join("; "))}</span></li>`).join("") || "<li class='sub'>Nothing blocked.</li>";
 }
 
@@ -361,7 +393,8 @@ function renderCalibration() {
     <dt>Always 50%</dt><dd>${c["brier_coin_0.5"].toFixed(4)}</dd><dt>Historical base rate</dt><dd>${c.brier_base_rate.toFixed(4)}</dd>
     <dt>Shrink factor</dt><dd>${c.k} <span class="sub">(${c.holdout_rows} held-out forecasts)</span></dd></dl>
     <h3 class="mt">When we say X%, it happened…</h3>
-    <dl class="kv">${c.reliability.map((r) => `<dt>${esc(r.bin)}</dt><dd>${pct(r.hit_rate)} of ${r.n}</dd>`).join("")}</dl>`;
+    ${c.reliability.length === 1 ? `<p>All ${esc(c.reliability[0].n)} held-out forecasts fell in the ${esc(c.reliability[0].bin)} band, and ${pct(c.reliability[0].hit_rate)} of them happened: near 50% means near 50%.</p>`
+      : `<dl class="kv">${c.reliability.map((r) => `<dt>${esc(r.bin)}</dt><dd>${pct(r.hit_rate)} of ${r.n}</dd>`).join("")}</dl>`}`;
 }
 
 const PRESETS = {

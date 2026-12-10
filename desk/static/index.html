@@ -65,6 +65,7 @@
       </div>
     </div>
   </section>
+  <section class="card full" id="company" aria-labelledby="h-company" hidden></section>
   <section class="card span2" aria-labelledby="h-forecasts" aria-busy="true">
     <div class="card-head"><h2 id="h-forecasts">Forecasts</h2><span class="sub" id="target"></span></div>
     <p class="sub" id="forecast-note"></p>
@@ -72,23 +73,22 @@
     <table class="table" id="forecasts">
       <caption class="sr-only">Forecast for each company, highest chance first. Each company name is a button that opens its research.</caption>
       <thead><tr>
-      <th scope="col">Company</th><th scope="col">Sector</th><th scope="col">Chance to beat the index</th>
-      <th scope="col">Paper weight</th><th scope="col" class="hide-sm">In one line</th></tr></thead>
+      <th scope="col">Company</th><th scope="col" class="hide-sm">Sector</th><th scope="col">Chance to beat the index <span class="sub">(bar: distance from 50%)</span></th>
+      <th scope="col">Agents</th><th scope="col">Paper weight</th></tr></thead>
       <tbody><tr><td colspan="5">Loading forecasts…</td></tr></tbody></table>
     </div>
   </section>
 
-  <section class="card span2" id="company" aria-labelledby="h-company" hidden></section>
-
-  <section class="card" aria-labelledby="h-portfolio">
-    <div class="card-head"><h2 id="h-portfolio">Paper portfolio</h2><span class="sub" id="limits"></span></div>
-    <div class="table-scroll" id="portfolio" role="region" aria-labelledby="h-portfolio" tabindex="0"></div>
+  <section class="card" aria-labelledby="h-blocked">
+    <div class="card-head"><h2 id="h-blocked">What the desk refused to use <span class="count" id="blocked-count"></span></h2></div>
+    <p class="sub">Hidden instructions, unverified allegations and coordinated hype never reach an agent.</p>
+    <div class="filters" id="blocked-filters" role="group" aria-label="Show refused items by reason"></div>
+    <ul class="blocked" id="blocked" tabindex="0" aria-labelledby="h-blocked"></ul>
   </section>
 
-  <section class="card" aria-labelledby="h-blocked">
-    <div class="card-head"><h2 id="h-blocked">What the desk refused to use</h2></div>
-    <p class="sub">Hidden instructions, unverified allegations and coordinated hype never reach an agent.</p>
-    <ul class="blocked" id="blocked" tabindex="0" aria-labelledby="h-blocked"></ul>
+  <section class="card span2" aria-labelledby="h-portfolio">
+    <div class="card-head"><h2 id="h-portfolio">Paper portfolio</h2><span class="sub" id="limits"></span></div>
+    <div class="table-scroll" id="portfolio" role="region" aria-labelledby="h-portfolio" tabindex="0"></div>
   </section>
 
   <section class="card" aria-labelledby="h-calib">
