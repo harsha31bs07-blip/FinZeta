@@ -18,16 +18,26 @@ from .sources import FETCH_DEADLINE
 from .sources.rbi import BPS, PERCENT, repo_decision
 
 _RATE = r"(?:(?:policy\s+)?repo|policy|interest) rates?"
-_UP, _DOWN = r"(?:hike[sd]?|rais\w*|increas\w*)", r"(?:cut[s]?|reduc\w*|lower\w*|decreas\w*)"
+_UP, _DOWN = r"(?:hik\w+|rais\w*|increas\w*|lift\w*)", r"(?:cut[s]?|reduc\w*|lower\w*|decreas\w*|slash\w*|trim\w*)"
 _HOLD = r"(?:unchanged|retain\w*|kept|keeps?|maintain\w*|status quo|holds?|held)"
 _DIRECTIONS = {
     key: re.compile(rf"(?:\b{verb}\b[^.!?;]{{0,60}}\b{_RATE}\b|\b{_RATE}\b[^.!?;]{{0,60}}\b{verb}\b)", re.I)
     for key, verb in (("hike", _UP), ("cut", _DOWN), ("hold", _HOLD))
 }
-# What a news headline says when it drops the word "repo": "hikes rates", "a 50 bp rate hike".
+# What a news headline says when it drops the word "repo rate": "hikes rates", "raises key lending rate",
+# "hikes repo", "a 50 bp rate hike", "a 50 bps hike".
+_TARGET = r"(?:(?:the|its)\s+)?(?:(?:key|benchmark|lending|main|short-term|policy|interest)\s+){0,2}(?:rates?|repo)\b"
 _SHORTHAND = {
-    "hike": re.compile(rf"\b{_UP}\s+(?:the\s+)?rates?\b|\brates?\s+(?:hike|rise|increase)s?\b", re.I),
-    "cut": re.compile(rf"\b{_DOWN}\s+(?:the\s+)?rates?\b|\brates?\s+(?:cut|reduction|decrease)s?\b", re.I),
+    "hike": re.compile(
+        rf"\b{_UP}\s+{_TARGET}|\brates?\s+(?:hike|rise|increase)s?\b"
+        r"|\b(?:bps?|basis points?)\s+(?:rate\s+)?(?:hike|rise)s?\b",
+        re.I,
+    ),
+    "cut": re.compile(
+        rf"\b{_DOWN}\s+{_TARGET}|\brates?\s+(?:cut|reduction|decrease)s?\b"
+        r"|\b(?:bps?|basis points?)\s+(?:rate\s+)?cuts?\b",
+        re.I,
+    ),
 }
 _NUM = re.compile(r"(?<!\w)[+−-]?\d+(?:\.\d+)?")
 _VALUE = re.compile(rf"(?P<value>{_NUM.pattern})\s*(?:(?P<bps>{BPS})|{PERCENT})", re.I)
@@ -186,8 +196,10 @@ def _verify_rate(
     raw = doc.title + " " + doc.text
     if ambiguous_date or set(guard.categories(text)[0]) - {"regulator"}:
         return None
-    if _OTHER_BANK.search(raw) and not _RBI_NAME.search(raw):
-        return None  # another central bank's move is not the RBI's decision
+    if not _RBI_OR_REPO.search(raw) or (_OTHER_BANK.search(raw) and not _RBI_NAME.search(raw)):
+        return (
+            None  # a rate move that never names the RBI or the repo, or names another central bank, is not its decision
+        )
     figures = _RATE_DATE.sub("", text)
     direction = sorted(rate_directions(figures))
     moves = [(round(float(m["value"].replace("−", "-")) * 100, 6), True) for m in _POINTS.finditer(figures)]

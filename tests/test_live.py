@@ -119,6 +119,12 @@ def test_real_hike_verifies_however_it_is_phrased(desk, kind):
         "RBI raises interest rates by 50 bps to 6%",
         "RBI hikes repo rate by 0.5% to 6%",
         "RBI hikes repo rate by 0.5 percentage points to 6%",
+        "RBI lifts rates by 50 bps to 6%",
+        "RBI raises key lending rate by 50 bps to 6%",
+        "RBI hikes repo by 50 bps to 6%",
+        "RBI surprises with a 50 bps rate hike, repo at 6%",
+        "RBI surprises with a 50 bps hike, repo at 6%",
+        "RBI is hiking the repo rate by 50 bps to 6%",
     ):
         match = phrase(desk, kind, text)
         assert match is not None and match.doc.doc_id == "RBI-1", text
@@ -138,6 +144,9 @@ def test_wrong_details_of_the_real_hike_still_do_not_verify(desk, kind):
         "If RBI hikes rates by 50 bps to 6%",
         "Fed raises interest rates by 50 bps to 6%",
         "The US Federal Reserve hikes rates by 50 bps to 6%",
+        "Government hikes interest rates on small savings by 50 bps to 6%",
+        "SBI hikes lending rates by 50 bps to 6%",
+        "RBI hikes tax rates by 50 bps to 6%",
     ):
         assert phrase(desk, kind, text) is None, text
 
