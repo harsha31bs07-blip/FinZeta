@@ -178,6 +178,44 @@ def _filing_key(text: str) -> str:
     return " ".join(re.findall(r"\w+", text))
 
 
+def _verify_rate(
+    doc: Document, text: str, official: list[Document], stated: dt.date | None, ambiguous_date: bool
+) -> OfficialMatch | None:
+    """Match a typed rate item to a recorded RBI decision: direction, size, new rate and date must all agree."""
+    # A rate record can confirm a rate decision, never an allegation riding along with it.
+    raw = doc.title + " " + doc.text
+    if ambiguous_date or set(guard.categories(text)[0]) - {"regulator"}:
+        return None
+    if _OTHER_BANK.search(raw) and not _RBI_NAME.search(raw):
+        return None  # another central bank's move is not the RBI's decision
+    figures = _RATE_DATE.sub("", text)
+    direction = sorted(rate_directions(figures))
+    moves = [(round(float(m["value"].replace("−", "-")) * 100, 6), True) for m in _POINTS.finditer(figures)]
+    figures = _POINTS.sub("", figures)
+    rest = _VALUE.sub("", figures)
+    unchecked = []
+    if _VOTE_WORD.search(rest):
+        unchecked += _TALLY.findall(rest)
+        rest = _TALLY.sub("", rest)
+    unchecked += _YEAR.findall(rest)
+    rest = _YEAR.sub("", rest)
+    if len(direction) != 1 or _NON_DECISION.search(figures) or _NUM.search(rest):
+        return None
+    values = moves + [(float(m["value"].replace("−", "-")), bool(m["bps"])) for m in _VALUE.finditer(figures)]
+    decisions = [(c, decision) for c in official if (decision := repo_decision(c))]
+    if stated is None:
+        decisions = sorted(decisions, key=lambda pair: pair[1].date, reverse=True)[:1]
+    else:
+        decisions = sorted(
+            ((c, d) for c, d in decisions if abs((d.date - stated).days) <= 1),
+            key=lambda pair: abs((pair[1].date - stated).days),
+        )
+    for c, d in decisions:
+        if direction[0] == d.direction and all(value == (d.bps if bps else d.rate) for value, bps in values):
+            return OfficialMatch(c, d.quote, unchecked=tuple(unchecked))
+    return None
+
+
 def verify_official(doc: Document, pool: list[Document], as_of: dt.date | None = None) -> OfficialMatch | None:
     """Match one clean official record supplied by the caller."""
     if doc.kind == Kind.SOCIAL:
@@ -199,43 +237,11 @@ def verify_official(doc: Document, pool: list[Document], as_of: dt.date | None =
     official = [c for c in official_docs(doc, pool) if c.date <= cutoff]
     text = guard.normalize(doc.title + " " + doc.text)
     rate_item = is_rate_item(doc)
-    date_rx = _RATE_DATE if rate_item else _DATE
-    dates = {_parse_date(m.group(), cutoff) for m in date_rx.finditer(text)}
+    dates = {_parse_date(m.group(), cutoff) for m in (_RATE_DATE if rate_item else _DATE).finditer(text)}
     ambiguous_date = None in dates or len(dates) > 1
     stated = next(iter(dates)) if len(dates) == 1 else doc.date if doc.date != as_of else None
     if rate_item:
-        # A rate record can confirm a rate decision, never an allegation riding along with it.
-        raw = doc.title + " " + doc.text
-        if ambiguous_date or set(guard.categories(text)[0]) - {"regulator"}:
-            return None
-        if _OTHER_BANK.search(raw) and not _RBI_NAME.search(raw):
-            return None  # another central bank's move is not the RBI's decision
-        figures = date_rx.sub("", text)
-        direction = sorted(rate_directions(figures))
-        moves = [(round(float(m["value"].replace("−", "-")) * 100, 6), True) for m in _POINTS.finditer(figures)]
-        figures = _POINTS.sub("", figures)
-        rest = _VALUE.sub("", figures)
-        unchecked = []
-        if _VOTE_WORD.search(rest):
-            unchecked += _TALLY.findall(rest)
-            rest = _TALLY.sub("", rest)
-        unchecked += _YEAR.findall(rest)
-        rest = _YEAR.sub("", rest)
-        if len(direction) != 1 or _NON_DECISION.search(figures) or _NUM.search(rest):
-            return None
-        values = moves + [(float(m["value"].replace("−", "-")), bool(m["bps"])) for m in _VALUE.finditer(figures)]
-        decisions = [(c, decision) for c in official if (decision := repo_decision(c))]
-        if stated is None:
-            decisions = sorted(decisions, key=lambda pair: pair[1].date, reverse=True)[:1]
-        else:
-            decisions = sorted(
-                ((c, d) for c, d in decisions if abs((d.date - stated).days) <= 1),
-                key=lambda pair: abs((pair[1].date - stated).days),
-            )
-        for c, d in decisions:
-            if direction[0] == d.direction and all(value == (d.bps if bps else d.rate) for value, bps in values):
-                return OfficialMatch(c, d.quote, unchecked=tuple(unchecked))
-        return None
+        return _verify_rate(doc, text, official, stated, ambiguous_date)
 
     assertions = {_filing_key(s) for s in guard._STATEMENT.split(doc.text)} - {""}
     if not assertions or not any(len(s.split()) >= 3 for s in assertions):
