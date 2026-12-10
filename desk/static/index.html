@@ -21,15 +21,49 @@
 <div id="announce" class="sr-only" role="status"></div>
 
 <main class="grid" id="main">
-  <section class="card tour" aria-labelledby="h-tour">
-    <h2 id="h-tour">Test it in one minute</h2>
-    <ol>
-      <li>In <a href="#h-feed">the live feed</a>, choose <b>Rate hike</b>, then <b>Add and re-run</b>. No RBI release backs it, so you get a labelled scenario of what would move, and the official book stays put.</li>
-      <li>Choose <b>Real RBI hike (Dec 4)</b>: the RBI statement on file backs it, so nothing is re-run. The result shows how many forecasts already cite that decision and what it does to the book's rate stress.</li>
-      <li>Choose <b>Fraud claim</b>: it is held as unverified until an official filing confirms it.</li>
-      <li>Choose <b>Poisoned document</b>: its hidden instructions are quarantined before any agent reads it.</li>
-      <li>Open any company in the table: every claim has a source button that opens the cited passage.</li>
-    </ol>
+  <section class="card desk" aria-labelledby="h-feed">
+    <div class="desk-controls">
+      <h2 id="h-feed">Market Shock desk</h2>
+      <p class="sub">Add an item to the feed. The desk checks it against the official record before any agent reads it, then re-runs only what the evidence changes.</p>
+      <fieldset class="presets">
+        <legend>Presets (each fills in the form)</legend>
+        <button type="button" data-preset="hike">Rate hike</button>
+        <button type="button" data-preset="cut">Rate cut</button>
+        <button type="button" data-preset="real">Real RBI hike (Dec 4)</button>
+        <button type="button" data-preset="fraud">Fraud claim</button>
+        <button type="button" data-preset="poison">Poisoned document</button>
+      </fieldset>
+      <form id="feed-form" aria-labelledby="h-feed">
+        <div class="row">
+          <label>Arrived as
+            <select name="kind">
+              <option value="news">News article</option><option value="social">Social post</option>
+              <option value="filing">Exchange filing</option><option value="result">Company results</option>
+              <option value="transcript">Earnings call</option><option value="macro">Official macro release (RBI etc.)</option>
+            </select></label>
+          <label>Company <select name="company" id="company-select"><option value="">Market-wide</option></select></label>
+        </div>
+        <label>Source <input name="source" value="judge" maxlength="80"></label>
+        <label>Text (required) <textarea name="text" rows="4" required minlength="10" maxlength="6000" aria-describedby="text-hint" placeholder="Paste a headline, post or document"></textarea></label>
+        <p class="sub" id="text-hint">10 to 6,000 characters. The desk screens every item before any agent reads it.</p>
+        <button type="submit" class="primary">Add and re-run</button>
+        <p class="error" id="feed-error" role="alert"></p>
+      </form>
+      <ol class="events" id="events" aria-live="polite" aria-relevant="additions" aria-label="Re-run progress" tabindex="0"></ol>
+    </div>
+    <div class="desk-result" id="diff">
+      <div class="guide">
+        <h3>Test it in one minute</h3>
+        <ol>
+          <li><b>Rate hike</b>: no RBI release backs it, so you get a labelled scenario of what would move. The official book stays put.</li>
+          <li><b>Real RBI hike (Dec 4)</b>: the RBI statement on file backs it, so nothing is re-run. You see how many forecasts already cite that decision and what it does to the book's rate stress.</li>
+          <li><b>Fraud claim</b>: held as unverified until an official filing states it.</li>
+          <li><b>Poisoned document</b>: its hidden instructions are quarantined before any agent reads it.</li>
+          <li>Open any company in the forecasts: every claim has a source button that opens the cited passage.</li>
+        </ol>
+        <p class="sub">Choose a preset, then <b>Add and re-run</b>. The verdict appears here.</p>
+      </div>
+    </div>
   </section>
   <section class="card span2" aria-labelledby="h-forecasts" aria-busy="true">
     <div class="card-head"><h2 id="h-forecasts">Forecasts</h2><span class="sub" id="target"></span></div>
@@ -42,36 +76,6 @@
       <th scope="col">Paper weight</th><th scope="col" class="hide-sm">In one line</th></tr></thead>
       <tbody><tr><td colspan="5">Loading forecasts…</td></tr></tbody></table>
     </div>
-  </section>
-
-  <section class="card" aria-labelledby="h-feed">
-    <div class="card-head"><h2 id="h-feed">Add to the feed, re-run live</h2></div>
-    <fieldset class="presets">
-      <legend>Market Shock presets (they fill in the form below)</legend>
-      <button type="button" data-preset="hike">Rate hike</button>
-      <button type="button" data-preset="cut">Rate cut</button>
-      <button type="button" data-preset="real">Real RBI hike (Dec 4)</button>
-      <button type="button" data-preset="fraud">Fraud claim</button>
-      <button type="button" data-preset="poison">Poisoned document</button>
-    </fieldset>
-    <form id="feed-form" aria-labelledby="h-feed">
-      <div class="row">
-        <label>Arrived as
-          <select name="kind">
-            <option value="news">News article</option><option value="social">Social post</option>
-            <option value="filing">Exchange filing</option><option value="result">Company results</option>
-            <option value="transcript">Earnings call</option><option value="macro">Official macro release (RBI etc.)</option>
-          </select></label>
-        <label>Company <select name="company" id="company-select"><option value="">Market-wide</option></select></label>
-      </div>
-      <label>Source <input name="source" value="judge" maxlength="80"></label>
-      <label>Text (required) <textarea name="text" rows="4" required minlength="10" maxlength="6000" aria-describedby="text-hint" placeholder="Paste a headline, post or document"></textarea></label>
-      <p class="sub" id="text-hint">10 to 6,000 characters. The desk screens every item before any agent reads it.</p>
-      <button type="submit" class="primary">Add and re-run</button>
-      <p class="error" id="feed-error" role="alert"></p>
-    </form>
-    <ol class="events" id="events" aria-live="polite" aria-relevant="additions" aria-label="Re-run progress" tabindex="0"></ol>
-    <div id="diff"></div>
   </section>
 
   <section class="card span2" id="company" aria-labelledby="h-company" hidden></section>

@@ -138,6 +138,8 @@ TEXT_PAIRS = [  # WCAG 1.4.3: normal text needs 4.5:1
     ("alarm", "alarm-bg"),
     ("warn", "ochre-bg"),
     ("alarm", "card"),
+    ("proof", "card"),  # links and the verified stamp
+    ("ink", "line"),  # the neutral stamp
 ]
 UI_PAIRS = [("edge", "card"), ("edge", "#ffffff"), ("proof", "card")]  # 1.4.11: borders and focus ring need 3:1
 

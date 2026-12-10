@@ -387,19 +387,19 @@ function renderReflected(x) {
   const verb = x.direction === "hike" ? "raised" : x.direction === "cut" ? "cut" : "held";
   const move = `RBI ${verb} the repo rate${x.bps ? ` by ${esc(x.bps)} bp` : ""} to ${esc(x.rate.toFixed(2))}% on ${esc(x.date)}`;
   const rows = x.top.map((t) => {
-    const delta = t.probability_move ? `moved ${signed(t.probability_move, 2)} pp${t.decisive ? "" : " for other reasons"}` : "unchanged";
-    const why = !t.decisive ? "this decision is cited" : t.other_decisive
-      ? `this decision is one of ${t.other_decisive + 1} decisive reasons`
-      : "this decision is the only decisive reason";
-    return `<tr><th scope="row">${esc(t.company)}</th><td>${esc(t.sector)}</td><td>${percent(t.p_base)} → ${percent(t.p_final)}<br>${delta}, ${why}</td><td>${percent(t.weight)}</td><td>${esc(t.claim)}</td></tr>`;
+    const delta = t.probability_move ? `${signed(t.probability_move, 2)} pp${t.decisive ? "" : " for other reasons"}` : "unchanged";
+    const why = !t.decisive ? "cited, not decisive" : t.other_decisive
+      ? `one of ${t.other_decisive + 1} decisive reasons`
+      : "the only decisive reason";
+    return `<tr><th scope="row">${esc(t.company)}<br><span class="sub">${esc(t.sector)}</span></th><td class="num">${percent(t.p_base)} → ${percent(t.p_final)}<br><span class="sub">${delta} · ${why}</span></td><td class="num">${percent(t.weight)}</td><td>${esc(t.claim)}</td></tr>`;
   }).join("");
   return `<section class="diff" aria-labelledby="h-reflected">
     <h3 id="h-reflected">Where this decision already sits in the book</h3>
     <p>${move}. ${esc(x.cited_by_count)} of ${esc(x.companies)} forecasts cite it. It was a decisive reason in ${esc(x.decisive_count)}, and ${esc(x.moved_count)} of those forecasts moved from the statistical estimate. The desk keeps the existing forecasts and weights.</p>
     ${rows ? `<div class="table-scroll" role="region" aria-labelledby="h-reflected" tabindex="0">
-      <table>
+      <table class="table">
         <caption>Companies whose forecasts already cite this decision (weight 0% means the paper book does not hold the name)</caption>
-        <thead><tr><th scope="col">Company</th><th scope="col">Sector</th><th scope="col">Chance to beat the index (model → desk)</th><th scope="col">Weight</th><th scope="col">Claim that cites it</th></tr></thead>
+        <thead><tr><th scope="col">Company</th><th scope="col">Model → desk</th><th scope="col">Weight</th><th scope="col">Claim that cites it</th></tr></thead>
         <tbody>${rows}</tbody>
       </table>
     </div>` : ""}
@@ -418,17 +418,17 @@ function renderScenario(s, status, v = {}) {
   const records = v.stored_official_docs;
   const checked = unverified && records != null
     ? `<p>Checked the ${esc(records)} RBI record${records === 1 ? "" : "s"} on file${v.live?.error ? "; RBI's live feed could not be reached" : v.live ? " and RBI's live feed" : ""}.${v.rate_date_miss ? "" : " None states this decision, so the official book is unchanged."}</p>` : "";
-  const why = (c) => c.sector_reaction == null ? "No past reaction recorded for this sector" :
-    `${esc(c.sector)} stocks moved ${signed(c.sector_reaction)}% vs NIFTY 50 in the 5 sessions after the ${eventCount}`;
+  const why = (c) => c.sector_reaction == null ? `${esc(c.sector)}: no past reaction recorded` :
+    `${esc(c.sector)} ${signed(c.sector_reaction)}% vs NIFTY 50`;
   return `<section class="diff" aria-labelledby="h-scenario">
     <h3 id="h-scenario">${title}</h3>
     ${checked}
     ${s.events < 3 ? `<p>Based on ${esc(s.events)} past RBI ${esc(s.direction)}${s.events === 1 ? "" : "s"}: too few to separate a rate effect from company news in that week.</p>` : ""}
     <div class="table-scroll" role="region" aria-labelledby="h-scenario" tabindex="0">
-      <table>
-        <caption>Biggest company moves for the rate ${esc(s.direction)}${s.bp == null ? "" : ` (${esc(s.bp)} bp submitted, estimate uses direction only)`}</caption>
-        <thead><tr><th scope="col">Company</th><th scope="col">Probability (change in pp)</th><th scope="col">Weight</th><th scope="col">Why</th></tr></thead>
-        <tbody>${s.companies.slice(0, 8).map((c) => `<tr><th scope="row">${esc(c.company)}</th><td>${percent(c.before)} → ${percent(c.after)} (${signed(c.after - c.before)} pp)</td><td>${percent(c.weight_before)} → ${percent(c.weight_after)}</td><td>${why(c)}</td></tr>`).join("") || '<tr><td colspan="4">No company probability or weight moves.</td></tr>'}</tbody>
+      <table class="table">
+        <caption>Biggest company moves for the rate ${esc(s.direction)}${s.bp == null ? "" : ` (${esc(s.bp)} bp submitted, estimate uses direction only)`}. Why: how the sector moved against NIFTY 50 in the 5 sessions after the ${eventCount}.</caption>
+        <thead><tr><th scope="col">Company</th><th scope="col">Chance (change)</th><th scope="col">Weight</th><th scope="col">Why</th></tr></thead>
+        <tbody>${s.companies.slice(0, 8).map((c) => `<tr><th scope="row">${esc(c.company)}</th><td class="num">${percent(c.before)} → ${percent(c.after)} <span class="sub">(${signed(c.after - c.before)} pp)</span></td><td class="num">${percent(c.weight_before)} → ${percent(c.weight_after)}</td><td>${why(c)}</td></tr>`).join("") || '<tr><td colspan="4">No company probability or weight moves.</td></tr>'}</tbody>
       </table>
     </div>
     <p>Rate stress with NIFTY 50 held flat: ${stress(s.stress_before)} for the official book before the item, ${stress(s.stress_after)} for the scenario book.</p>
@@ -437,6 +437,34 @@ function renderScenario(s, status, v = {}) {
       <p>This illustrative estimate shifts historical 20-day returns by the average sector reaction across ${eventCount} and adds the resulting change in win frequency against NIFTY 50 to each company's official probability, assuming ${esc(s.assumption)}.</p>
     </details>
   </section>`;
+}
+
+// The one-line verdict a judge reads first: a stamp, the reason, and what it did to the official book.
+function verdict(r, v, status, reasons, duplicate) {
+  const capital = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+  const [tone, stamp, why] = r.duplicate ? ["plain", "Repeat", "This item is already in the feed."]
+    : v.already_reflected ? ["ok", "Verified · already in the book", "The official record on file states this decision, so the existing forecasts already include it. Nothing is counted twice."]
+    : v.official_date ? ["ok", "Verified", "An official record states it."]
+    : status === "injection" ? ["bad", "Quarantined", "It carries instructions aimed at the analysis, so no agent reads it."]
+    : status === "hype" ? ["bad", "Held · coordinated hype", "Near-identical promotional posts are not evidence."]
+    : status === "unverified" ? ["warn", r.scenario ? "Held · scenario only" : "Held · unverified", "No official record states it."]
+    : status === "historical" ? ["plain", "Older filing · nothing new", "It repeats an official filing from before this item arrived, so the evidence does not change."]
+    : status === "accepted" ? ["ok", "Accepted", "It passed screening and joins the evidence."]
+    : ["plain", status || "Done", ""];
+  const own = tone === "warn" && reasons.length;  // a held item's reasons already read as a sentence
+  const detail = own ? capital(reasons.join("; ")) + "." : why;
+  const signals = !own && reasons.length && tone !== "ok" ? `<p class="sub">Signals: ${esc(reasons.join("; "))}</p>` : "";
+  const moved = (r.changes || []).length;
+  const impact = r.duplicate ? "Nothing changes."
+    : r.pending_note ? r.pending_note
+    : moved ? `${moved} forecast${moved === 1 ? "" : "s"} re-run with this evidence; the changes are listed below.`
+    : r.scenario ? "None: the scenario below is not applied to the official book."
+    : "No forecast or weight moved.";
+  return `<div class="verdict ${tone}">
+      <p class="stamp">${esc(stamp)}</p>
+      ${duplicate && !r.duplicate ? `<p class="sub">${esc(duplicate)}</p>` : ""}
+      <p class="why">${esc(detail)}</p>${signals}
+      <p class="impact"><b>Book impact</b> · ${esc(impact)}</p>`;
 }
 
 const FEED_HINDI = {
@@ -484,10 +512,8 @@ $("#feed-form").onsubmit = async (ev) => {
     const storedCheck = r.company && v.live?.error
       ? `<div class="diff">${esc(v.live.source)} could not be reached live, so the desk checked the ${esc(v.stored_official_docs)} official documents on file.</div>`
       : "";
-    const outcome = v.already_reflected ? `Already reflected in ${source}.` :
-      `<b>${esc(status)}</b>${reasons.length ? ": " + esc(reasons.join("; ")) : ""}`;
-    const verified = v.official_date
-      ? `<div class="diff"><b>Verified</b> · ${esc(v.official_date)} · ${esc(v.official_title)}<br>Official record ${source}${v.quote ? `<blockquote>${esc(v.quote)}</blockquote>` : ""}</div>`
+    const verified = record
+      ? `<div class="evidence"><h3>${v.historical_doc && !v.verified_by ? "Closest official record" : "Evidence"}</h3><p>${v.official_date ? `${esc(v.official_date)} · ${esc(v.official_title)} · ` : ""}${source}</p>${v.quote ? `<blockquote>${esc(v.quote)}</blockquote>` : ""}</div>`
       : "";
     const miss = status === "unverified" && v.rate_date_miss;
     const missDate = miss && new Date(`${miss.date}T00:00:00Z`).toLocaleDateString("en-GB", { dateStyle: "medium", timeZone: "UTC" });
@@ -498,25 +524,21 @@ $("#feed-form").onsubmit = async (ev) => {
     const english = duplicate || (v.already_reflected ? `Already reflected in ${record}.` : v.official_date
       ? `Verified · ${v.official_date} · ${v.official_title}` : `${status}${reasons.length ? ": " + reasons.join("; ") : ""}`);
     const diff = $("#diff");
-    diff.innerHTML = (duplicate ? `<div class="diff">${esc(duplicate)}</div>` : "") +
-      (r.duplicate ? "" : verified || `<div class="diff">${outcome}</div>`) +
-      `<div class="diff">
-        ${hindi ? `<p lang="hi">${esc(hindi)}</p>` : ""}
-        <button type="button" data-feed-speak="en" aria-label="Listen to the feed outcome in English">Listen</button>
+    diff.innerHTML = verdict(r, v, status, reasons, duplicate) +
+      `${hindi ? `<p lang="hi">${esc(hindi)}</p>` : ""}
+        <p class="speak"><button type="button" data-feed-speak="en" aria-label="Listen to the feed outcome in English">Listen</button>
         ${hindi ? '<button type="button" data-feed-speak="hi" lang="hi" aria-label="हिंदी में नतीजा सुनें">सुनें</button>' : ""}
-        <span class="sub" id="feed-speak-note" role="status"></span>
+        <span class="sub" id="feed-speak-note" role="status"></span></p>
       </div>` +
-      (r.duplicate ? "" :
+      (r.duplicate ? "" : verified +
       storedCheck +
       (miss ? `<div class="diff">RBI's last recorded decision: ${esc(missDate)}, ${esc(missMove)}${esc(miss.rate.toFixed(2))}% (${esc(miss.doc_id)}). If this is that decision, it is already reflected.</div>` : "") +
-      (!verified && record ? `<div class="diff">${v.already_reflected ? "" : `Official record ${source}`}${v.quote ? `<blockquote>${esc(v.quote)}</blockquote>` : ""}</div>` : "") +
       (!verified && r.fresh_official?.length ? `<div class="diff">Added ${r.fresh_official.length} new official record(s).</div>` : "") +
       (r.reflected ? renderReflected(r.reflected) : "") +
       (r.scenario ? renderScenario(r.scenario, r.status, v) : "") +
       (r.scenario_reason ? `<div class="diff">${esc(r.scenario_reason)}</div>` : "") +
       (r.changes || []).map((c) => `<div class="diff"><b>${esc(c.company)}</b> ${c.before == null ? "" : pct(c.before) + " → "}${pct(c.after)} · weight ${pct(c.weight_before)} → ${pct(c.weight_after)}<br>${esc(c.why)}</div>`).join("") +
-      (r.pending_note ? `<div class="diff">${esc(r.pending_note)}</div>` :
-        r.changes && !r.changes.length && !v.already_reflected ? `<div class="diff">No accepted evidence changed, so no forecast or weight moved.</div>` : ""));
+      "");
     const note = diff.querySelector("#feed-speak-note");
     diff.querySelector('[data-feed-speak="en"]').onclick = () => speak(english, "en-IN", note);
     if (hindi) diff.querySelector('[data-feed-speak="hi"]').onclick = () => speak(hindi, "hi-IN", note);
