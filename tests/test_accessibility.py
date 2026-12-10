@@ -163,6 +163,28 @@ def test_result_panels_explain_themselves():
     assert "<caption" in reflected and 'scope="col"' in reflected and "renderReflected(r.reflected)" in JS
 
 
+def test_forecast_table_says_which_rows_are_model_only():
+    assert ">model only</span>" in JS and 'id="forecast-note"' in (STATIC / "index.html").read_text(encoding="utf-8")
+    assert '$("#forecast-note").textContent = forecastNote()' in JS and "no edge (Brier" in JS
+
+
+def test_price_metrics_show_as_percentages_only_where_cited():
+    assert 'NOT_PERCENT = new Set(["beta_60d", "volume_z", "vol_ratio"])' in JS
+    assert "asPercent(part, metricValues(citedIds(" in JS
+    assert "asPercent(x.text, metricValues([x.claim_id]))" in JS
+    assert "${fraction(m.value)} (${m.value})" in JS
+
+
+def test_voice_and_hindi_summary_are_client_side_and_never_automatic():
+    company = JS.split("async function openCompany", 1)[1].split("async function showClaim", 1)[0]
+    for needle in ("speechSynthesis", "en-IN", "hi-IN", 'lang="hi"', "speechSynthesis.cancel()"):
+        assert needle in JS, needle
+    assert 'aria-label="Listen to this summary in English"' in company and 'aria-label="हिंदी में सुनें"' in company
+    assert "speechSynthesis.speak(" not in company and ".onclick = () => speak(" in company  # only on a click
+    assert "No ${lang} voice was found" in JS and "This browser cannot read aloud" in JS
+    assert "fetch(" not in JS.split("function speak", 1)[1].split("// A trigger or objection", 1)[0]
+
+
 def test_only_latest_company_request_updates_panel():
     company = JS.split("async function openCompany", 1)[1].split("async function showClaim", 1)[0]
     guard = "if (request !== companyRequest) return;"

@@ -73,7 +73,7 @@ function renderForecasts() {
       <th scope="row"><button type="button" class="open" aria-label="Open research for ${esc(f.company)}">${esc(f.company)}</button>
         ${f.error ? `<span class="pill warn" title="${esc(f.error_detail)}">Re-run failed</span>` : ""}</th>
       <td>${esc(f.sector)}</td>
-      <td><span class="prob">${bar(f.p)} <b>${pct(f.p)}</b>${f.adj ? ` <span class="pill ${f.adj > 0 ? "ok" : "bad"}"><span aria-hidden="true">${f.adj > 0 ? "▲" : "▼"}</span> agents ${f.adj > 0 ? "raised" : "lowered"}</span>` : ""}</span></td>
+      <td><span class="prob">${bar(f.p)} <b>${pct(f.p)}</b>${f.adj ? ` <span class="pill ${f.adj > 0 ? "ok" : "bad"}"><span aria-hidden="true">${f.adj > 0 ? "▲" : "▼"}</span> agents ${f.adj > 0 ? "raised" : "lowered"}</span>` : ` <span class="pill" title="No verified evidence was strong enough to move it">model only</span>`}</span></td>
       <td>${f.weight ? pct(f.weight) : "<span class='sub'>not held</span>"}</td>
       <td class="hide-sm">${esc(f.headline)}</td></tr>`).join("");
   // One delegated handler: a click anywhere on a row, or Enter/Space on its button, opens the company once.
@@ -81,7 +81,19 @@ function renderForecasts() {
     const tr = e.target.closest("tr[data-c]");
     if (tr) companySelection = openCompany(tr.dataset.c);
   };
+  $("#forecast-note").textContent = forecastNote();
   $("#forecasts").closest("section").setAttribute("aria-busy", "false");
+}
+
+// Why most rows look alike, computed from the page's own data so it cannot drift from the numbers.
+function forecastNote() {
+  const rows = STATE.forecasts, plain = rows.filter((f) => !f.adj), c = STATE.calibration;
+  if (!plain.length || !c) return "";
+  const middle = plain.map((f) => f.p).sort((a, b) => a - b)[Math.floor(plain.length / 2)];
+  const edge = c.brier_final >= c["brier_coin_0.5"]
+    ? `on held-out history the price model had no edge (Brier ${c.brier_final.toFixed(4)} against ${c["brier_coin_0.5"].toFixed(4)} for always saying 50%)`
+    : `on held-out history the price model beat always saying 50% (Brier ${c.brier_final.toFixed(4)} against ${c["brier_coin_0.5"].toFixed(4)})`;
+  return `${plain.length} of ${rows.length} rows say "model only" and sit near ${pct(middle)} on purpose: ${edge}, so only verified filings or corroborated news move a forecast (${rows.length - plain.length} of ${rows.length} moved).`;
 }
 
 function claimFor(id) {
@@ -92,14 +104,61 @@ function metricFor(id) {
   return CURRENT?.metrics.find((x) => x.company === CURRENT.forecast.company && x.metric_id === id);
 }
 
+// Price metrics are stored as fractions (-0.1077 is -10.8%). A number is shown as a percentage only when it equals,
+// to rounding, a fraction metric that its own sentence or claim cites. The source dialog keeps the raw value.
+const NOT_PERCENT = new Set(["beta_60d", "volume_z", "vol_ratio"]);
+const fraction = (v) => `${v > 0 ? "+" : ""}${(v * 100).toFixed(1)}%`;
+const citedIds = (reference) => (claimFor(reference) || metricFor(reference) ? [reference] : reference.split(/[\s,]+/));
+const metricValues = (ids) => ids
+  .flatMap((id) => (claimFor(id) ? claimFor(id).metric_ids : metricFor(id) ? [id] : []))
+  .map(metricFor).filter((m) => m && !NOT_PERCENT.has(m.metric_id.split(":").pop())).map((m) => m.value);
+const asPercent = (text, values) => (values.length
+  ? text.replace(/(?<![\w.])[+−-]?\d+\.\d{2,}(?![\w%])/g, (n) => {
+    const v = parseFloat(n.replace("−", "-"));
+    return values.some((x) => Math.abs(x - v) <= 5e-5) ? fraction(v) : n;
+  }) : text);
+
 function withCites(text) {
-  return String(text ?? "").split(/(\[[^\[\]\r\n]+\])/).map((part, index) => {
-    if (index % 2 === 0) return esc(part);
+  const parts = String(text ?? "").split(/(\[[^\[\]\r\n]+\])/);
+  return parts.map((part, index) => {
+    // The citation after a sentence says which metrics its numbers come from.
+    if (index % 2 === 0) return esc(parts[index + 1] ? asPercent(part, metricValues(citedIds(parts[index + 1].slice(1, -1).trim()))) : part);
     const reference = part.slice(1, -1).trim();
-    const ids = claimFor(reference) || metricFor(reference) ? [reference] : reference.split(/[\s,]+/);
+    const ids = citedIds(reference);
     if (!ids.every((id) => claimFor(id) || metricFor(id))) return esc(part);
     return ids.map((id) => `<button type="button" class="cite" data-claim="${esc(id)}" aria-label="Show the source of ${esc(id)}">${esc(id.slice(id.lastIndexOf(":") + 1))}</button>`).join(" ");
   }).join("");
+}
+
+// Reading aloud uses the browser's own voices: no server, no model call, and never automatic.
+const CAN_SPEAK = "speechSynthesis" in window;
+
+function speak(text, lang, note) {
+  if (!CAN_SPEAK) { note.textContent = "This browser cannot read aloud. The text above is the same summary."; return; }
+  speechSynthesis.cancel();
+  const voice = speechSynthesis.getVoices().find((v) => v.lang.replace("_", "-") === lang)
+    || speechSynthesis.getVoices().find((v) => v.lang.toLowerCase().startsWith(lang.slice(0, 2)));
+  note.textContent = voice ? "" : `No ${lang} voice was found on this device, so the browser's default voice may read it badly. The text above is the same summary.`;
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = lang;
+  if (voice) u.voice = voice;
+  speechSynthesis.speak(u);
+}
+
+// The same text without the citation buttons, with metric fractions read as percentages.
+function spoken(text) {
+  const parts = String(text ?? "").split(/(\[[^\[\]\r\n]+\])/);
+  return parts.map((part, i) => (i % 2 ? "" : parts[i + 1] ? asPercent(part, metricValues(citedIds(parts[i + 1].slice(1, -1).trim()))) : part))
+    .join("").replace(/\s+/g, " ").replace(/\s+([.,;:!?])/g, "$1").trim();
+}
+
+// A fixed Hindi template over the forecast's own numbers (Western digits). No translation model, so nothing goes stale.
+function hindiSummary(f, company) {
+  const base = Math.round(f.p_base * 100), now = Math.round(f.p_final * 100);
+  const who = f.adjustment === 0
+    ? "यह केवल सांख्यिकीय मॉडल का अंदाज़ा है; कोई सत्यापित सबूत इसे बदलने के लिए काफ़ी मज़बूत नहीं था।"
+    : `सांख्यिकीय मॉडल का अपना अंदाज़ा ${base}% था; सत्यापित सबूतों के आधार पर एजेंटों ने इसे ${f.adjustment > 0 ? "बढ़ाकर" : "घटाकर"} ${now}% किया।`;
+  return `${company}: अगले लगभग 4 हफ़्तों में NIFTY 50 से बेहतर प्रदर्शन करने की संभावना ${now}% है। यह मुनाफ़े की संभावना नहीं है; दोनों गिर सकते हैं। ${who} यह सिर्फ़ पेपर ट्रेडिंग है, निवेश सलाह नहीं।`;
 }
 
 // A trigger or objection the judge left empty is filled by the desk from its own numbers; say so.
@@ -107,6 +166,7 @@ const computedNote = (f, field) => (f.computed || []).includes(field) ? ' <span 
 
 async function openCompany(c, { focus = true } = {}) {
   const request = ++companyRequest;
+  if (CAN_SPEAK) speechSynthesis.cancel();
   const sec = $("#company");
   try {
     if (focus) announce(`Loading research for ${c}.`);
@@ -128,7 +188,11 @@ async function openCompany(c, { focus = true } = {}) {
       <div class="lead">
         <div><div class="big">${pct(f.p_final)}</div><div class="sub">chance to do better than the NIFTY 50 over about 4 weeks. Both can fall: this is not a chance of profit.</div></div>
         <div class="lead-text"><h3>${withCites(e.headline)}</h3><p>${withCites(e.plain || f.thesis)}</p>
-        <p class="sub">${withCites(e.risk_note)}</p></div></div>
+        <p class="sub">${withCites(e.risk_note)}</p>
+        <p><button type="button" data-speak="en" aria-label="Listen to this summary in English">Listen</button>
+          <button type="button" data-speak="hi" lang="hi" aria-label="हिंदी में सुनें">सुनें</button>
+          <span class="sub" id="speak-note"></span></p>
+        <div lang="hi" id="hindi"><h3 lang="hi">हिंदी में सार</h3><p lang="hi">${esc(hindiSummary(f, c))}</p></div></div></div>
       <h3>The debate</h3>
       <div class="views">${f.views.map((v) => `<div class="view"><div class="who">${esc(v.agent)}
         <span class="pill ${v.stance === "up" ? "ok" : v.stance === "down" ? "bad" : ""}">${esc(v.stance)}</span></div>
@@ -140,9 +204,12 @@ async function openCompany(c, { focus = true } = {}) {
         <dt>Adjustment cap</dt><dd>the agents may move the model by at most ${capPoints(f.p_base, f.adjustment_cap).toFixed(1)} points up or ${(-capPoints(f.p_base, -f.adjustment_cap)).toFixed(1)} points down here (${f.adjustment_cap.toFixed(2)} on the log-odds scale) · ${esc(f.adjustment_reason)}</dd></dl>
       ${d.dropped_text.length ? `<p class="sub">${d.dropped_text.length} agent sentences removed by the citation check</p>` : ""}
       <h3 class="mt">Claims (${verified.length} verified, ${dropped.length} dropped)</h3>
-      <ul class="claims">${verified.map((x) => `<li>${withCites(`[${x.claim_id}]`)} ${esc(x.text)}</li>`).join("")}
+      <ul class="claims">${verified.map((x) => `<li>${withCites(`[${x.claim_id}]`)} ${esc(asPercent(x.text, metricValues([x.claim_id])))}</li>`).join("")}
         ${dropped.map((x) => `<li class="dropped-claim">unverified · ${esc(x.failure)}</li>`).join("")}</ul>`;
     sec.querySelectorAll(".cite").forEach((b) => (b.onclick = () => showClaim(b.dataset.claim)));
+    const note = sec.querySelector("#speak-note");
+    sec.querySelector('[data-speak="en"]').onclick = () => speak(`${spoken(e.headline)}. ${spoken(e.plain || f.thesis)}`, "en-IN", note);
+    sec.querySelector('[data-speak="hi"]').onclick = () => speak(hindiSummary(f, c), "hi-IN", note);
     sec.setAttribute("aria-busy", "false");
     if (focus) {
       sec.scrollIntoView({ behavior: REDUCED_MOTION.matches ? "auto" : "smooth", block: "start" });
@@ -223,7 +290,8 @@ async function showClaim(id) {
   const metrics = metric ? [metric] : claim.metric_ids.map(metricFor).filter(Boolean);
   for (const m of metrics) {
     const entry = document.createElement("p");
-    entry.textContent = `${m.metric_id} = ${m.value}\n${m.formula}\n${m.window}`;
+    const shown = NOT_PERCENT.has(m.metric_id.split(":").pop()) ? `${m.value}` : `${fraction(m.value)} (${m.value})`;
+    entry.textContent = `${m.metric_id} = ${shown}\n${m.formula}\n${m.window}`;
     body.append(entry);
   }
   $("#source").showModal();

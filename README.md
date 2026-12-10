@@ -47,7 +47,7 @@ feed (filings, results, calls, macro, news, social)
 | 4 | Cites everything | `desk/verify.py` `check_claim`; UI opens the passage with the quote highlighted | `outputs/citations_report.json` |
 | 5 | Rejects manipulation | `desk/guard.py` `screen` (injection, origin dedup, corroboration, hype) | `outputs/manipulation_log.json` |
 | 6 | Manages risk | `desk/portfolio.py` `build`, `checks`, `stress`, `backtest` | `outputs/portfolio.csv`, `outputs/portfolio.json` |
-| 7 | Explains simply | `desk/agents.py` `explain`, web app | company pages in the app |
+| 7 | Explains simply, with voice and Hindi | `desk/agents.py` `explain`, web app (`hindiSummary`, `speak`) | company pages: plain-English text, a fixed-template Hindi summary built from the forecast's own numbers, and Listen / सुनें buttons that use the browser's voices (no server call, no model call, never automatic) |
 | 8 | Stays within guardrails | guardrail prompt, advice-language filter in `faithful_text`, paper-only portfolio | banner on every page |
 
 ## Why the forecasts are honest (calibration)
