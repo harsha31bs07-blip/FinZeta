@@ -233,19 +233,7 @@ def verify_official(doc: Document, pool: list[Document], as_of: dt.date | None =
     if doc.kind == Kind.SOCIAL:
         return None
     as_of = as_of or doc.date
-    cutoff = as_of
-    receipt = doc.meta.get("added_live")
-    if isinstance(receipt, str):
-        try:
-            received = dt.datetime.fromisoformat(receipt.replace("Z", "+00:00"))
-        except ValueError:
-            pass
-        else:
-            if received.tzinfo is None:
-                received = received.replace(tzinfo=dt.timezone.utc)
-            india = dt.timezone(dt.timedelta(hours=5, minutes=30), "Asia/Kolkata")
-            # Live, the receipt day is never before the price date; the synthetic test market is dated ahead of it.
-            cutoff = max(as_of, received.astimezone(india).date())
+    cutoff = guard.effective_event_date(doc, as_of)
     official = [c for c in official_docs(doc, pool) if c.date <= cutoff]
     text = guard.normalize(doc.title + " " + doc.text)
     rate_item = is_rate_item(doc)
@@ -262,7 +250,7 @@ def verify_official(doc: Document, pool: list[Document], as_of: dt.date | None =
     corroborating = set()
     if severe:
         for c in official:
-            denied, affirmed = guard.official_event(doc, c, severe, mild)
+            denied, affirmed = guard.official_event(doc, c, severe, mild, event_date=cutoff)
             if denied:
                 return None
             if affirmed:

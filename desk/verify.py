@@ -13,7 +13,8 @@ NSE_ANNOUNCEMENTS = "https://www.nseindia.com/companies-listing/corporate-filing
 _NUMBER = r"[-+]?\d[\d,]*(?:\.\d+)?"
 _NUM = re.compile(rf"(?<![\w.]){_NUMBER}")
 _RUPEE_PREFIX = r"₹|\b(?:rs\.?|inr)"
-_RUPEE_UNIT = r"(?:lakhs?|lacs?|crores?|cr)\b"
+_RUPEE_UNIT = r"(?:lakhs?|lacs?|crores?|cr|millions?|billions?)\b"
+_RUPEE_SCALES = {"l": 100_000, "c": 10_000_000, "m": 1_000_000, "b": 1_000_000_000}
 _FIGURE = re.compile(
     rf"(?:(?P<currency>{_RUPEE_PREFIX})\s*)?"
     rf"(?P<number>(?(currency)|(?<![\w.])){_NUMBER})(?:\s*(?P<unit>{_RUPEE_UNIT}))?",
@@ -141,7 +142,7 @@ def _amount_scale(figure: re.Match) -> int:
     """Return the multiplier for a rupee amount, or zero for an unqualified number."""
     unit = figure["unit"]
     if unit:
-        return 100_000 if unit.lower().startswith("l") else 10_000_000
+        return _RUPEE_SCALES[unit[0].lower()]
     return int(bool(figure["currency"]))
 
 

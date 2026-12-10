@@ -567,8 +567,6 @@ class Desk:
             info.update(official_date=record.date.isoformat(), official_title=record.title)
             record = record.model_copy(update={"meta": {**record.meta, "live_quote": match.quote}})
             return doc, [record]
-        if info["live"] and info["live"].get("error"):
-            doc = doc.model_copy(update={"meta": {**doc.meta, "source_unreachable": True}})
         if not is_rate_item(doc):
             sev, mild = guard.categories(doc.title + " " + doc.text)
             # A relevant clarification can answer a claim without admitting the submission as evidence.
@@ -592,6 +590,22 @@ class Desk:
             ),
             None,
         )
+
+    def _pending_record_analyses(self, doc_id: str, evidence_keys: dict[str, str]) -> list[str]:
+        """Find forecasts still awaiting a successful analysis with this live record."""
+        record = self.store.docs[doc_id]
+        if "live_quote" not in record.meta:
+            return []
+        pending = []
+        for company, key in evidence_keys.items():
+            if record.company not in (None, company):
+                continue
+            result = self.results.get(company)
+            if result and not result.error and result.evidence_key == key and self._current(result):
+                continue
+            if any(d.doc_id == doc_id for d, _ in self._evidence(company)[0]):
+                pending.append(company)
+        return pending
 
     def add_item(self, doc: Document, emit: Callable[[str], None] = print) -> dict:
         """Screen a new document, add it to the store and re-run the companies it affects."""
@@ -628,15 +642,15 @@ class Desk:
             before_w = self.weights.copy()
             rate_records = self._official(doc) if move else []
             before_keys = {c: self._evidence(c)[1] for c in self.companies}
+            retry = []
+            if check.get("already_reflected"):
+                retry = self._pending_record_analyses(check["verified_by"], before_keys)
+                check["already_reflected"] = not retry
             old = {k: v.status for k, v in self.screening.items()}
             for d in [doc, *fresh]:
                 self.m.docs.append(d)
                 self.store.add(d)
             screening = self.screening = guard.screen(self.m.docs, injections=injections)
-            for d in self.m.docs:
-                if d.meta.get("source_unreachable"):
-                    screening[d.doc_id].status = DocStatus.UNVERIFIED
-                    screening[d.doc_id].reasons.insert(0, "source unreachable")
             affected = [c for c in self.companies if self._evidence(c)[1] != before_keys[c]]
             for c in affected:
                 self._revisions[c] = self._revisions.get(c, 0) + 1
@@ -646,8 +660,12 @@ class Desk:
             status, reasons = "historical", [f"historical filing {check['historical_doc']} predates this submission"]
         elif check.get("already_reflected"):
             status, reasons = "already reflected", [f"already reflected in {check['verified_by']}"]
+        elif retry:
+            reasons = [f"verified against official document {check['verified_by']}"]
         elif check["verified_by"]:
             reasons = [f"verified against new official document {check['verified_by']}"]
+        elif s.status == DocStatus.UNVERIFIED and check["live"] and check["live"].get("error"):
+            reasons = ["source unreachable", *reasons]
         elif doc.kind == Kind.SOCIAL and s.status == DocStatus.ACCEPTED:
             status, reasons = "noted", ["social posts are sentiment only and never enter the evidence"]
         emit(f"screen: {status}" + (f" - {'; '.join(reasons)}" if reasons else ""))
@@ -696,7 +714,7 @@ class Desk:
                 scenario_fields["scenario_reason"] = reason
                 emit(f"No rate {direction} scenario: {reason}")
         order = sorted(
-            affected,
+            dict.fromkeys([*affected, *retry]),
             key=lambda c: (
                 c != doc.company,
                 self.rate_sens.get(str(self.m.sector.get(c, "")), 0.0)
@@ -705,14 +723,15 @@ class Desk:
             ),
         )
         now, later = order[:LIVE_FULL], order[LIVE_FULL:]
-        if not affected:
+        if not order:
             emit("no accepted evidence changed: forecasts and portfolio stay exactly as they were")
         current = self._finish_analyses([self.analyse(c, emit) for c in now])
         for r in current:
             self.explain(r.company, r)
         with self.lock:
             completed = [r for r in current if self._current(r)]
-            failures = sorted({r.error.split(" at ", 1)[0] for r in completed if r.error}) if verified_fresh else []
+            verified_refresh = verified_fresh or bool(retry)
+            failures = sorted({r.error.split(" at ", 1)[0] for r in completed if r.error}) if verified_refresh else []
             changes = [
                 {
                     "company": r.company,
@@ -723,7 +742,7 @@ class Desk:
                     "why": (r.forecast.thesis or "").strip() or "No thesis was produced for this forecast.",
                 }
                 for r in completed
-                if not (verified_fresh and r.error)
+                if not (verified_refresh and r.error)
             ]
         entry = {
             "doc_id": doc.doc_id,

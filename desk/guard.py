@@ -436,9 +436,27 @@ def _event_statements(report: Document, official: Document) -> list[str]:
     return matched
 
 
-def official_event(report: Document, official: Document, sev: list[str], mild: list[str]) -> tuple[bool, bool]:
+def effective_event_date(report: Document, as_of: dt.date | None = None) -> dt.date:
+    """Use the later of the reference date and the India-time receipt day."""
+    day = as_of or report.date
+    receipt = report.meta.get("added_live")
+    if not isinstance(receipt, str):
+        return day
+    try:
+        received = dt.datetime.fromisoformat(receipt.replace("Z", "+00:00"))
+    except ValueError:
+        return day
+    if received.tzinfo is None:
+        received = received.replace(tzinfo=dt.timezone.utc)
+    india = dt.timezone(dt.timedelta(hours=5, minutes=30), "Asia/Kolkata")
+    return max(day, received.astimezone(india).date())
+
+
+def official_event(
+    report: Document, official: Document, sev: list[str], mild: list[str], *, event_date: dt.date | None = None
+) -> tuple[bool, bool]:
     """Return (denied, affirmed): whether an official document from the same week denies or confirms the report."""
-    if abs((official.date - report.date).days) > EVENT_WINDOW_DAYS:
+    if abs((official.date - (event_date or effective_event_date(report))).days) > EVENT_WINDOW_DAYS:
         return False, False
     if sev:
         statements = _event_statements(report, official)

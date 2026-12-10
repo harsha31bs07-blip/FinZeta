@@ -1,12 +1,15 @@
 import datetime as dt
+import threading
+import time
 
 import pandas as pd
 import pytest
 
-from desk.live import verify_official
+from desk.live import fetch_official, verify_official
 from desk.llm import LLM
 from desk.pipeline import Desk
-from desk.schemas import Document, Kind
+from desk.schemas import DocStatus, Document, Kind
+from desk.sources import nse
 
 from .synthetic import fake_llm, market
 
@@ -60,6 +63,55 @@ def test_missing_receipt_falls_back_to_price_date():
     assert verify_official(doc, [official, later], PRICE_DATE).doc == official
 
 
+def test_same_day_cfo_resignation_uses_receipt_for_corroboration():
+    quote = "The CFO of S03 has resigned with immediate effect."
+    official = Document(
+        doc_id="NSE-CFO", kind=Kind.FILING, company="S03", source="NSE", date=dt.date(2026, 12, 18), text=quote
+    )
+    doc = Document(
+        doc_id="LIVE-CFO",
+        kind=Kind.FILING,
+        company="S03",
+        source="judge",
+        date=PRICE_DATE,
+        text=quote,
+        meta={"added_live": "2026-12-17T19:00:00Z"},
+    )
+    match = verify_official(doc, [official], PRICE_DATE)
+    assert match is not None and match.doc == official and match.quote == quote and not match.historical
+
+
+def test_nse_keeps_announcements_when_one_attachment_fails(monkeypatch):
+    summary = "S03 declared an interim dividend of 5 rupees per share."
+    rows = [
+        {
+            "seq_id": "1",
+            "symbol": "S03",
+            "an_dt": "18-Dec-2026 16:00:00",
+            "desc": "Dividend",
+            "attchmntText": summary,
+        },
+        {
+            "seq_id": "2",
+            "symbol": "S03",
+            "an_dt": "18-Dec-2026 15:00:00",
+            "desc": "Board Meeting",
+            "attchmntText": "The board will meet next week.",
+            "attchmntFile": "https://nsearchives.nseindia.com/unavailable.pdf",
+        },
+    ]
+
+    def unavailable(*args, **kwargs):
+        raise TimeoutError("attachment timed out")
+
+    monkeypatch.setattr(nse.Nse, "_prime", lambda self: None)
+    monkeypatch.setattr(nse.Nse, "announcements", lambda *args: rows)
+    monkeypatch.setattr(nse, "get", unavailable)
+    good, failed = fetch_official(nse.live_filings, "S03", time.monotonic() + 5, threading.Semaphore(1))
+    assert good.text == summary and "pdf_error" not in good.meta
+    assert failed.text == rows[1]["attchmntText"] and "attachment timed out" in failed.meta["pdf_error"]
+
+
 @pytest.fixture
 def desk(monkeypatch):
     m = market()
@@ -71,6 +123,58 @@ def desk(monkeypatch):
     d.run_all(emit=lambda _: None)
     monkeypatch.setattr("desk.pipeline.LIVE_FULL", len(d.companies))
     return d
+
+
+def test_later_nse_filing_clears_outage_from_current_screening(desk, monkeypatch):
+    quote = "The CFO of S03 has resigned with immediate effect."
+    official = Document(
+        doc_id="NSE-CFO", kind=Kind.FILING, company="S03", source="NSE", date=dt.date(2026, 12, 11), text=quote
+    )
+    report = submission().model_copy(
+        update={"doc_id": "LIVE-CFO-NEWS", "kind": Kind.NEWS, "company": "S03", "text": quote}
+    )
+
+    def timeout(_company):
+        raise TimeoutError("NSE unreachable")
+
+    monkeypatch.setattr(desk, "live_check", timeout)
+    first = desk.add_item(report)
+    assert first["status"] == "unverified" and first["reasons"][0] == "source unreachable"
+
+    monkeypatch.setattr(desk, "live_check", lambda _: [official])
+    second = desk.add_item(report.model_copy(update={"doc_id": "LIVE-CFO-FILING", "kind": Kind.FILING}))
+    assert second["verification"]["verified_by"] == official.doc_id
+    assert report.doc_id in second["re_screened"]
+    verdict = desk.screening[report.doc_id]
+    assert verdict.status == DocStatus.ACCEPTED
+    assert verdict.reasons == [f"corroborated by official document {official.doc_id}"]
+    assert desk.feed_log[-2]["verification"]["live"]["error"] == "TimeoutError: NSE unreachable"
+
+
+def test_verified_filing_resubmission_retries_pending_forecast(desk, monkeypatch):
+    quote = "S03 declared an interim dividend of 5 rupees per share."
+    official = Document(
+        doc_id="NSE-DIVIDEND", kind=Kind.FILING, company="S03", source="NSE", date=dt.date(2026, 12, 11), text=quote
+    )
+    doc = submission().model_copy(
+        update={"doc_id": "LIVE-DIVIDEND", "kind": Kind.FILING, "company": "S03", "text": quote}
+    )
+    monkeypatch.setattr(desk, "live_check", lambda _: [official])
+    replay, desk.llm = desk.llm, LLM()
+    desk.llm.cache.clear()
+    first = desk.add_item(doc)
+    assert "New forecast pending" in first["pending_note"] and desk.results["S03"].error
+
+    retry = desk.add_item(doc.model_copy(update={"doc_id": "RETRY-DIVIDEND", "text": f"Filing: {quote}"}))
+    assert retry["status"] == "accepted" and retry["re_analysed"] == ["S03"]
+    assert "New forecast pending" in retry["pending_note"] and retry["changes"] == []
+
+    desk.llm = replay
+    recovered = desk.add_item(doc.model_copy(update={"doc_id": "RECOVER-DIVIDEND", "text": f"NSE filing: {quote}"}))
+    assert recovered["verification"]["verified_by"] == official.doc_id and recovered["fresh_official"] == []
+    assert recovered["re_analysed"] == ["S03"] and len(recovered["changes"]) == 1 and not desk.results["S03"].error
+    reflected = desk.add_item(doc.model_copy(update={"doc_id": "DONE-DIVIDEND", "text": f"Announcement: {quote}"}))
+    assert reflected["status"] == "already reflected" and reflected["re_analysed"] == []
 
 
 def test_verified_rbi_answer_survives_replay_miss(desk, monkeypatch):

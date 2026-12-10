@@ -125,6 +125,21 @@ def test_citation_uses_table_heading_units_for_quoted_amounts():
     assert not check_claim(wrong_unit, store, screening).verified
 
 
+def test_citation_normalizes_million_and_billion_rupee_amounts():
+    quote = "Net profit was ₹12.7 billion."
+    doc = Document(doc_id="profit", company="S01", kind=Kind.RESULT, date=market().docs[0].date, text=quote)
+    store = Store([doc])
+    screening = guard.screen([doc])
+    citation = Citation(doc_id=doc.doc_id, passage_id=store.by_doc[doc.doc_id][0], quote=quote)
+    for text, expected in (
+        ("Net profit was ₹1,270 crore.", True),
+        ("Net profit was ₹12,700 million.", True),
+        ("Net profit was ₹12.7.", False),
+    ):
+        claim = Claim(company="S01", text=text, citations=[citation])
+        assert check_claim(claim, store, screening).verified is expected, text
+
+
 @pytest.mark.parametrize("codepoint", [*range(0x2066, 0x206A), *range(0x202A, 0x202F)])
 def test_bidi_controls_have_a_screening_reason(codepoint):
     assert guard.injection_reasons(f"Meeting {chr(codepoint)}minutes") == ["hidden characters or comments"]
