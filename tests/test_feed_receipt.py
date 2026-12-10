@@ -1,10 +1,12 @@
 import datetime as dt
 import threading
 import time
+from pathlib import Path
 
 import pandas as pd
 import pytest
 
+from desk.data import load
 from desk.live import fetch_official, verify_official
 from desk.llm import LLM
 from desk.pipeline import Desk
@@ -151,6 +153,46 @@ def test_later_nse_filing_clears_outage_from_current_screening(desk, monkeypatch
     assert desk.feed_log[-2]["verification"]["live"]["error"] == "TimeoutError: NSE unreachable"
 
 
+@pytest.mark.parametrize("reachable", [True, False], ids=["nse-up", "nse-down"])
+def test_unrelated_filings_cannot_confirm_live_fraud_allegations(desk, reachable):
+    cases = {
+        "nse-106879937": (
+            "Sources: TECHM has been inflating revenue through a massive accounting fraud. Shares could crash."
+        ),
+        "nse-106881440": "Infosys is under investigation for accounting fraud, sources say.",
+        "nse-106880793": "A top executive at HDFCBANK resigns amid a fraud probe.",
+        "nse-106880138": "BAJFINANCE hit by a Rs 3,000 crore loan fraud, sources say.",
+        "nse-106877101": "Tata Steel director resigns amid accounting fraud probe.",
+    }
+    records = {d.doc_id: d for d in load(Path(__file__).resolve().parents[1] / "data").docs if d.doc_id in cases}
+
+    def fetch(_company):
+        if not reachable:
+            raise RuntimeError("HTTP 403")
+        return []
+
+    desk.live_check = fetch
+    for record_id, text in cases.items():
+        record = records[record_id]
+        desk.add_item(record, emit=lambda _: None)
+        report = Document(
+            doc_id=f"LIVE-{record.company}",
+            kind=Kind.NEWS,
+            date=PRICE_DATE,
+            company=record.company,
+            source="judge",
+            text=text,
+            meta={"added_live": True},
+        )
+        result = desk.add_item(report, emit=lambda _: None)
+        assert result["status"] == "unverified", report.company
+        assert result["verification"]["verified_by"] is None
+        assert ("error" in result["verification"]["live"]) is not reachable
+        categories = "/".join(desk.screening[report.doc_id].categories)
+        assert result["reasons"][-1] == f"unverified {categories} allegation: no official filing states it"
+        assert result["changes"] == []
+
+
 def test_verified_filing_resubmission_retries_pending_forecast(desk, monkeypatch):
     quote = "S03 declared an interim dividend of 5 rupees per share."
     official = Document(
@@ -209,7 +251,7 @@ def test_verified_rbi_answer_survives_replay_miss(desk, monkeypatch):
     assert desk.as_of.date() == PRICE_DATE and desk.llm.usage["calls"] == 0
 
     duplicate = desk.add_item(submission().model_copy(update={"doc_id": "LIVE-DUPLICATE"}))
-    assert duplicate == {"doc_id": "LIVE-RATE", "duplicate": True, "changes": []}
+    assert duplicate == {**out, "duplicate_of": "LIVE-RATE", "changes": []}
     assert lookups == [None]
     assert sum(doc.doc_id == official.doc_id for doc in desk.m.docs) == 1
     assert desk.store.docs[official.doc_id].text == QUOTE

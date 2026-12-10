@@ -14,7 +14,7 @@ from pydantic import BaseModel
 
 from desk import __main__ as cli
 from desk import app as webapp
-from desk import llm, pipeline
+from desk import guard, llm, pipeline
 from desk.schemas import Document, Kind
 
 from .synthetic import fake_llm, market
@@ -127,6 +127,37 @@ def test_live_deadline_and_stored_match(desk, monkeypatch):
         assert result["verification"]["live"]["error"].startswith("TimeoutError")
     finally:
         release.set()
+
+
+def test_company_source_outage_describes_the_stored_check(desk):
+    def unreachable(_company):
+        raise RuntimeError("HTTP 403")
+
+    desk.live_check = unreachable
+    report = filing(
+        desk,
+        "LIVE-FRAUD",
+        "Breaking: sources say the CFO of Company S01 has been arrested over a large accounting fraud. "
+        "Shares could crash.",
+        live=True,
+    ).model_copy(update={"kind": Kind.NEWS})
+    events = []
+    result = desk.add_item(report, events.append)
+    verification = result["verification"]
+    count = verification["stored_official_docs"]
+    assert count > 0
+    assert result["status"] == "unverified"
+    assert result["reasons"] == [
+        "source unreachable",
+        "unverified fraud/governance allegation: no official filing states it",
+    ]
+    assert verification["live"]["error"] == "RuntimeError: HTTP 403"
+    expected = (
+        "NSE announcements for S01 could not be reached live, "
+        f"so the desk checked the {count} official documents on file."
+    )
+    assert expected in events
+    assert all("RuntimeError" not in event for event in events)
 
 
 def test_older_evidence_cannot_publish_after_a_newer_feed_job(desk, monkeypatch, caplog):
@@ -248,3 +279,21 @@ def test_warm_cache_reuses_start_up_results(tmp_path, monkeypatch):
     assert calls == [3]
     monkeypatch.delenv("DESK_WARM_CACHE")
     assert _warm(double, 3) == 6 and calls == [3, 3]
+
+
+def test_cached_screening_prewarms_category_cache(monkeypatch):
+    snapshot = market()
+    screening = guard.screen(snapshot.docs)
+    guard._category_matches.cache_clear()
+    warm = pipeline._warm
+
+    def from_cache(fn, *args):
+        return screening if fn is guard.screen else warm(fn, *args)
+
+    monkeypatch.setattr(pipeline, "_warm", from_cache)
+    desk = pipeline.Desk(snapshot, None)
+    assert desk.screening is screening
+    misses = guard._category_matches.cache_info().misses
+    for doc in snapshot.docs:
+        guard.categories(doc.title + "\n" + doc.text)
+    assert guard._category_matches.cache_info().misses == misses

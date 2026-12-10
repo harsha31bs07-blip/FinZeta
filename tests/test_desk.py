@@ -177,7 +177,9 @@ def test_same_item_twice_has_no_effect(desk):
         kind=Kind.MACRO,
         date=desk.store.docs["S01-R1"].date,
         source="RBI",
-        text="The RBI raised the repo rate by 50 basis points to 7.50% to fight inflation.",
+        text="The RBI raised the repo rate by 50 basis points to 7.50% at its meeting.",
     )
-    out = desk.add_item(doc, emit=lambda m: None)
-    assert out.get("duplicate")
+    first = desk.add_item(doc, emit=lambda m: None)
+    repeat = desk.add_item(doc.model_copy(update={"doc_id": "LIVE-HIKE-3"}), emit=lambda m: None)
+    assert first["changes"]
+    assert repeat == {**first, "duplicate_of": doc.doc_id, "changes": []}

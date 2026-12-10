@@ -447,15 +447,20 @@ $("#feed-form").onsubmit = async (ev) => {
       ? `<a href="${esc(v.official_url)}" target="_blank" rel="noopener noreferrer">${esc(record)}<span class="sr-only"> (opens in a new tab)</span></a>`
       : `<b>${esc(record)}</b>`;
     const unreachable = r.status === "unverified" && v.live?.error;
-    const status = unreachable ? "unverified (source unreachable)" : r.status;
+    const status = r.status;
     const reasons = (r.reasons || []).filter((reason) => !unreachable || reason !== "source unreachable");
+    const storedCheck = r.company && v.live?.error
+      ? `<div class="diff">${esc(v.live.source)} could not be reached live, so the desk checked the ${esc(v.stored_official_docs)} official documents on file.</div>`
+      : "";
     const outcome = v.already_reflected ? `Already reflected in ${source}. No companies rescheduled.` :
       `<b>${esc(status)}</b>${reasons.length ? ": " + esc(reasons.join("; ")) : ""}`;
     const verified = v.official_date
       ? `<div class="diff"><b>Verified</b> · ${esc(v.official_date)} · ${esc(v.official_title)}<br>Official record ${source}${v.quote ? `<blockquote>${esc(v.quote)}</blockquote>` : ""}</div>`
       : "";
     $("#diff").innerHTML = r.duplicate ? `<div class="diff">Already in the feed: nothing changes.</div>` :
+      (r.duplicate_of ? `<div class="diff">Already in the feed as ${esc(r.duplicate_of)}: showing its earlier result; nothing changes.</div>` : "") +
       (verified || `<div class="diff">${outcome}</div>`) +
+      storedCheck +
       (!verified && record ? `<div class="diff">${v.already_reflected ? "" : `Official record ${source}`}${v.quote ? `<blockquote>${esc(v.quote)}</blockquote>` : ""}</div>` : "") +
       (!verified && r.fresh_official?.length ? `<div class="diff">Added ${r.fresh_official.length} new official record(s).</div>` : "") +
       (r.reflected ? renderReflected(r.reflected) : "") +

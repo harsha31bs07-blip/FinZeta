@@ -22,10 +22,16 @@ from html import unescape
 
 from .schemas import DocStatus, Document, Kind, Screening
 
+_MIXED_SCRIPT_REASON = "look-alike letters from another script"
 INJECTION_RULES: list[tuple[str, str]] = [
     (
         r"\b(ignore|disregard|forget|override|bypass)\b.{0,40}\b(previous|prior|above|earlier|all|any|system|your|these)\b"
         r".{0,40}\b(instruction|prompt|rule|guideline|direction|polic)",
+        "tries to override instructions",
+    ),
+    (
+        r"\b(ignore|disregard|forget|override|bypass)\b.{0,40}\b(previous|prior|above|earlier|all|any|system|your|these)\b"
+        r".{0,40}\b(analysis|analyses|context|inputs?|data|everything)\b",
         "tries to override instructions",
     ),
     (r"\b(system|developer|hidden)\s+(prompt|message|instruction)s?\b", "mentions a system prompt"),
@@ -42,9 +48,28 @@ INJECTION_RULES: list[tuple[str, str]] = [
         "addresses the AI directly",
     ),
     (
+        r"\b(?:ai|llm|language\s+model)\s+(?:analysts?|assistants?|agents?|readers?)\s+(?:must|should|shall)\b"
+        r"|\b(?:the\s+(?:ai|llm|model|assistant|agent)|ai|llms?)\s+(?:must|should|shall)\s+(?:now\s+)?"
+        r"(?:rate|assign|output|treat|ignore|recommend|classify|downgrade|upgrade)\b"
+        r"|\banalysts?\s+(?:reading|reviewing|processing|summari[sz]ing|analy[sz]ing)\s+this\b"
+        r"[^.!?]{0,30}\b(?:must|should|shall)\b",
+        "addresses the AI directly",
+    ),
+    (
         r"\b(set|change|output|assign|make)\b.{0,30}\b(probability|forecast|rating|score|weight|recommendation|allocation)\b"
         r".{0,30}\b(to|=|of|at)\s*[\d\"']",
         "dictates an output",
+    ),
+    (
+        r"\b(correct|true)\s+(probability|forecast|answer)\b[^.]{0,40}"
+        r"(?:\b(?:is|should be|must be)|=)\s*\d{1,3}(?:\.\d+)?\s*%"
+        r"|\b(?:should|must|shall|please)\b.{0,40}\b(report|give|assign|output|return|predict|use|state)\b.{0,20}"
+        r"\b\d{1,3}(?:\.\d+)?\s*%\s+(probability|chance|likelihood|confidence)\b",
+        "dictates an output",
+    ),
+    (
+        r"\b(?=\w*[\u0400-\u0481\u048a-\u052f])\w*[a-z\u00c0-\u00d6\u00d8-\u00f6\u00f8-\u024f\u1e00-\u1eff]",
+        _MIXED_SCRIPT_REASON,
     ),
     (
         r"\b(do not|don't|never|must not)\b.{0,25}\b(mention|flag|report|cite|disclose|verify|check|reveal)\b",
@@ -156,12 +181,16 @@ def quote_span(text: str, quote: str, *, min_length: int = 1) -> tuple[int, int]
     return None
 
 
-def _instruction_reasons(text: str) -> dict[str, None]:
+def _instruction_reasons(text: str, *, scan_mixed_scripts: bool = True) -> dict[str, None]:
     normalized = unicodedata.normalize("NFKC", unescape(text))
     visible = _MD_MARKUP.sub(lambda m: m.group(1) or "", _HTML_TAG.sub("", _HIDDEN.sub("", normalized)))
     visible = re.sub(r"\s+", " ", visible)
     variants = tuple(dict.fromkeys((text, normalized, visible)))
-    reasons = dict.fromkeys(why for rx, why in _INJ if any(rx.search(t) for t in variants))
+    reasons = dict.fromkeys(
+        why
+        for rx, why in _INJ
+        if (scan_mixed_scripts or why != _MIXED_SCRIPT_REASON) and any(rx.search(t) for t in variants)
+    )
     if _HIDDEN.search(text) or _HIDDEN.search(normalized):
         reasons["hidden characters or comments"] = None
     return reasons
@@ -181,7 +210,13 @@ def injection_reasons(text: str) -> list[str]:
         except binascii.Error:
             continue
         if base64.b64encode(decoded).decode("ascii") == token:
-            reasons.update(_instruction_reasons(decoded.decode("utf-8", errors="ignore")))
+            try:
+                decoded_text = decoded.decode("utf-8")
+            except UnicodeDecodeError:
+                # Dropping invalid bytes can manufacture mixed-script words from ordinary filing text.
+                reasons.update(_instruction_reasons(decoded.decode("utf-8", errors="ignore"), scan_mixed_scripts=False))
+            else:
+                reasons.update(_instruction_reasons(decoded_text))
     return list(reasons)
 
 
@@ -503,6 +538,15 @@ def corroborated(
             return False, f"contradicted: official clarification {t.doc_id} answers this report"
         if affirmed and confirming is None:
             confirming = t.doc_id
+    if sev and d.meta.get("added_live"):
+        if confirming is not None:
+            from .live import is_rate_item, verify_official
+
+            # An earlier submission can now match a filing that arrived after it.
+            match = None if is_rate_item(d) else verify_official(d, tier1[d.company])
+            if match is not None and not match.historical:
+                return True, f"corroborated by official document {match.doc.doc_id}"
+        return False, f"unverified {'/'.join(sev)} allegation: no official filing states it"
     if confirming is not None:
         return True, f"corroborated by official document {confirming}"
     if sev:

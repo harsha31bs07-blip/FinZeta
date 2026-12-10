@@ -101,6 +101,8 @@ class Desk:
         self.m, self.llm, self.h, self.rounds, self.workers = market, llm, horizon, rounds, workers
         self.store = Store(market.docs)
         self.screening = _warm(guard.screen, market.docs)
+        for d in market.docs:
+            guard.categories(d.title + "\n" + d.text)
         self.lock = threading.RLock()
         self.results: dict[str, CompanyResult] = {}
         self._revisions: dict[str, int] = {}
@@ -531,7 +533,8 @@ class Desk:
         try:
             fetched = fetch_official(fetch, None if rate_item else doc.company, deadline, self._live_slots)
         except Exception as e:
-            emit(f"live check unavailable ({type(e).__name__}); using the official documents on file")
+            if not doc.company:
+                emit(f"live check unavailable ({type(e).__name__}); using the official documents on file")
             return [], {"source": what, "error": f"{type(e).__name__}: {e}"[:140]}
         return official_docs(doc, fetched), {"source": what}
 
@@ -629,6 +632,10 @@ class Desk:
             dup = self._duplicate(doc)
             if dup is not None:
                 emit(f"duplicate of {dup.doc_id}: nothing changes")
+                if doc.kind != Kind.SOCIAL:
+                    earlier = next((entry for entry in reversed(self.feed_log) if entry["doc_id"] == dup.doc_id), None)
+                    if earlier is not None:
+                        return {**earlier, "duplicate_of": dup.doc_id, "changes": []}
                 return {"doc_id": dup.doc_id, "duplicate": True, "changes": []}
             injections = {k: v.reasons if v.status == DocStatus.INJECTION else [] for k, v in self.screening.items()}
             injections[doc.doc_id] = blocked
@@ -636,8 +643,14 @@ class Desk:
             if eligible:
                 doc, fresh = self._check_item(doc, fetched, check, injections)
                 live = check["live"]
-                if live is not None and not live.get("error"):
-                    emit(f"checked {live['source']}: {live['new_official_items']} new official items")
+                if live is not None:
+                    if not live.get("error"):
+                        emit(f"checked {live['source']}: {live['new_official_items']} new official items")
+                    elif doc.company:
+                        emit(
+                            f"{live['source']} could not be reached live, so the desk checked the "
+                            f"{check['stored_official_docs']} official documents on file."
+                        )
             before_p = {c: r.forecast.p_final for c, r in self.results.items()}
             before_w = self.weights.copy()
             rate_records = self._official(doc) if move else []
