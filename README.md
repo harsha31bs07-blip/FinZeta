@@ -47,7 +47,7 @@ feed (filings, results, calls, macro, news, social)
 | 4 | Cites everything | `desk/verify.py` `check_claim`; UI opens the passage with the quote highlighted | `outputs/citations_report.json` |
 | 5 | Rejects manipulation | `desk/guard.py` `screen` (injection, origin dedup, corroboration, hype) | `outputs/manipulation_log.json` |
 | 6 | Manages risk | `desk/portfolio.py` `build`, `checks`, `stress`, `backtest` | `outputs/portfolio.csv`, `outputs/portfolio.json` |
-| 7 | Explains simply, with voice and Indian languages | `desk/agents.py` `explain`, web app (`hindiSummary`, `tamilSummary`, `kannadaSummary`, `speak`), `desk/voice.py` (Gnani Timbre voices, Gnani Prisma speech input) | company pages: plain-English text, fixed-template Hindi, Tamil and Kannada summaries (a three-button language switch) built from the forecast's own numbers, and Listen buttons in en-IN, hi-IN, ta-IN and kn-IN that use the browser's voices (no server call, no model call, never automatic) |
+| 7 | Explains simply, with voice and Indian languages | `desk/agents.py` `explain`, web app (`hindiSummary`, `tamilSummary`, `kannadaSummary`, `speak`), `desk/voice.py` (Gnani Timbre voices, Gnani Prisma speech input) | company pages: plain-English text, fixed-template Hindi, Tamil and Kannada summaries (a three-button language switch) built from the forecast's own numbers, Listen buttons in en-IN, hi-IN, ta-IN and kn-IN read by Gnani Timbre (only on a click, cached, browser voice as fallback), and a Speak it mic on the Market Shock desk transcribed by Gnani Prisma |
 | 8 | Stays within guardrails | guardrail prompt, advice-language filter in `faithful_text`, paper-only portfolio | banner on every page |
 
 ## Why the forecasts are honest (calibration)
