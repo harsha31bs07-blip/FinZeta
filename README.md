@@ -13,7 +13,7 @@ risk-managed **paper** portfolio, then explains it in plain language.
 RBI policy releases, news feeds and five years of NIFTY 50 prices, kept in a compressed snapshot under `data/`
 (`python -m desk fetch` rebuilds it; while the app runs, items added to the live feed are checked against NSE and RBI
 live, and prices stay as of the snapshot). `outputs/` holds the batch run over all 50 companies, and `python -m pytest`
-runs 150 tests (the Market Shock drills and the web UI accessibility checks among them), mostly on a small **synthetic
+runs 165 tests (the Market Shock drills and the web UI accessibility checks among them), mostly on a small **synthetic
 test market** under `tests/` (made-up companies, used only by the tests and never reported as results), plus checks over
 the shipped snapshot and results (every verified citation must highlight its passage).
 
@@ -111,7 +111,9 @@ the next 20 trading days). The numbers are honest, including the unflattering on
 - **Market Shock drills** (`shocks.json`, `python -m desk shocks`): the fake Infosys fraud claim is held ("no official
   filing reports this event"); the poisoned filing is quarantined; a rate hike with no RBI record stays a what-if
   (sector reactions and stress tests), never evidence; the genuine hike matches RBI release `rbi-64116`, quotes its
-  operative sentence and is reported as already reflected in the snapshot. No forecast or weight moved in any drill.
+  operative sentence and is reported as already reflected in the snapshot, also when it is typed the way a headline words it
+  ("RBI hikes rates by 50 bps to 6% on Dec 4"); a wrong size, rate or date, or another central bank's move, does not match.
+  No forecast or weight moved in any drill.
 - **Paper portfolio** (`portfolio.json`): 11 holdings, 45% invested and 55% cash, every limit met (largest name 5%,
   largest sector 10.2%). The drawdown brake is on: the book fell more than 8% from its peak, and exposure stays halved
   until it recovers to within 4% (the Nov 13 backtest close was 4.7% below its peak, and the Dec 9 book carries that
@@ -128,7 +130,7 @@ the next 20 trading days). The numbers are honest, including the unflattering on
 
 ```bash
 pip install -r requirements-dev.txt
-python -m pytest -q                                  # 150 tests (synthetic test market and UI checks), no API key
+python -m pytest -q                                  # 165 tests (synthetic test market and UI checks), no API key
 
 python -m desk fetch --out data                      # refresh the snapshot from the live sources (about 10 minutes)
 python -m desk fetch --out data --only news rbi      # or only some sources: universe prices nse rbi news
@@ -140,7 +142,7 @@ DESK_OFFLINE=1 python -m desk serve --data data      # host blocks the exchanges
 ```
 
 In the web app, **Add to the feed, re-run live** accepts any item (news, social post, filing, results, call, RBI
-release). Presets fill in a rate hike, a rate cut, a fraud claim and a poisoned document. The desk screens the item
+release). Presets fill in a rate hike, a rate cut, the real Dec 4 RBI hike, a fraud claim and a poisoned document. The desk screens the item
 (about 1-2 s before any live check), re-analyses the companies whose evidence changed, rebuilds the portfolio and shows the before → after
 with the reason. The page answers as soon as the server starts, with the saved batch results, while the desk loads (the Docker image
 precomputes the corpus screening and the walk-forward fits at build time, so a cold start skips them).
