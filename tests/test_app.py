@@ -184,3 +184,11 @@ def test_job_store_prunes_oldest_finished_jobs(job_desk, monkeypatch):
     assert client.get("/api/jobs/0").status_code == 404
     assert client.get("/api/jobs/1").json()["done"] is True
     assert client.get(f"/api/jobs/{response.json()['job']}").status_code == 200
+
+
+def test_company_says_when_computed_values_are_still_pending(monkeypatch):
+    outputs = Path(__file__).resolve().parents[1] / "outputs"
+    monkeypatch.setattr(webapp, "DESK", None)
+    monkeypatch.setattr(webapp.app.state, "saved", webapp._read_saved(outputs, None))
+    body = TestClient(webapp.app).get("/api/company/ADANIENT").json()
+    assert body["metrics"] == [] and body["metrics_pending"] is True

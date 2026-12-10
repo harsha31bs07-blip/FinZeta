@@ -423,6 +423,14 @@ async function showClaim(id) {
     section.append(excerpt);
     body.append(section);
   }
+  appendMetrics(body, claim, metric);
+  if (claim && CURRENT.metrics_pending && claim.metric_ids.some((m) => !metricFor(m))) awaitMetrics(company, claim, body, request);
+  $("#source").showModal();
+  body.scrollTop = 0;
+}
+
+// The computed values behind a claim or a cited metric: id, value, formula and window.
+function appendMetrics(body, claim, metric) {
   const metrics = metric ? [metric] : claim.metric_ids.map(metricFor).filter(Boolean);
   for (const m of metrics) {
     const entry = document.createElement("p");
@@ -430,8 +438,31 @@ async function showClaim(id) {
     entry.textContent = `${m.metric_id} = ${shown}\n${m.formula}\n${m.window}`;
     body.append(entry);
   }
-  $("#source").showModal();
-  body.scrollTop = 0;
+}
+
+// While the desk starts, the saved dashboard has no computed values yet: the dialog says so, then fills them in.
+async function awaitMetrics(company, claim, body, request) {
+  const wait = document.createElement("p");
+  wait.className = "sub";
+  wait.setAttribute("role", "status");
+  wait.textContent = "Loading the computed values for this claim…";
+  body.append(wait);
+  for (let tries = 0; tries < 30; tries++) {
+    await new Promise((r) => setTimeout(r, 2000));
+    if (request !== sourceRequest || company !== CURRENT) return;
+    try {
+      const d = await api(`/api/company/${encodeURIComponent(company.forecast.company)}`);
+      if (request !== sourceRequest || company !== CURRENT) return;
+      if (!d.metrics_pending) {
+        company.metrics = d.metrics;
+        company.metrics_pending = false;
+        wait.remove();
+        appendMetrics(body, claim, null);
+        return;
+      }
+    } catch { /* the desk is still starting: keep waiting */ }
+  }
+  wait.textContent = "The computed values are not ready yet. Close this and open the claim again in a moment.";
 }
 
 function renderPortfolio() {

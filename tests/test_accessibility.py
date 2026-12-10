@@ -354,3 +354,48 @@ def test_tamil_and_kannada_templates_keep_the_model_estimate_without_inventing_a
     assert kept.count("%") == 1 and kept.count("52%") == 1, name  # unchanged: only the model's number, no reason
     assert moved.count("52%") == 1 and moved.count("55%") == 2, name  # moved: model once, desk twice
     assert "20" in kept
+
+
+def test_source_dialog_waits_for_computed_values_during_startup():
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("Node.js is required to execute the dialog helper")
+    assert "metrics_pending" in JS.split("async function showClaim", 1)[1].split("function renderPortfolio", 1)[0]
+    helpers = "\n".join(
+        prefix + "function " + name + JS.split(f"function {name}", 1)[1].split("\n}\n", 1)[0] + "\n}"
+        for prefix, name in (("", "appendMetrics"), ("async ", "awaitMetrics"))
+    )
+    script = """
+    const NOT_PERCENT = new Set(), fraction = (v) => v;
+    let sourceRequest = 1;
+    const metric = { metric_id: "JIOFIN:rel_20d", value: 0.05, formula: "20d return", window: "to 2026-12-04" };
+    const company = { forecast: { company: "JIOFIN" }, metrics: [], metrics_pending: true };
+    let CURRENT = company;
+    const metricFor = (id) => company.metrics.find((m) => m.metric_id === id);
+    const els = [];
+    const mk = () => ({
+      setAttribute() {},
+      remove() { els.splice(els.indexOf(this), 1); },
+    });
+    const document = { createElement: mk };
+    const body = { append: (e) => els.push(e) };
+    const realTimeout = setTimeout;
+    globalThis.setTimeout = (fn) => realTimeout(fn, 0);
+    let calls = 0;
+    const pending = { metrics: [], metrics_pending: true };
+    const ready = { metrics: [metric], metrics_pending: false };
+    const api = async () => (++calls < 3 ? pending : ready);
+    HELPERS
+    const claim = { metric_ids: ["JIOFIN:rel_20d"] };
+    (async () => {
+      const first = awaitMetrics(company, claim, body, 1);
+      await new Promise((r) => realTimeout(r, 0));
+      const loading = els[0].textContent;
+      await first;
+      console.log(JSON.stringify({ loading, calls, left: els.map((e) => e.textContent) }));
+    })();
+    """.replace("HELPERS", helpers)
+    out = subprocess.run([node], input=script, encoding="utf-8", capture_output=True, check=True).stdout.strip()
+    result = json.loads(out)
+    assert result["loading"].startswith("Loading the computed values") and result["calls"] == 3
+    assert result["left"] == ["JIOFIN:rel_20d = 0.05 (0.05)\n20d return\nto 2026-12-04"]

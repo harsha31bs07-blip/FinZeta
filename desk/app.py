@@ -49,6 +49,7 @@ def index():
 
 
 def _forecast_rows(results: dict[str, CompanyResult], weights) -> list[dict]:
+    """Convert company forecasts and weights into response rows."""
     rows = []
     for c, r in results.items():
         f = r.forecast
@@ -71,6 +72,7 @@ def _forecast_rows(results: dict[str, CompanyResult], weights) -> list[dict]:
 
 
 def _ready_desk() -> Desk:
+    """Return the initialized desk or raise an HTTP 503 error."""
     desk = DESK
     if desk is None:
         if app.state.refreshing:
@@ -96,6 +98,7 @@ def state(response: Response):
 
 
 def _desk_state(d: Desk) -> dict:
+    """Summarize blocked documents and desk status for the API."""
     blocked = [
         {
             "doc_id": k,
@@ -177,6 +180,7 @@ def company(company: str):
         "claims": claims,
         "explanation": r.explanation,
         "metrics": metrics,
+        "metrics_pending": d is None,  # saved dashboard only: the computed values arrive when the desk is ready
         "dropped_text": r.dropped_text.copy(),
     }
 
@@ -242,7 +246,10 @@ def job(job: str):
 
 
 def _read_saved(path: Path, companies: list[str] | None) -> tuple[dict, dict[str, CompanyResult]]:
+    """Load saved portfolio and forecast results, optionally filtered by company."""
+
     def read(name: str):
+        """Read and decode a named JSON file from the saved desk directory."""
         return json.loads((path / f"{name}.json").read_text(encoding="utf-8"))
 
     results = {}
@@ -281,6 +288,7 @@ def _read_saved(path: Path, companies: list[str] | None) -> tuple[dict, dict[str
 
 
 def _initialize_desk(factory: Callable[[], Desk], companies: list[str] | None) -> None:
+    """Initialize the desk, restore matching saved results, and publish it."""
     global DESK  # noqa: PLW0603 - publish the initialized desk once
     try:
         desk = factory()
@@ -327,6 +335,7 @@ def serve(
 
         class Server(uvicorn.Server):
             async def startup(self, sockets=None):
+                """Start the server and initialize a callable desk after startup."""
                 await super().startup(sockets)
                 if self.started:
                     threading.Thread(target=_initialize_desk, args=(factory, companies), daemon=True).start()
