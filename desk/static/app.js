@@ -203,6 +203,73 @@ function hindiSummary(f, company) {
   return `${company}: अगले ${f.horizon_days} कारोबारी दिनों में NIFTY 50 से बेहतर प्रदर्शन करने की संभावना ${now}% है। यह मुनाफ़े की संभावना नहीं है; दोनों गिर सकते हैं। ${who} यह सिर्फ़ पेपर ट्रेडिंग है, निवेश सलाह नहीं।`;
 }
 
+// The same template in Tamil and Kannada. Plain wording, the forecast's own numbers, no reason invented.
+function tamilSummary(f, company) {
+  const base = Math.round(f.p_base * 100), now = Math.round(f.p_final * 100);
+  const who = f.adjustment === 0
+    ? "புள்ளியியல் மாதிரியின் மதிப்பீட்டை டெஸ்க் மாற்றாமல் வைத்தது."
+    : `புள்ளியியல் மாதிரியின் சொந்த மதிப்பீடு ${base}% ஆக இருந்தது; சமீபத்திய செய்திகளையும் தாக்கல்களையும் படித்த ஏஜென்ட்கள் அதை ${now}% ஆக ${f.adjustment > 0 ? "உயர்த்தினர்" : "குறைத்தனர்"}.`;
+  return `${company}: அடுத்த ${f.horizon_days} வர்த்தக நாட்களில் NIFTY 50-ஐ விடச் சிறப்பாகச் செயல்படுவதற்கான வாய்ப்பு ${now}% ஆகும். இது லாபம் கிடைப்பதற்கான வாய்ப்பு அல்ல; இரண்டும் வீழ்ச்சியடையலாம். ${who} இது காகித வர்த்தகம் மட்டுமே; முதலீட்டு ஆலோசனை அல்ல.`;
+}
+
+function kannadaSummary(f, company) {
+  const base = Math.round(f.p_base * 100), now = Math.round(f.p_final * 100);
+  const who = f.adjustment === 0
+    ? "ಸಾಂಖ್ಯಿಕ ಮಾದರಿಯ ಅಂದಾಜನ್ನು ಡೆಸ್ಕ್ ಬದಲಾಯಿಸದೆ ಉಳಿಸಿಕೊಂಡಿದೆ."
+    : `ಸಾಂಖ್ಯಿಕ ಮಾದರಿಯ ಸ್ವಂತ ಅಂದಾಜು ${base}% ಆಗಿತ್ತು; ಇತ್ತೀಚಿನ ಸುದ್ದಿ ಮತ್ತು ದಾಖಲೆಗಳನ್ನು ಓದಿದ ಏಜೆಂಟ್‌ಗಳು ಅದನ್ನು ${now}% ಆಗಿ ${f.adjustment > 0 ? "ಹೆಚ್ಚಿಸಿದರು" : "ಕಡಿಮೆ ಮಾಡಿದರು"}.`;
+  return `${company}: ಮುಂದಿನ ${f.horizon_days} ವಹಿವಾಟು ದಿನಗಳಲ್ಲಿ NIFTY 50ಗಿಂತ ಉತ್ತಮ ಪ್ರದರ್ಶನ ನೀಡುವ ಸಾಧ್ಯತೆ ${now}% ಆಗಿದೆ. ಇದು ಲಾಭ ಬರುವ ಸಾಧ್ಯತೆ ಅಲ್ಲ; ಎರಡೂ ಕುಸಿಯಬಹುದು. ${who} ಇದು ಕೇವಲ ಪೇಪರ್ ಟ್ರೇಡಿಂಗ್; ಹೂಡಿಕೆ ಸಲಹೆ ಅಲ್ಲ.`;
+}
+
+// Short verdict lines for the feed result, one per outcome the desk can reach.
+const FEED_INDIC = {
+  hi: {
+    "already reflected": "आरबीआई का यह फ़ैसला मौजूदा अनुमानों में पहले से शामिल है।",
+    "unverified": "आधिकारिक रिकॉर्ड से इस दावे की पुष्टि नहीं हुई है।",
+    "injection": "इस संदेश में विश्लेषण बदलने के निर्देश मिले, इसलिए इसे अलग रखा गया है।",
+    "scenario only": "इस दावे की पुष्टि नहीं हुई है और नीचे दिया गया अनुमान सिर्फ़ एक संभावित स्थिति दिखाता है।",
+    "duplicate": "यह जानकारी फ़ीड में पहले से है और अनुमानों में कोई बदलाव नहीं हुआ।",
+  },
+  ta: {
+    "already reflected": "ரிசர்வ் வங்கியின் இந்த முடிவு தற்போதைய கணிப்புகளில் ஏற்கெனவே சேர்க்கப்பட்டுள்ளது.",
+    "unverified": "அதிகாரபூர்வ பதிவேட்டில் இந்தக் கூற்று உறுதிப்படுத்தப்படவில்லை.",
+    "injection": "இந்தச் செய்தியில் பகுப்பாய்வை மாற்றும் உத்தரவுகள் இருந்தன, எனவே அது தனியாக வைக்கப்பட்டுள்ளது.",
+    "scenario only": "இந்தக் கூற்று உறுதிப்படுத்தப்படவில்லை; கீழே உள்ள மதிப்பீடு ஒரு சாத்தியமான நிலையை மட்டுமே காட்டுகிறது.",
+    "duplicate": "இந்தத் தகவல் ஏற்கெனவே ஃபீடில் உள்ளது; கணிப்புகளில் மாற்றம் இல்லை.",
+  },
+  kn: {
+    "already reflected": "ಆರ್‌ಬಿಐಯ ಈ ನಿರ್ಧಾರ ಈಗಿನ ಮುನ್ಸೂಚನೆಗಳಲ್ಲಿ ಈಗಾಗಲೇ ಸೇರಿದೆ.",
+    "unverified": "ಅಧಿಕೃತ ದಾಖಲೆಯಲ್ಲಿ ಈ ಹೇಳಿಕೆ ದೃಢಪಟ್ಟಿಲ್ಲ.",
+    "injection": "ಈ ಸಂದೇಶದಲ್ಲಿ ವಿಶ್ಲೇಷಣೆಯನ್ನು ಬದಲಾಯಿಸುವ ಸೂಚನೆಗಳಿದ್ದವು, ಆದ್ದರಿಂದ ಅದನ್ನು ಪ್ರತ್ಯೇಕವಾಗಿ ಇಡಲಾಗಿದೆ.",
+    "scenario only": "ಈ ಹೇಳಿಕೆ ದೃಢಪಟ್ಟಿಲ್ಲ; ಕೆಳಗಿನ ಅಂದಾಜು ಒಂದು ಸಂಭವನೀಯ ಸ್ಥಿತಿಯನ್ನು ಮಾತ್ರ ತೋರಿಸುತ್ತದೆ.",
+    "duplicate": "ಈ ಮಾಹಿತಿ ಫೀಡ್‌ನಲ್ಲಿ ಈಗಾಗಲೇ ಇದೆ; ಮುನ್ಸೂಚನೆಗಳಲ್ಲಿ ಬದಲಾವಣೆ ಇಲ್ಲ.",
+  },
+};
+
+// Language switch: one summary at a time, chosen with three buttons; the choice carries across panels.
+const INDIC = {
+  hi: { name: "हिंदी", tag: "hi-IN", heading: "हिंदी में सार", listen: "सुनें", listenLabel: "हिंदी में सुनें", feedListenLabel: "हिंदी में नतीजा सुनें", summary: hindiSummary },
+  ta: { name: "தமிழ்", tag: "ta-IN", heading: "தமிழில் சுருக்கம்", listen: "கேளுங்கள்", listenLabel: "தமிழில் கேளுங்கள்", feedListenLabel: "தமிழில் முடிவைக் கேளுங்கள்", summary: tamilSummary },
+  kn: { name: "ಕನ್ನಡ", tag: "kn-IN", heading: "ಕನ್ನಡದಲ್ಲಿ ಸಾರಾಂಶ", listen: "ಕೇಳಿ", listenLabel: "ಕನ್ನಡದಲ್ಲಿ ಕೇಳಿ", feedListenLabel: "ಕನ್ನಡದಲ್ಲಿ ಫಲಿತಾಂಶ ಕೇಳಿ", summary: kannadaSummary },
+};
+let INDIC_LANG = "hi";
+
+function indicSwitchHtml() {
+  return `<span class="lang-switch" role="group" aria-label="Summary language">${Object.entries(INDIC).map(([code, L]) =>
+    `<button type="button" data-lang="${code}" lang="${code}" aria-pressed="${code === INDIC_LANG}">${L.name}</button>`).join("")}</span>`;
+}
+
+// Wire the switch inside `root`: `show(L, code)` redraws the text and the Listen button for the chosen language.
+function bindIndicSwitch(root, show) {
+  const buttons = [...root.querySelectorAll("[data-lang]")];
+  const pick = (code) => {
+    INDIC_LANG = code;
+    buttons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.lang === code)));
+    show(INDIC[code], code);
+  };
+  buttons.forEach((b) => (b.onclick = () => pick(b.dataset.lang)));
+  pick(INDIC_LANG);
+}
+
 // A trigger or objection the judge left empty is filled by the desk from its own numbers; say so.
 const computedNote = (f, field) => (f.computed || []).includes(field) ? ' <span class="sub">(computed by the desk, not written by the judge)</span>' : "";
 
@@ -260,9 +327,9 @@ function companyHtml(d, c) {
         <div class="lead-text"><h3>${withCites(e.headline)}</h3><p>${withCites(e.plain || f.thesis)}</p>
         <p class="sub">${withCites(e.risk_note)}</p>
         <p><button type="button" data-speak="en" aria-label="Listen to this summary in English">Listen</button>
-          <button type="button" data-speak="hi" lang="hi" aria-label="हिंदी में सुनें">सुनें</button>
+          <button type="button" data-speak="indic"></button>
           <span class="sub" id="speak-note"></span></p>
-        <div lang="hi" id="hindi"><h3 lang="hi">हिंदी में सार</h3><p lang="hi">${esc(hindiSummary(f, c))}</p></div></div></div>
+        <div id="indic">${indicSwitchHtml()}<div id="indic-text"><h3></h3><p></p></div></div></div></div>
       <h3>The debate</h3>
       <div class="views">${f.views.map((v) => `<div class="view"><div class="who">${esc(v.agent)}
         <span class="pill ${v.stance === "up" ? "ok" : v.stance === "down" ? "bad" : ""}">${esc(v.stance)}</span></div>
@@ -289,7 +356,17 @@ function bindCompany(sec, d, c) {
   };
   const note = sec.querySelector("#speak-note");
   sec.querySelector('[data-speak="en"]').onclick = () => speak(`${spoken(e.headline)}. ${spoken(e.plain || f.thesis)}`, "en-IN", note);
-  sec.querySelector('[data-speak="hi"]').onclick = () => speak(hindiSummary(f, c), "hi-IN", note);
+  const listen = sec.querySelector('[data-speak="indic"]'), text = sec.querySelector("#indic-text");
+  bindIndicSwitch(sec.querySelector("#indic"), (L, code) => {
+    const summary = L.summary(f, c);
+    text.setAttribute("lang", code);
+    text.querySelector("h3").textContent = L.heading;
+    text.querySelector("p").textContent = summary;
+    listen.setAttribute("lang", code);
+    listen.setAttribute("aria-label", L.listenLabel);
+    listen.textContent = L.listen;
+    listen.onclick = () => speak(summary, L.tag, note);
+  });
 }
 
 async function showClaim(id) {
@@ -521,14 +598,6 @@ function verdict(r, v, status, reasons, duplicate) {
       <p class="impact"><b>Book impact</b> · ${esc(impact)}</p>`;
 }
 
-const FEED_HINDI = {
-  "already reflected": "आरबीआई का यह फ़ैसला मौजूदा अनुमानों में पहले से शामिल है।",
-  "unverified": "आधिकारिक रिकॉर्ड से इस दावे की पुष्टि नहीं हुई है।",
-  "injection": "इस संदेश में विश्लेषण बदलने के निर्देश मिले, इसलिए इसे अलग रखा गया है।",
-  "scenario only": "इस दावे की पुष्टि नहीं हुई है और नीचे दिया गया अनुमान सिर्फ़ एक संभावित स्थिति दिखाता है।",
-  "duplicate": "यह जानकारी फ़ीड में पहले से है और अनुमानों में कोई बदलाव नहीं हुआ।",
-};
-
 $("#feed-form").onsubmit = async (ev) => {
   ev.preventDefault();
   const f = ev.target, btn = f.querySelector("button[type=submit]"), list = $("#events");
@@ -609,14 +678,15 @@ function renderFeedResult(r) {
   const reasons = (r.reasons || []).filter((reason) => !unreachable || reason !== "source unreachable");
   const duplicate = r.duplicate ? "Already in the feed: nothing changes." :
     r.duplicate_of ? `Already in the feed as ${r.duplicate_of}: showing its earlier result; nothing changes.` : "";
-  const hindi = FEED_HINDI[duplicate ? "duplicate" : status === "unverified" && r.scenario ? "scenario only" : status];
+  const outcome = duplicate ? "duplicate" : status === "unverified" && r.scenario ? "scenario only" : status;
+  const hasIndic = Boolean(FEED_INDIC.hi[outcome]);
   const english = duplicate || (v.already_reflected ? `Already reflected in ${record}.` : v.official_date
     ? `Verified · ${v.official_date} · ${v.official_title}` : `${status}${reasons.length ? ": " + reasons.join("; ") : ""}`);
   const diff = $("#diff");
   diff.innerHTML = verdict(r, v, status, reasons, duplicate) +
-    `${hindi ? `<p lang="hi">${esc(hindi)}</p>` : ""}
+    `${hasIndic ? `<div id="feed-indic">${indicSwitchHtml()}<p id="feed-indic-text"></p></div>` : ""}
       <p class="speak"><button type="button" data-feed-speak="en" aria-label="Listen to the feed outcome in English">Listen</button>
-      ${hindi ? '<button type="button" data-feed-speak="hi" lang="hi" aria-label="हिंदी में नतीजा सुनें">सुनें</button>' : ""}
+      ${hasIndic ? '<button type="button" data-feed-speak="indic"></button>' : ""}
       <span class="sub" id="feed-speak-note" role="status"></span></p>
     </div>` +
     (r.duplicate ? "" : feedEvidenceHtml(r, v, record, status) +
@@ -624,14 +694,24 @@ function renderFeedResult(r) {
     (r.scenario ? renderScenario(r.scenario, r.status, v) : "") +
     (r.scenario_reason ? `<div class="diff">${esc(r.scenario_reason)}</div>` : "") +
     (r.changes || []).map((c) => `<div class="diff"><b>${esc(c.company)}</b> ${c.before == null ? "" : pct(c.before) + " → "}${pct(c.after)} · weight ${pct(c.weight_before)} → ${pct(c.weight_after)}<br>${esc(c.why)}</div>`).join(""));
-  bindFeedSpeech(diff, english, hindi);
+  bindFeedSpeech(diff, english, hasIndic ? outcome : null);
 }
 
-// Listen buttons on the feed result: they read the text already on screen, and only on a click.
-function bindFeedSpeech(diff, english, hindi) {
+// Listen buttons and the language switch on the feed result: they read the text on screen, and only on a click.
+function bindFeedSpeech(diff, english, outcome) {
   const note = diff.querySelector("#feed-speak-note");
   diff.querySelector('[data-feed-speak="en"]').onclick = () => speak(english, "en-IN", note);
-  if (hindi) diff.querySelector('[data-feed-speak="hi"]').onclick = () => speak(hindi, "hi-IN", note);
+  if (!outcome) return;
+  const listen = diff.querySelector('[data-feed-speak="indic"]'), text = diff.querySelector("#feed-indic-text");
+  bindIndicSwitch(diff.querySelector("#feed-indic"), (L, code) => {
+    const line = FEED_INDIC[code][outcome];
+    text.setAttribute("lang", code);
+    text.textContent = line;
+    listen.setAttribute("lang", code);
+    listen.setAttribute("aria-label", L.feedListenLabel);
+    listen.textContent = L.listen;
+    listen.onclick = () => speak(line, L.tag, note);
+  });
 }
 
 load().catch((e) => {

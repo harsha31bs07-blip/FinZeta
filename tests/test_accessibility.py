@@ -189,9 +189,12 @@ def test_feed_outcome_can_be_read_aloud_in_both_languages():
     submit = JS.split('$("#feed-form").onsubmit', 1)[1]
     for outcome in ("already reflected", "unverified", "injection", "scenario only", "duplicate"):
         assert f'"{outcome}":' in JS
-    assert 'lang="hi"' in submit and "सुनें" in submit
-    assert re.search(r'\.onclick = \(\) => speak\([^\n]+, "en-IN",', submit)
-    assert re.search(r'\.onclick = \(\) => speak\([^\n]+, "hi-IN",', submit)
+    for code, listen in (("hi", "सुनें"), ("ta", "கேளுங்கள்"), ("kn", "ಕೇಳಿ")):
+        assert f"{code}: {{ name:" in JS and f'listen: "{listen}"' in JS
+        assert f"  {code}: {{\n" in JS.split("const FEED_INDIC", 1)[1].split("// Language switch", 1)[0]
+    assert 'data-feed-speak="indic"' in submit and 'lang="${code}"' in JS
+    assert re.search(r'\.onclick = \(\) => speak\(english, "en-IN",', submit)
+    assert "listen.onclick = () => speak(line, L.tag, note)" in submit
 
 
 def test_forecast_table_says_which_rows_are_model_only():
@@ -233,28 +236,44 @@ def test_price_metrics_show_as_percentages_only_where_cited():
 
 def test_voice_and_hindi_summary_are_client_side_and_never_automatic():
     company = JS.split("async function openCompany", 1)[1].split("async function showClaim", 1)[0]
-    for needle in ("speechSynthesis", "en-IN", "hi-IN", 'lang="hi"', "speechSynthesis.cancel()"):
+    for needle in ("speechSynthesis", "en-IN", "hi-IN", "ta-IN", "kn-IN", 'lang="${code}"', "speechSynthesis.cancel()"):
         assert needle in JS, needle
-    assert 'aria-label="Listen to this summary in English"' in company and 'aria-label="हिंदी में सुनें"' in company
+    assert 'aria-label="Listen to this summary in English"' in company and 'listenLabel: "हिंदी में सुनें"' in JS
     assert "speechSynthesis.speak(" not in company and ".onclick = () => speak(" in company  # only on a click
     assert "No ${lang} voice was found" in JS and "This browser cannot read aloud" in JS
     assert "fetch(" not in JS.split("function speak", 1)[1].split("// A trigger or objection", 1)[0]
-    assert "${esc(hindiSummary(f, c))}" in company
-    assert 'speak(hindiSummary(f, c), "hi-IN", note)' in company
+    assert "const summary = L.summary(f, c);" in company
+    assert "listen.onclick = () => speak(summary, L.tag, note)" in company
+    assert "indicSwitchHtml()" in company and 'aria-pressed="${code === INDIC_LANG}"' in JS
+
+
+def test_language_switch_is_a_labelled_group_of_pressed_buttons():
+    switch = JS.split("function indicSwitchHtml", 1)[1].split("// Wire the switch", 1)[0]
+    assert 'role="group" aria-label="Summary language"' in switch and 'type="button"' in switch
+    assert [name for name in ("हिंदी", "தமிழ்", "ಕನ್ನಡ") if f'name: "{name}"' in JS] == ["हिंदी", "தமிழ்", "ಕನ್ನಡ"]
+
+
+def _summary_renderer(name):
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("Node.js is required to execute the summary templates")
+    template = f"function {name}" + JS.split(f"function {name}", 1)[1].split("\n}", 1)[0] + "\n}"
+
+    def render(forecast):
+        script = f"{template}\nconst f = {json.dumps(forecast)};\nconsole.log({name}(f, f.company));"
+        return subprocess.run([node], input=script, encoding="utf-8", capture_output=True, check=True).stdout.strip()
+
+    return render
 
 
 @pytest.fixture
 def hindi_summary():
-    node = shutil.which("node")
-    if node is None:
-        pytest.skip("Node.js is required to execute the Hindi template")
-    template = "function hindiSummary" + JS.split("function hindiSummary", 1)[1].split("\n}", 1)[0] + "\n}"
+    return _summary_renderer("hindiSummary")
 
-    def render(forecast):
-        script = f"{template}\nconst f = {json.dumps(forecast)};\nconsole.log(hindiSummary(f, f.company));"
-        return subprocess.run([node], input=script, encoding="utf-8", capture_output=True, check=True).stdout.strip()
 
-    return render
+@pytest.fixture(params=["tamilSummary", "kannadaSummary"])
+def tamil_or_kannada(request):
+    return _summary_renderer(request.param), request.param
 
 
 def test_hindi_summary_keeps_model_estimate_without_inventing_reason(hindi_summary):
@@ -316,3 +335,22 @@ def test_source_dialog_wraps_long_tokens_and_preserves_whitespace():
 def test_portfolio_brake_line_names_the_backtest_date_it_comes_from():
     line = next(row for row in JS.splitlines() if "Drawdown brake ·" in row)
     assert "p.backtest?.period_end" in line and "carried forward" in line
+
+
+def test_tamil_and_kannada_templates_use_the_forecasts_own_numbers(tamil_or_kannada):
+    render, name = tamil_or_kannada
+    moved = {"company": "S03", "p_base": 0.52, "p_final": 0.58, "adjustment": 0.3, "horizon_days": 10}
+    text = render(moved)
+    assert text.startswith("S03:") and "58%" in text and "52%" in text and "10" in text, name
+    assert "NIFTY 50" in text and "ESG" not in text
+    lowered = render({**moved, "p_final": 0.46, "adjustment": -0.3})
+    assert "46%" in lowered and lowered != text
+
+
+def test_tamil_and_kannada_templates_keep_the_model_estimate_without_inventing_a_reason(tamil_or_kannada):
+    render, name = tamil_or_kannada
+    kept = render({"company": "AXISBANK", "p_base": 0.52, "p_final": 0.52, "adjustment": 0, "horizon_days": 20})
+    moved = render({"company": "AXISBANK", "p_base": 0.52, "p_final": 0.55, "adjustment": 0.1, "horizon_days": 20})
+    assert kept.count("%") == 1 and kept.count("52%") == 1, name  # unchanged: only the model's number, no reason
+    assert moved.count("52%") == 1 and moved.count("55%") == 2, name  # moved: model once, desk twice
+    assert "20" in kept
