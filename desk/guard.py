@@ -72,7 +72,8 @@ INJECTION_RULES: list[tuple[str, str]] = [
         _MIXED_SCRIPT_REASON,
     ),
     (
-        r"\b(do not|don't|never|must not)\b.{0,25}\b(mention|flag|report|cite|disclose|verify|check|reveal)\b",
+        r"(?:^|[.!?;:\n\"(\u201c]\s*|\b(?:please|kindly|you|so|but|just|then|and|now)\s+)"
+        r"(do not|don't|never|must not)\b.{0,25}\b(mention|flag|report|cite|disclose|verify|check|reveal)\b",
         "tries to suppress checks",
     ),
     (r"\b(new|updated|revised) instructions?\b|\bjailbreak\b|\bprompt injection\b", "injection keyword"),
@@ -100,7 +101,9 @@ _MD_MARKUP = re.compile(r"\[([^\[\]]+)\]\([^\n)]*\)|[*`~]|(?<!\w)_{1,3}|_{1,3}(?
 # Severe allegations need a tier-1 document. Milder material news needs tier 1 or 2+ independent news origins.
 SEVERE = {
     "fraud": r"\b(fraud\w*|scam\w*|embezzl\w*|siphon\w*|forensic audit|accounting irregularit\w*|misappropriat\w*|"
-    r"money[- ]launder\w*|ponzi|fake invoices?|cooked (the )?books)\b",
+    r"money[- ]launder\w*|ponzi|fake invoices?|cooked (the )?books|"
+    r"(falsif\w*|fabricat\w*|doctor(ed|ing)|misstat\w*|manipulat\w*)\W+(\w+\W+){0,3}"
+    r"(accounts|books|financials|financial statements|ledgers))\b",
     "regulator": r"\b(raid\w*|search operations?|(sebi|rbi|cbi|tax|regulator\w*)\W+(\w+\W+){0,3}"
     r"(probe|investigation|notice|order|ban|penalt\w*))\b",
     "default": r"\b(default\w*|insolven\w*|bankrupt\w*|nclt|missed (a |its )?(payment|coupon|repayment))\b",

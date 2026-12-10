@@ -32,7 +32,7 @@ def live_check(company: str | None) -> list[Document]:
         return live_filings(company)
     from .sources.rbi import feed_docs
 
-    return feed_docs(now_iso())
+    return feed_docs(now_iso(), require_entries=True)
 
 
 STEPS = ("universe", "prices", "nse", "rbi", "news")

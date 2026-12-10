@@ -4,6 +4,7 @@ import datetime as dt
 import gzip
 
 import pandas as pd
+import pytest
 
 from desk.data import load
 from desk.schemas import Document, Kind
@@ -154,3 +155,23 @@ def test_load_reads_every_documents_file_once(tmp_path):
         with gzip.open(tmp_path / f"documents-{name}.jsonl.gz", "wt", encoding="utf-8") as f:
             f.write("\n".join(mk(i, "A") for i in ids) + "\n")
     assert sorted(d.doc_id for d in load(tmp_path).docs) == ["a", "b", "c"]
+
+
+def test_live_rbi_check_rejects_an_html_error_page_but_accepts_a_feed_with_nothing_relevant(monkeypatch):
+    from types import SimpleNamespace
+
+    from desk import fetch
+    from desk.sources import rbi
+
+    page = b"<html><body><h1>Service unavailable</h1></body></html>"
+    monkeypatch.setattr(rbi, "get", lambda url, **kw: SimpleNamespace(content=page))
+    with pytest.raises(RuntimeError):
+        fetch.live_check(None)
+    feed = (
+        b'<?xml version="1.0"?><rss version="2.0"><channel><title>RBI</title>'
+        b"<item><title>RBI releases weekly statistical supplement</title>"
+        b"<link>https://rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=1</link>"
+        b"<pubDate>Mon, 07 Dec 2026 10:00:00 +0530</pubDate></item></channel></rss>"
+    )
+    monkeypatch.setattr(rbi, "get", lambda url, **kw: SimpleNamespace(content=feed))
+    assert fetch.live_check(None) == []

@@ -207,3 +207,29 @@ def test_scenario_ui_uses_accessible_table_and_announcement():
     assert "toFixed(1)" in block and "s.events === 1" in block and "slice(0, 8)" in block
     assert "Scenario ready" in js and "announce(r.scenario" in js
     assert 'data-preset="cut">Rate cut' in html and 'cut: { kind: "macro", company: "", source: "RBI"' in js
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "RBI says SBI hikes its repo rate by 50 bps to 6%.",
+        "SBI hikes lending rates by 50 bps to 6%.",
+        "HDFC Bank raises repo-linked lending rate by 25 bps.",
+    ],
+)
+def test_another_institutions_rate_move_gets_no_rbi_scenario_or_what_if(desk, text):
+    out = _submit(desk, text)
+    assert "scenario" not in out and not out["what_if"], text
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "RBI hikes repo rate by 50 bps to 6%.",
+        "SBI says RBI hikes repo rate by 50 bps to 6%.",
+        "RBI hikes repo rate by 50 bps to 6%, banks to raise lending rates.",
+    ],
+)
+def test_an_rbi_hike_claim_keeps_scenario_and_what_if(desk, text):
+    out = _submit(desk, text)
+    assert out["scenario"]["direction"] == "hike" and out["what_if"], text

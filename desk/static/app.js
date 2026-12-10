@@ -322,7 +322,7 @@ function renderPortfolio() {
   const bt = p.backtest || {};
   $("#portfolio").innerHTML = `
     <p><span class="pill ${p.checks.ok ? "ok" : "bad"}">${p.checks.ok ? "all limits met" : "limit breached"}</span> cash ${pct(p.cash)}</p>
-    ${p.brake ? `<p class="sub">Drawdown brake · ${(p.brake.drawdown * 100).toFixed(2)}% drawdown · ${pct(p.brake.exposure_scale)} exposure scale</p>` : ""}
+    ${p.brake ? `<p class="sub">Drawdown brake · ${(p.brake.drawdown * 100).toFixed(2)}% drawdown · ${pct(p.brake.exposure_scale)} exposure scale${p.backtest?.period_end ? ` · as of the ${esc(p.backtest.period_end)} backtest close, carried forward` : ""}</p>` : ""}
     <table class="table"><caption class="sr-only">Paper positions</caption><thead><tr><th scope="col">Company</th><th scope="col">Sector</th><th scope="col">Weight</th><th scope="col">Chance</th></tr></thead><tbody>${p.positions.map((x) => `<tr><td>${esc(x.company)}</td><td>${esc(x.sector)}</td><td>${pct(x.weight)}</td><td class="sub">p ${pct(x.p_final)}</td></tr>`).join("")}</tbody></table>
     <h3 class="mt">Stress tests</h3>
     <dl class="kv">${(p.stress || []).map((s) => `<dt>${esc(s.scenario)}</dt><dd>${(s.pnl * 100).toFixed(1)}% <span class="sub">${esc(s.how)}</span></dd>`).join("")}</dl>

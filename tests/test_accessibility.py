@@ -309,3 +309,8 @@ def test_source_dialog_wraps_long_tokens_and_preserves_whitespace():
     doc = re.search(r"\.doc\s*\{([^}]+)\}", CSS)[1]
     assert "overflow-wrap: anywhere" in doc
     assert "white-space: pre-wrap" in doc
+
+
+def test_portfolio_brake_line_names_the_backtest_date_it_comes_from():
+    line = next(row for row in JS.splitlines() if "Drawdown brake ·" in row)
+    assert "p.backtest?.period_end" in line and "carried forward" in line

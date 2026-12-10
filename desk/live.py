@@ -114,6 +114,23 @@ _INFLATION_FORECAST = re.compile(
     rf"{_NUM.pattern}\s*{_RATE_PERCENT})[.!]?\s*$",
     re.I,
 )
+# A trailing remark about what the move could mean ("..., which could raise borrowing costs") is not part of the
+# decision: it is reported as unchecked instead of being judged as a second rate claim.
+_CONSEQUENCE = re.compile(
+    r"[,;]\s*(?P<clause>(?:which|that|this|and|but)\s+(?:could|may|might|would|will|should|can|means?|is expected to|"
+    r"is likely to)\b(?:[^.!?]|\.(?=\d))*)",
+    re.I,
+)
+_OTHER_SETTER = re.compile(
+    r"\b(?:sbi|state bank of india|hdfc(?: bank)?|icici(?: bank)?|axis bank|kotak(?: mahindra)?(?: bank)?|pnb|"
+    r"punjab national bank|bank of baroda|canara bank|yes bank|idfc first|"
+    r"(?<!reserve )(?<!central )banks?|lenders?|nbfcs?|government|govt|"
+    r"centre|ministry|nabard|sebi|treasury)\b",
+    re.I,
+)
+_ASKED = re.compile(r"[^.!?]*\?")
+# "to 50 bps" or "at 50 bps" is a level of half a percent, not the size of a move ("by 50 bps").
+_LEVEL_BPS = re.compile(rf"\b(?:to|at)\s+{_NUM.pattern}\s*{BPS}", re.I)
 
 
 @dataclass(frozen=True)
@@ -169,6 +186,20 @@ def fetch_official(
 def rate_directions(text: str) -> set[str]:
     """The policy-rate moves a text states, including headline shorthand."""
     return {key for grammar in (_DIRECTIONS, _SHORTHAND) for key, rx in grammar.items() if rx.search(text)}
+
+
+def rate_setter_is_rbi(text: str) -> bool:
+    """False when every rate move in the text is made by another institution ("SBI hikes its repo rate")."""
+    seen = False
+    for grammar in (_DIRECTIONS, _SHORTHAND):
+        for rx in grammar.values():
+            for m in rx.finditer(text):
+                span = text[max(0, m.start() - 30) : m.end()]
+                others = list(_OTHER_SETTER.finditer(span))
+                if not others or _RBI_NAME.search(span[others[-1].end() :]):
+                    return True
+                seen = True
+    return not seen
 
 
 def is_rate_hike(d: Document) -> bool:
@@ -249,6 +280,10 @@ def _rate_figures(text: str, record: Document, decision: RepoDecision, prior: fl
     forecast = _INFLATION_FORECAST.search(figures)
     unchecked = [forecast["clause"]] if forecast else []
     figures = _INFLATION_FORECAST.sub("", figures)
+    unchecked += [m["clause"].strip() for m in _CONSEQUENCE.finditer(figures)]
+    figures = _CONSEQUENCE.sub("", figures)
+    if _LEVEL_BPS.search(figures):
+        return None
     if rate_directions(figures) != {decision.direction} or _NON_DECISION.search(figures):
         return None
     operative = guard.normalize(decision.quote).strip(" .")
@@ -276,6 +311,16 @@ def _rate_figures(text: str, record: Document, decision: RepoDecision, prior: fl
     return tuple(unchecked)
 
 
+def _verbatim_excerpt(text: str, record: Document, decision: RepoDecision) -> bool:
+    """True when the text is a straight copy of part of this release and the copy includes its decision."""
+    pasted = guard.normalize(text).strip(" .")
+    return (
+        len(pasted) > 40
+        and guard.normalize(decision.quote).strip(" .") in pasted
+        and pasted in guard.normalize(record.text)
+    )
+
+
 def _rate_number(value: str) -> float:
     return float(value.replace("−", "-"))
 
@@ -285,6 +330,8 @@ def _verify_rate(
 ) -> OfficialMatch | None:
     """Match an asserted RBI decision and optionally report a date-only miss on the latest record."""
     if _OTHER_BANK.search(text) or set(guard.categories(text)[0]) - {"regulator"}:
+        return None
+    if any(rate_directions(q) for q in _ASKED.findall(text)):  # a question asserts nothing
         return None
     written = list(_RATE_DATE.finditer(text))
     dates = {_parse_rate_date(m, cutoff) for m in written if not m["year"]}
@@ -308,7 +355,7 @@ def _verify_rate(
         if not date_matches and (i != 0 or not include_date_miss):
             continue
         prior = next((d.rate for _, d in decisions[i + 1 :] if d.date < decision.date), None)
-        unchecked = _rate_figures(figures, record, decision, prior)
+        unchecked = () if _verbatim_excerpt(text, record, decision) else _rate_figures(figures, record, decision, prior)
         if unchecked is not None:
             match = OfficialMatch(record, decision.quote, unchecked=unchecked, date_mismatch=not date_matches)
             if not date_matches:

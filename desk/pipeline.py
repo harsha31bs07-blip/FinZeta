@@ -27,6 +27,7 @@ from .live import (
     live_deadline,
     official_docs,
     rate_directions,
+    rate_setter_is_rbi,
     verify_official,
 )
 from .llm import FAST_MODEL, LLM, STRONG_MODEL, ReplayMissError
@@ -49,7 +50,7 @@ def _rate_move(doc: Document) -> tuple[str, float | None] | None:
     """Identify an unambiguous hike or cut using the verification grammar, also allowing shorthand."""
     text = guard.normalize(doc.title + " " + doc.text)
     directions = rate_directions(text)
-    if len(directions) != 1 or "hold" in directions:
+    if len(directions) != 1 or "hold" in directions or not rate_setter_is_rbi(text):
         return None
     sizes = {abs(float(m["value"].replace("−", "-"))) for m in _VALUE.finditer(text) if m["bps"]}
     bp = sizes.pop() if len(sizes) == 1 else None
@@ -720,7 +721,9 @@ class Desk:
         flipped = [k for k, st in old.items() if screening[k].status != st]
         for k in flipped:
             emit(f"re-screened {k}: {old[k].value} -> {screening[k].status.value}")
-        hike_item = is_rate_item(doc) and is_rate_hike(doc)
+        hike_item = (
+            is_rate_item(doc) and is_rate_hike(doc) and rate_setter_is_rbi(guard.normalize(doc.title + " " + doc.text))
+        )
         rate_hike = hike_item and s.status == DocStatus.ACCEPTED
         hike_claim = hike_item and s.status == DocStatus.UNVERIFIED
         sens = ", ".join(f"{k} {v:+.1%}" for k, v in sorted(self.rate_sens.items(), key=lambda x: x[1]))
