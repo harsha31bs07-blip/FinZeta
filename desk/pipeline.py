@@ -91,6 +91,21 @@ class CompanyResult:
     attempt: int = 0
 
 
+@dataclass
+class _Admission:
+    """What `Desk.add_item` learned while storing an item: the stored item and the state before it."""
+
+    doc: Document
+    fresh: list[Document]
+    before_p: dict[str, float]
+    before_w: pd.Series
+    rate_records: list[Document]
+    retry: list[str]
+    old: dict[str, DocStatus]
+    screening: dict
+    affected: list[str]
+
+
 class FeedBusyError(Exception):
     """All live-feed job slots are in use."""
 
@@ -644,12 +659,174 @@ class Desk:
                 pending.append(company)
         return pending
 
+    def _duplicate_entry(self, doc: Document, dup: Document, emit: Callable[[str], None]) -> dict:
+        """The feed entry to show for a resubmitted item: the earlier result when there is one."""
+        emit(f"duplicate of {dup.doc_id}: nothing changes")
+        if doc.kind != Kind.SOCIAL:
+            earlier = next((entry for entry in reversed(self.feed_log) if entry["doc_id"] == dup.doc_id), None)
+            if earlier is not None:
+                return {**earlier, "duplicate_of": dup.doc_id, "changes": []}
+        return {"doc_id": dup.doc_id, "duplicate": True, "changes": []}
+
+    def _admit(
+        self,
+        doc: Document,
+        blocked: list[str],
+        eligible: bool,
+        move: tuple[str, float | None] | None,
+        fetched: list[Document],
+        check: dict,
+        emit: Callable[[str], None],
+    ) -> _Admission:
+        """Check the item against the official record and store it (the caller holds the lock)."""
+        injections = {k: v.reasons if v.status == DocStatus.INJECTION else [] for k, v in self.screening.items()}
+        injections[doc.doc_id] = blocked
+        fresh: list[Document] = []
+        if eligible:
+            doc, fresh = self._check_item(doc, fetched, check, injections)
+            live = check["live"]
+            if live is not None:
+                if not live.get("error"):
+                    emit(f"checked {live['source']}: {live['new_official_items']} new official items")
+                elif doc.company:
+                    emit(
+                        f"{live['source']} could not be reached live, so the desk checked the "
+                        f"{check['stored_official_docs']} official documents on file."
+                    )
+        before_p = {c: r.forecast.p_final for c, r in self.results.items()}
+        before_w = self.weights.copy()
+        rate_records = self._official(doc) if move else []
+        before_keys = {c: self._evidence(c)[1] for c in self.companies}
+        retry: list[str] = []
+        if check.get("already_reflected"):
+            retry = self._pending_record_analyses(check["verified_by"], before_keys)
+            check["already_reflected"] = not retry
+        old = {k: v.status for k, v in self.screening.items()}
+        for d in [doc, *fresh]:
+            self.m.docs.append(d)
+            self.store.add(d)
+        screening = self.screening = guard.screen(self.m.docs, injections=injections)
+        affected = [c for c in self.companies if self._evidence(c)[1] != before_keys[c]]
+        for c in affected:
+            self._revisions[c] = self._revisions.get(c, 0) + 1
+        return _Admission(doc, fresh, before_p, before_w, rate_records, retry, old, screening, affected)
+
+    @staticmethod
+    def _verdict(doc: Document, s, check: dict, retry: list[str]) -> tuple[str, list[str]]:
+        """The status word and reasons shown for an item once its verification is known."""
+        if check.get("historical_doc"):
+            return "historical", [f"historical filing {check['historical_doc']} predates this submission"]
+        if check.get("already_reflected"):
+            return "already reflected", [f"already reflected in {check['verified_by']}"]
+        if retry:
+            return s.status.value, [f"verified against official document {check['verified_by']}"]
+        if check["verified_by"]:
+            return s.status.value, [f"verified against new official document {check['verified_by']}"]
+        if s.status == DocStatus.UNVERIFIED and check["live"] and check["live"].get("error"):
+            return s.status.value, ["source unreachable", *s.reasons]
+        if doc.kind == Kind.SOCIAL and s.status == DocStatus.ACCEPTED:
+            return "noted", ["social posts are sentiment only and never enter the evidence"]
+        return s.status.value, s.reasons
+
+    def _emit_rate_context(self, rate_hike: bool, hike_claim: bool, verified_fresh: bool, emit) -> None:
+        """Say how past hikes moved sectors: as evidence for a verified hike, as a what-if for a claimed one."""
+        sens = ", ".join(f"{k} {v:+.1%}" for k, v in sorted(self.rate_sens.items(), key=lambda x: x[1]))
+        if rate_hike and verified_fresh and self.rate_sens:
+            emit(
+                f"rate hike: past hikes ({self.rate_hike_events} completed RBI decisions) moved sectors "
+                "(excess return vs NIFTY 50, "
+                f"day -1 to day +4): {sens}"
+            )
+        if hike_claim and self.rate_sens:
+            emit(
+                f"what-if only (unverified, forecasts unchanged): if RBI hiked again, past hikes moved sectors: {sens}"
+            )
+
+    def _scenario_fields(
+        self,
+        move: tuple[str, float | None] | None,
+        status: str,
+        verified_fresh: bool,
+        adm: _Admission,
+        emit: Callable[[str], None],
+    ) -> dict:
+        """The deterministic rate scenario (or the reason there is none) for a hike or cut item."""
+        fields: dict = {}
+        if verified_fresh and move and (decision := repo_decision(adm.fresh[0])):
+            move = decision.direction, abs(decision.bps) if decision.bps is not None else None
+        if not move or not (status == "unverified" or (status == "accepted" and verified_fresh)):
+            return fields
+        direction, bp = move
+        reaction, events = self._rate_reactions(adm.rate_records, direction)
+        if events and adm.before_p:
+            scenario = self._rate_scenario(direction, bp, events, reaction, adm.before_p, adm.before_w)
+            fields["scenario"] = scenario
+            label = "Scenario only" if status == "unverified" else "Deterministic impact estimate"
+            sample = f"{events} past RBI {direction}{'s' if events != 1 else ''}"
+            if scenario["companies"]:
+                top = scenario["companies"][0]
+                emit(f"{label} from {sample}: {top['company']} moves from {top['before']:.1%} to {top['after']:.1%}.")
+            else:
+                emit(f"{label} from {sample}: no company probability or weight moves.")
+        else:
+            reason = (
+                f"No completed RBI {direction} event windows with usable price history."
+                if not events
+                else "No current official forecasts are available."
+            )
+            fields["scenario_reason"] = reason
+            emit(f"No rate {direction} scenario: {reason}")
+        return fields
+
+    def _refresh_order(self, doc: Document, companies: list[str], rate_hike: bool) -> list[str]:
+        """Order companies for re-analysis: the item's own company first, then the most exposed."""
+        return sorted(
+            dict.fromkeys(companies),
+            key=lambda c: (
+                c != doc.company,
+                self.rate_sens.get(str(self.m.sector.get(c, "")), 0.0)
+                if rate_hike
+                else -abs(float(self.base.loc[c, "beta_60d"] or 1.0)),
+            ),
+        )
+
+    def _feed_changes(
+        self, current: list[CompanyResult], adm: _Admission, verified_refresh: bool
+    ) -> tuple[list[CompanyResult], list[str], list[dict]]:
+        """Completed re-analyses, the agent failures among them, and the before/after rows for the feed."""
+        with self.lock:
+            completed = [r for r in current if self._current(r)]
+            failures = sorted({r.error.split(" at ", 1)[0] for r in completed if r.error}) if verified_refresh else []
+            changes = [
+                {
+                    "company": r.company,
+                    "before": adm.before_p.get(r.company),
+                    "after": r.forecast.p_final,
+                    "weight_before": round(float(adm.before_w.get(r.company, 0.0)), 4),
+                    "weight_after": round(float(self.weights.get(r.company, 0.0)), 4),
+                    "why": (r.forecast.thesis or "").strip() or "No thesis was produced for this forecast.",
+                }
+                for r in completed
+                if not (verified_refresh and r.error)
+            ]
+        return completed, failures, changes
+
+    def _start_refresh(self, later: list[str]) -> None:
+        """Refresh the companies beyond LIVE_FULL in a background thread."""
+        with self.lock:
+            self.pending_refreshes += 1
+            try:
+                threading.Thread(target=self._refresh, args=(later,), daemon=True).start()
+            except Exception:
+                self.pending_refreshes -= 1
+                raise
+
     def add_item(self, doc: Document, emit: Callable[[str], None] = print) -> dict:
         """Screen a new document, add it to the store and re-run the companies it affects."""
         text = doc.title + "\n" + doc.text
         blocked = guard.injection_reasons(text)
         move = _rate_move(doc) if not blocked and is_rate_item(doc) and not guard.categories(text)[0] else None
-        eligible = (
+        eligible = bool(
             doc.meta.get("added_live")
             and not blocked
             and doc.kind != Kind.SOCIAL
@@ -665,136 +842,34 @@ class Desk:
         with self.lock:
             dup = self._duplicate(doc)
             if dup is not None:
-                emit(f"duplicate of {dup.doc_id}: nothing changes")
-                if doc.kind != Kind.SOCIAL:
-                    earlier = next((entry for entry in reversed(self.feed_log) if entry["doc_id"] == dup.doc_id), None)
-                    if earlier is not None:
-                        return {**earlier, "duplicate_of": dup.doc_id, "changes": []}
-                return {"doc_id": dup.doc_id, "duplicate": True, "changes": []}
-            injections = {k: v.reasons if v.status == DocStatus.INJECTION else [] for k, v in self.screening.items()}
-            injections[doc.doc_id] = blocked
-            fresh = []
-            if eligible:
-                doc, fresh = self._check_item(doc, fetched, check, injections)
-                live = check["live"]
-                if live is not None:
-                    if not live.get("error"):
-                        emit(f"checked {live['source']}: {live['new_official_items']} new official items")
-                    elif doc.company:
-                        emit(
-                            f"{live['source']} could not be reached live, so the desk checked the "
-                            f"{check['stored_official_docs']} official documents on file."
-                        )
-            before_p = {c: r.forecast.p_final for c, r in self.results.items()}
-            before_w = self.weights.copy()
-            rate_records = self._official(doc) if move else []
-            before_keys = {c: self._evidence(c)[1] for c in self.companies}
-            retry = []
-            if check.get("already_reflected"):
-                retry = self._pending_record_analyses(check["verified_by"], before_keys)
-                check["already_reflected"] = not retry
-            old = {k: v.status for k, v in self.screening.items()}
-            for d in [doc, *fresh]:
-                self.m.docs.append(d)
-                self.store.add(d)
-            screening = self.screening = guard.screen(self.m.docs, injections=injections)
-            affected = [c for c in self.companies if self._evidence(c)[1] != before_keys[c]]
-            for c in affected:
-                self._revisions[c] = self._revisions.get(c, 0) + 1
+                return self._duplicate_entry(doc, dup, emit)
+            adm = self._admit(doc, blocked, eligible, move, fetched, check, emit)
+        doc, retry, screening = adm.doc, adm.retry, adm.screening
         s = screening[doc.doc_id]
-        status, reasons = s.status.value, s.reasons
-        if check.get("historical_doc"):
-            status, reasons = "historical", [f"historical filing {check['historical_doc']} predates this submission"]
-        elif check.get("already_reflected"):
-            status, reasons = "already reflected", [f"already reflected in {check['verified_by']}"]
-        elif retry:
-            reasons = [f"verified against official document {check['verified_by']}"]
-        elif check["verified_by"]:
-            reasons = [f"verified against new official document {check['verified_by']}"]
-        elif s.status == DocStatus.UNVERIFIED and check["live"] and check["live"].get("error"):
-            reasons = ["source unreachable", *reasons]
-        elif doc.kind == Kind.SOCIAL and s.status == DocStatus.ACCEPTED:
-            status, reasons = "noted", ["social posts are sentiment only and never enter the evidence"]
+        status, reasons = self._verdict(doc, s, check, retry)
         emit(f"screen: {status}" + (f" - {'; '.join(reasons)}" if reasons else ""))
         if check.get("unchecked"):
             emit(f"not checked against the record: {', '.join(check['unchecked'])} (the decision itself was)")
-        flipped = [k for k, st in old.items() if screening[k].status != st]
+        flipped = [k for k, st in adm.old.items() if screening[k].status != st]
         for k in flipped:
-            emit(f"re-screened {k}: {old[k].value} -> {screening[k].status.value}")
+            emit(f"re-screened {k}: {adm.old[k].value} -> {screening[k].status.value}")
         hike_item = (
             is_rate_item(doc) and is_rate_hike(doc) and rate_setter_is_rbi(guard.normalize(doc.title + " " + doc.text))
         )
         rate_hike = hike_item and s.status == DocStatus.ACCEPTED
         hike_claim = hike_item and s.status == DocStatus.UNVERIFIED
-        sens = ", ".join(f"{k} {v:+.1%}" for k, v in sorted(self.rate_sens.items(), key=lambda x: x[1]))
-        verified_fresh = bool(check["verified_by"] and fresh)
-        if rate_hike and verified_fresh and self.rate_sens:
-            emit(
-                f"rate hike: past hikes ({self.rate_hike_events} completed RBI decisions) moved sectors "
-                "(excess return vs NIFTY 50, "
-                f"day -1 to day +4): {sens}"
-            )
-        if hike_claim and self.rate_sens:
-            emit(
-                f"what-if only (unverified, forecasts unchanged): if RBI hiked again, past hikes moved sectors: {sens}"
-            )
-        scenario_fields = {}
-        if verified_fresh and move and (decision := repo_decision(fresh[0])):
-            move = decision.direction, abs(decision.bps) if decision.bps is not None else None
-        if move and (status == "unverified" or (status == "accepted" and verified_fresh)):
-            direction, bp = move
-            reaction, events = self._rate_reactions(rate_records, direction)
-            if events and before_p:
-                scenario = self._rate_scenario(direction, bp, events, reaction, before_p, before_w)
-                scenario_fields["scenario"] = scenario
-                label = "Scenario only" if status == "unverified" else "Deterministic impact estimate"
-                sample = f"{events} past RBI {direction}{'s' if events != 1 else ''}"
-                if scenario["companies"]:
-                    top = scenario["companies"][0]
-                    emit(
-                        f"{label} from {sample}: {top['company']} moves from {top['before']:.1%} to {top['after']:.1%}."
-                    )
-                else:
-                    emit(f"{label} from {sample}: no company probability or weight moves.")
-            else:
-                reason = (
-                    f"No completed RBI {direction} event windows with usable price history."
-                    if not events
-                    else "No current official forecasts are available."
-                )
-                scenario_fields["scenario_reason"] = reason
-                emit(f"No rate {direction} scenario: {reason}")
-        order = sorted(
-            dict.fromkeys([*affected, *retry]),
-            key=lambda c: (
-                c != doc.company,
-                self.rate_sens.get(str(self.m.sector.get(c, "")), 0.0)
-                if rate_hike
-                else -abs(float(self.base.loc[c, "beta_60d"] or 1.0)),
-            ),
-        )
+        verified_fresh = bool(check["verified_by"] and adm.fresh)
+        self._emit_rate_context(rate_hike, hike_claim, verified_fresh, emit)
+        scenario_fields = self._scenario_fields(move, status, verified_fresh, adm, emit)
+        order = self._refresh_order(doc, [*adm.affected, *retry], rate_hike)
         now, later = order[:LIVE_FULL], order[LIVE_FULL:]
         if not order:
             emit("no accepted evidence changed: forecasts and portfolio stay exactly as they were")
         current = self._finish_analyses([self.analyse(c, emit) for c in now])
         for r in current:
             self.explain(r.company, r)
-        with self.lock:
-            completed = [r for r in current if self._current(r)]
-            verified_refresh = verified_fresh or bool(retry)
-            failures = sorted({r.error.split(" at ", 1)[0] for r in completed if r.error}) if verified_refresh else []
-            changes = [
-                {
-                    "company": r.company,
-                    "before": before_p.get(r.company),
-                    "after": r.forecast.p_final,
-                    "weight_before": round(float(before_w.get(r.company, 0.0)), 4),
-                    "weight_after": round(float(self.weights.get(r.company, 0.0)), 4),
-                    "why": (r.forecast.thesis or "").strip() or "No thesis was produced for this forecast.",
-                }
-                for r in completed
-                if not (verified_refresh and r.error)
-            ]
+        verified_refresh = verified_fresh or bool(retry)
+        completed, failures, changes = self._feed_changes(current, adm, verified_refresh)
         entry = {
             "doc_id": doc.doc_id,
             "kind": doc.kind.value,
@@ -806,7 +881,7 @@ class Desk:
             "queued": later,
             "changes": changes,
             "verification": check,
-            "fresh_official": [d.doc_id for d in fresh],
+            "fresh_official": [d.doc_id for d in adm.fresh],
             "what_if": {"sector_excess_return": self.rate_sens, "stress": self.portfolio.get("stress")}
             if hike_claim
             else None,
@@ -821,13 +896,7 @@ class Desk:
         self.feed_log.append(entry)
         if later:
             emit(f"{len(later)} more companies refresh in the background")
-            with self.lock:
-                self.pending_refreshes += 1
-                try:
-                    threading.Thread(target=self._refresh, args=(later,), daemon=True).start()
-                except Exception:
-                    self.pending_refreshes -= 1
-                    raise
+            self._start_refresh(later)
         emit("done")
         return entry
 
