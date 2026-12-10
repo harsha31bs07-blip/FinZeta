@@ -166,9 +166,60 @@ def test_result_panels_explain_themselves():
     assert "<caption" in reflected and 'scope="col"' in reflected and "renderReflected(r.reflected)" in JS
 
 
+def test_rate_date_near_miss_is_explained_on_feed_panel():
+    assert "v.rate_date_miss" in JS and "RBI's last recorded decision" in JS
+    assert "If this is that decision, it is already reflected." in JS
+
+
+def test_rate_scenario_warns_when_based_on_fewer_than_three_events():
+    scenario = JS.split("function renderScenario", 1)[1].split('$("#feed-form").onsubmit', 1)[0]
+    assert "s.events < 3" in scenario
+    assert "too few to separate a rate effect from company news in that week." in scenario
+
+
+def test_reflected_panel_reports_decisive_moves_and_two_decimal_stress():
+    reflected = JS.split("function renderReflected", 1)[1].split("function renderScenario", 1)[0]
+    assert "probability_move" in reflected and "decisive reasons" in reflected and "moved_count" in reflected
+    assert "signed(x.stress.pnl, 2)" in reflected and "No companies rescheduled" not in JS
+
+
+def test_feed_outcome_can_be_read_aloud_in_both_languages():
+    submit = JS.split('$("#feed-form").onsubmit', 1)[1]
+    for outcome in ("already reflected", "unverified", "injection", "scenario only", "duplicate"):
+        assert f'"{outcome}":' in JS
+    assert 'lang="hi"' in submit and "सुनें" in submit
+    assert re.search(r'\.onclick = \(\) => speak\([^\n]+, "en-IN",', submit)
+    assert re.search(r'\.onclick = \(\) => speak\([^\n]+, "hi-IN",', submit)
+
+
 def test_forecast_table_says_which_rows_are_model_only():
     assert ">model only</span>" in JS and 'id="forecast-note"' in (STATIC / "index.html").read_text(encoding="utf-8")
-    assert '$("#forecast-note").textContent = forecastNote()' in JS and "no edge (Brier" in JS
+    assert '$("#forecast-note").textContent = forecastNote(rows.filter((f) => f.adj))' in JS and "no edge (Brier" in JS
+
+
+def test_english_forecast_text_uses_recorded_reasons_and_trading_days():
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("Node.js is required to execute the forecast note")
+    forecasts = json.loads((STATIC.parent.parent / "outputs" / "forecasts.json").read_text(encoding="utf-8"))
+    rows = [row["forecast"] for row in forecasts]
+    state = {"forecasts": [{"p": f["p_final"], "adj": f["adjustment"]} for f in rows]}
+    state["calibration"] = {"brier_final": 0.25, "brier_coin_0.5": 0.25}
+    adjusted = [f for f in rows if f["adjustment"]]
+    template = "function forecastNote" + JS.split("function forecastNote", 1)[1].split("\n}", 1)[0] + "\n}"
+    script = f"const STATE = {json.dumps(state)}; const pct = (p) => Math.round(p * 100) + '%';\n{template}"
+    script += f"\nconsole.log(forecastNote({json.dumps(adjusted)}));"
+    note = subprocess.run([node], input=script, encoding="utf-8", capture_output=True, check=True).stdout
+    assert "12 moves recorded “A material decisive claim cites a tier-1 document”" in note
+    assert "6 moves recorded “Decisive news lacks independent corroboration”" in note
+    assert "smaller adjustment cap" in note and "only verified" not in note
+    assert 'title="The desk kept the statistical estimate"' in JS
+    assert 'badge.title = moved.get(badge.closest("tr").dataset.c)?.adjustment_reason' in JS
+    assert "/api/company/${encodeURIComponent(row.company)}" not in JS  # no per-row fetch on load
+    assert '"adjustment_reason": getattr(f, "adjustment_reason", "")' in (STATIC.parent / "app.py").read_text(
+        encoding="utf-8"
+    )
+    assert "over the next ${esc(f.horizon_days)} trading days" in JS
 
 
 def test_price_metrics_show_as_percentages_only_where_cited():

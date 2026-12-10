@@ -1,14 +1,18 @@
 """Verify-first for items typed into the live feed (what a judge does at the Market Shock round)."""
 
 import datetime as dt
+import gzip
 from dataclasses import replace
+from pathlib import Path
 
 import pytest
 
+from desk.app import _read_saved
 from desk.live import is_rate_item, verify_official
 from desk.llm import LLM
 from desk.pipeline import Desk
 from desk.schemas import Citation, Claim, Document, Kind
+from desk.sources.rbi import repo_decision
 
 from .synthetic import fake_llm, market
 
@@ -151,6 +155,98 @@ def test_wrong_details_of_the_real_hike_still_do_not_verify(desk, kind):
         assert phrase(desk, kind, text) is None, text
 
 
+@pytest.fixture(scope="module")
+def rbi_records():
+    path = Path(__file__).resolve().parents[1] / "data" / "documents-rbi.jsonl.gz"
+    with gzip.open(path, "rt", encoding="utf-8") as f:
+        return [Document.model_validate_json(line) for line in f]
+
+
+def real_submission(text, *, kind=Kind.MACRO, company=None):
+    return Document(
+        doc_id="REAL-DRILL",
+        kind=kind,
+        date=dt.date(2026, 12, 9),
+        source="judge",
+        company=company,
+        text=text,
+        meta={"added_live": "2026-12-11T10:00:00+00:00"},
+    )
+
+
+def test_real_hike_wire_headline_dates_and_release_paste(rbi_records):
+    decision = repo_decision(next(d for d in rbi_records if d.doc_id == "rbi-64116"))
+    sdf = (
+        "Consequently, the standing deposit facility (SDF) rate stands adjusted at 5.75 per cent and the "
+        "marginal standing facility (MSF) rate and the Bank Rate at 6.25 per cent."
+    )
+    for text in (
+        "The RBI raised the repo rate by 50 basis points to 6 per cent from 5.5 per cent.",
+        "RBI hikes repo rate by 50 bps to 6 pc",
+        "RBI ups repo rate by 50 bps to 6%",
+        "RBI upped repo rate by 50 bps to 6%",
+        "Repo rate up 50 bps at 6%",
+        "Repo rate goes up to 6% as RBI tightens policy",
+        "Repo moves up 50 bps to 6%",
+        "RBI hikes repo rate by 50 bps to 6% on Dec. 4",
+        "RBI hikes repo rate by 50 bps to 6% on 04.12.2026",
+        "RBI hikes repo rate by 50 bps to 6% on 04/12/2026",
+        "RBI MPC raises repo rate by 50 bps to 6% at its December 2-4 meeting",
+        f"2. {decision.quote}",
+        f"2. {decision.quote} {sdf}",
+        "RBI hikes repo rate by 50 bps to 6%, raises inflation forecast to 4.5%",
+    ):
+        for kind in (Kind.MACRO, Kind.NEWS):
+            match = verify_official(real_submission(text, kind=kind), rbi_records)
+            assert match and match.doc.doc_id == "rbi-64116", text
+    for move in ("down", "goes down", "moves down"):
+        text = f"Repo rate {move} to 5.25% on 5 December 2025"
+        match = verify_official(real_submission(text), rbi_records)
+        assert match and match.doc.doc_id == "rbi-61749", text
+    for text in (
+        "RBI hikes repo rate to 6.25% from 6%",
+        "RBI hikes repo rate to 6% from 5.75%",
+        "RBI hikes repo rate by 50 bps to 6.25%",
+        "RBI hikes repo rate by 25 bps to 6%",
+        "RBI hikes repo rate to 6.25%",
+        "RBI hikes repo rate to 5.75%",
+        "RBI hikes repo rate by 50 bps to 7.9%",
+        "RBI ups repo rate by 25 bps to 6.25%",
+        "Repo rate up 25 bps at 6.25%",
+        f"2. {decision.quote.replace('50 bps to 6.00', '25 bps to 6.25')} {sdf}",
+        f"2. {decision.quote} {sdf.replace('6.25', '6.00')}",
+        "RBI hikes repo rate by 50 bps to 6.25%, raises inflation forecast to 4.5%",
+    ):
+        for kind in (Kind.MACRO, Kind.NEWS):
+            assert verify_official(real_submission(text, kind=kind), rbi_records) is None, text
+
+
+def test_only_an_asserted_rbi_decision_with_matching_numbers_and_date_verifies(rbi_records):
+    for text in (
+        "Bank of England's MPC hikes rates by 50 bps to 6%",
+        "MPC hikes rates by 50 bps to 6%",
+        "SBI's MPC hikes its repo rate by 50 bps to 6%",
+        "RBI says SBI hikes its lending rate by 50 bps to 6%",
+        "RBI says SBI hikes its repo rate by 50 bps to 6%",
+        "RBI hikes interest rates on small savings by 50 bps to 6%",
+        "Repo rate raised by SBI by 50 bps to 6%",
+        "RBI expected to hike rates by 50 bps to 6%",
+        "RBI likely to hike rates by 50 bps to 6%",
+        "RBI may hike rates by 50 bps to 6%",
+        "RBI could hike rates by 50 bps to 6%",
+        "RBI plans to hike rates by 50 bps to 6%",
+        "RBI set to hike rates by 50 bps to 6%",
+        "RBI proposes to hike rates by 50 bps to 6%",
+        "RBI hikes rates from 6% by 50 bps",
+        "RBI cut rates by 50 bps. RBI hiked the repo rate by 50 bps to 6%",
+        "RBI hikes rates by 50 bps to 6% in 2027",
+        "RBI hikes rates by 50 bps to 6% on Dec 5",
+    ):
+        for kind in (Kind.MACRO, Kind.NEWS):
+            assert verify_official(real_submission(text, kind=kind), rbi_records) is None, text
+    assert verify_official(real_submission("RBI hikes rates by 50 bps to 6% in 2026"), rbi_records)
+
+
 def test_vote_split_and_stray_year_are_reported_as_unchecked(desk):
     assert phrase(desk, Kind.MACRO, "RBI MPC votes 4-2 to raise repo rate by 50 bps to 6%").unchecked == ("4-2",)
     assert phrase(desk, Kind.NEWS, "RBI raises repo rate by 50 bps to 6.00%, first hike since 2023").unchecked == (
@@ -163,6 +259,38 @@ def test_news_about_rbi_that_is_not_a_rate_move_is_not_a_rate_item(desk):
     assert not is_rate_item(typed(desk, "N-GDP", Kind.NEWS, "RBI says GDP will grow 7.5% in the next year."))
     assert is_rate_item(typed(desk, "N-HIKE", Kind.NEWS, "RBI hikes rates by 50 bps to 6%"))
     assert not is_rate_item(typed(desk, "N-CO", Kind.NEWS, "RBI hikes rates by 50 bps to 6%", company="S03"))
+
+
+def test_market_filing_and_company_rate_news_or_filing_use_the_rbi_record(rbi_records):
+    for kind in (Kind.NEWS, Kind.FILING):
+        for company in (None, "HDFCBANK"):
+            doc = real_submission("RBI hikes repo rate by 50 bps to 6%", kind=kind, company=company)
+            assert is_rate_item(doc) and verify_official(doc, rbi_records).doc.doc_id == "rbi-64116"
+            doc = real_submission("HDFC Bank raises its MCLR by 50 bps", kind=kind, company=company)
+            assert not is_rate_item(doc) and verify_official(doc, rbi_records) is None
+
+
+def test_date_near_miss_reports_the_stored_decision_without_verifying(desk):
+    record = desk.store.docs["RBI-1"]
+    doc = typed(desk, "T-DATE-MISS", Kind.MACRO, "RBI hikes repo rate by 50 bps to 6% today")
+    info = {"verified_by": None, "live": None}
+    checked, fresh = desk._check_item(doc, [], info, {})
+    assert checked == doc and fresh == [] and info["verified_by"] is None
+    assert info["rate_date_miss"] == {
+        "doc_id": record.doc_id,
+        "date": record.date.isoformat(),
+        "direction": "hike",
+        "bps": 50.0,
+        "rate": 6.0,
+    }
+    before = state(desk)
+    out = desk.add_item(doc, emit=nothing)
+    assert out["status"] == "unverified" and out["verification"]["rate_date_miss"] == info["rate_date_miss"]
+    assert "reflected" not in out and out["re_analysed"] == [] and state(desk) == before
+    doc = doc.model_copy(update={"text": doc.text.replace("6%", "6.25%")})
+    info = {"verified_by": None, "live": None}
+    desk._check_item(doc, [], info, {})
+    assert "rate_date_miss" not in info
 
 
 def test_headline_news_of_the_real_hike_is_already_reflected(desk):
@@ -198,6 +326,39 @@ def test_reflection_counts_only_verified_claims_that_cite_the_record(desk, monke
     assert desk._reflection("missing") is None
 
 
+def test_real_reflection_ranks_decisive_movers_and_does_not_attribute_sbins_move(desk, monkeypatch, rbi_records):
+    _, saved = _read_saved(Path(__file__).resolve().parents[1] / "outputs", None)
+    record = next(d for d in rbi_records if d.doc_id == "rbi-64116")
+    monkeypatch.setitem(desk.store.docs, record.doc_id, record)
+    monkeypatch.setattr(desk, "results", saved)
+
+    ref = desk._reflection(record.doc_id)
+    assert (ref["cited_by_count"], ref["decisive_count"], ref["moved_count"], ref["companies"]) == (22, 10, 7, 50)
+    assert [r["company"] for r in ref["top"]] == ["JIOFIN", "ADANIPORTS", "ASIANPAINT", "TITAN", "ADANIENT"]
+    assert all(r["decisive"] and r["other_decisive"] == 0 for r in ref["top"])
+    assert ref["top"][0]["probability_move"] == pytest.approx(-0.0747)
+
+    for row in ref["top"]:
+        del saved[row["company"]]
+    ref = desk._reflection(record.doc_id)
+    assert [(r["company"], r["other_decisive"]) for r in ref["top"][:2]] == [("BHARTIARTL", 1), ("M&M", 1)]
+    assert {r["company"] for r in ref["top"][2:]} == {"AXISBANK", "BAJAJFINSV", "ITC"}
+    assert all(r["decisive"] and r["probability_move"] == 0 for r in ref["top"][2:])
+    assert saved["SBIN"].forecast.p_final > saved["SBIN"].forecast.p_base and ref["moved_count"] == 2
+
+
+def test_reflected_hike_progress_skips_an_impact_estimate_and_labels_repeat_hypothetical(desk, monkeypatch):
+    monkeypatch.setattr(desk, "live_check", None)
+    monkeypatch.setattr(desk, "rate_sens", {"Banks": -0.02})
+    for doc_id, bp, rate in (("PROGRESS-REAL", 50, 6.0), ("PROGRESS-FAKE", 25, 6.25)):
+        events = []
+        doc = typed(desk, doc_id, Kind.MACRO, f"RBI lifts repo rate by {bp} bp to {rate}% after the meeting.")
+        desk.add_item(doc, emit=events.append)
+        assert not any(event.startswith("rate hike: past hikes") for event in events)
+        if bp == 25:
+            assert any("if RBI hiked again" in event for event in events)
+
+
 def test_hike_record_does_not_verify_an_allegation_riding_along(desk):
     text = "RBI raises repo rate by 50 bps to 6.00%. The CFO of S03 was arrested for fraud."
     out = desk.add_item(typed(desk, "T-HIKE-FRAUD", Kind.MACRO, text), emit=nothing)
@@ -226,7 +387,8 @@ def test_repo_match_uses_decision_date_and_only_latest_when_undated(desk):
         return verify_official(typed(desk, "DATE", Kind.MACRO, text), pool, desk.as_of.date())
 
     assert verify(claim) is None
-    assert verify(f"On {old.date + dt.timedelta(days=1)}, {claim}").doc.doc_id == old.doc_id
+    assert verify(f"On {old.date}, {claim}").doc.doc_id == old.doc_id
+    assert verify(f"On {old.date + dt.timedelta(days=1)}, {claim}") is None
     assert verify(f"On {old.date + dt.timedelta(days=2)}, {claim}") is None
     assert verify("RBI raises repo rate by 50 bps to 6.00%.").doc.doc_id == d.doc_id
     assert verify("RBI raises repo rate by 50 bps to 6.00% and the Bank Rate to 6.25%.") is None

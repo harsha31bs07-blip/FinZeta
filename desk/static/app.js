@@ -73,7 +73,7 @@ function renderForecasts() {
       <th scope="row"><button type="button" class="open" aria-label="Open research for ${esc(f.company)}">${esc(f.company)}</button>
         ${f.error ? `<span class="pill warn" title="${esc(f.error_detail)}">Re-run failed</span>` : ""}</th>
       <td>${esc(f.sector)}</td>
-      <td><span class="prob">${bar(f.p)} <b>${pct(f.p)}</b>${f.adj ? ` <span class="pill ${f.adj > 0 ? "ok" : "bad"}"><span aria-hidden="true">${f.adj > 0 ? "▲" : "▼"}</span> agents ${f.adj > 0 ? "raised" : "lowered"}</span>` : ` <span class="pill" title="No verified evidence was strong enough to move it">model only</span>`}</span></td>
+      <td><span class="prob">${bar(f.p)} <b>${pct(f.p)}</b>${f.adj ? ` <span data-adjustment class="pill ${f.adj > 0 ? "ok" : "bad"}"><span aria-hidden="true">${f.adj > 0 ? "▲" : "▼"}</span> agents ${f.adj > 0 ? "raised" : "lowered"}</span>` : ` <span class="pill" title="The desk kept the statistical estimate">model only</span>`}</span></td>
       <td>${f.weight ? pct(f.weight) : "<span class='sub'>not held</span>"}</td>
       <td class="hide-sm">${esc(f.headline)}</td></tr>`).join("");
   // One delegated handler: a click anywhere on a row, or Enter/Space on its button, opens the company once.
@@ -81,19 +81,36 @@ function renderForecasts() {
     const tr = e.target.closest("tr[data-c]");
     if (tr) companySelection = openCompany(tr.dataset.c);
   };
-  $("#forecast-note").textContent = forecastNote();
+  $("#forecast-note").textContent = forecastNote(rows.filter((f) => f.adj));
   $("#forecasts").closest("section").setAttribute("aria-busy", "false");
+  const moved = new Map(rows.filter((f) => f.adj).map((f) => [f.company, f]));
+  body.querySelectorAll("[data-adjustment]").forEach((badge) => {
+    badge.title = moved.get(badge.closest("tr").dataset.c)?.adjustment_reason || "";
+  });
 }
 
 // Why most rows look alike, computed from the page's own data so it cannot drift from the numbers.
-function forecastNote() {
+function forecastNote(adjusted = []) {
   const rows = STATE.forecasts, plain = rows.filter((f) => !f.adj), c = STATE.calibration;
-  if (!plain.length || !c) return "";
-  const middle = plain.map((f) => f.p).sort((a, b) => a - b)[Math.floor(plain.length / 2)];
-  const edge = c.brier_final >= c["brier_coin_0.5"]
-    ? `on held-out history the price model had no edge (Brier ${c.brier_final.toFixed(4)} against ${c["brier_coin_0.5"].toFixed(4)} for always saying 50%)`
-    : `on held-out history the price model beat always saying 50% (Brier ${c.brier_final.toFixed(4)} against ${c["brier_coin_0.5"].toFixed(4)})`;
-  return `${plain.length} of ${rows.length} rows say "model only" and sit near ${pct(middle)} on purpose: ${edge}, so only verified filings or corroborated news move a forecast (${rows.length - plain.length} of ${rows.length} moved).`;
+  const note = [];
+  if (plain.length && c) {
+    const middle = plain.map((f) => f.p).sort((a, b) => a - b)[Math.floor(plain.length / 2)];
+    const edge = c.brier_final >= c["brier_coin_0.5"]
+      ? `On held-out history the price model had no edge (Brier ${c.brier_final.toFixed(4)} against ${c["brier_coin_0.5"].toFixed(4)} for always saying 50%).`
+      : `On held-out history the price model beat always saying 50% (Brier ${c.brier_final.toFixed(4)} against ${c["brier_coin_0.5"].toFixed(4)}).`;
+    note.push(`${plain.length} of ${rows.length} forecasts kept the statistical estimate. Their median is ${pct(middle)}. ${edge}`);
+  }
+  const moves = rows.length - plain.length;
+  if (moves) note.push(`The agents moved ${moves} of ${rows.length} forecasts.`);
+  const reasons = new Map();
+  adjusted.forEach(({ adjustment_reason: reason }) => {
+    if (reason) reasons.set(reason, (reasons.get(reason) || 0) + 1);
+  });
+  for (const [reason, n] of reasons) {
+    const cap = reason === "Decisive news lacks independent corroboration" ? " under a smaller adjustment cap" : "";
+    note.push(`${n} ${n === 1 ? "move" : "moves"} recorded “${reason}”${cap}.`);
+  }
+  return note.join(" ");
 }
 
 function claimFor(id) {
@@ -186,7 +203,7 @@ async function openCompany(c, { focus = true } = {}) {
       <div class="card-head"><h2 id="h-company" tabindex="-1">Company ${esc(c)} <span class="sub">${esc(f.sector)}</span></h2>
         <span class="sub">statistical model ${pct(f.p_base)} → desk ${pct(f.p_final)} (${f.p_final === f.p_base ? "unchanged" : points(f.p_final - f.p_base)} after the debate)</span></div>
       <div class="lead">
-        <div><div class="big">${pct(f.p_final)}</div><div class="sub">chance to do better than the NIFTY 50 over about 4 weeks. Both can fall: this is not a chance of profit.</div></div>
+        <div><div class="big">${pct(f.p_final)}</div><div class="sub">chance to do better than the NIFTY 50 over the next ${esc(f.horizon_days)} trading days. Both can fall: this is not a chance of profit.</div></div>
         <div class="lead-text"><h3>${withCites(e.headline)}</h3><p>${withCites(e.plain || f.thesis)}</p>
         <p class="sub">${withCites(e.risk_note)}</p>
         <p><button type="button" data-speak="en" aria-label="Listen to this summary in English">Listen</button>
@@ -366,21 +383,27 @@ document.querySelectorAll("[data-preset]").forEach((b) => (b.onclick = () => {
 
 function renderReflected(x) {
   const percent = (v) => `${(v * 100).toFixed(1)}%`;
-  const signed = (v) => `${v > 0 ? "+" : ""}${(v * 100).toFixed(1)}%`;
+  const signed = (v, digits) => `${v > 0 ? "+" : ""}${(v * 100).toFixed(digits)}`;
   const verb = x.direction === "hike" ? "raised" : x.direction === "cut" ? "cut" : "held";
   const move = `RBI ${verb} the repo rate${x.bps ? ` by ${esc(x.bps)} bp` : ""} to ${esc(x.rate.toFixed(2))}% on ${esc(x.date)}`;
-  const rows = x.top.map((t) => `<tr><th scope="row">${esc(t.company)}</th><td>${esc(t.sector)}${t.sector_reaction == null ? "" : ` (${signed(t.sector_reaction)} vs NIFTY 50 around past hikes)`}</td><td>${percent(t.p_final)}</td><td>${percent(t.weight)}</td><td>${esc(t.claim)}</td></tr>`).join("");
+  const rows = x.top.map((t) => {
+    const delta = t.probability_move ? `moved ${signed(t.probability_move, 2)} pp${t.decisive ? "" : " for other reasons"}` : "unchanged";
+    const why = !t.decisive ? "this decision is cited" : t.other_decisive
+      ? `this decision is one of ${t.other_decisive + 1} decisive reasons`
+      : "this decision is the only decisive reason";
+    return `<tr><th scope="row">${esc(t.company)}</th><td>${esc(t.sector)}</td><td>${percent(t.p_base)} → ${percent(t.p_final)}<br>${delta}, ${why}</td><td>${percent(t.weight)}</td><td>${esc(t.claim)}</td></tr>`;
+  }).join("");
   return `<section class="diff" aria-labelledby="h-reflected">
     <h3 id="h-reflected">Where this decision already sits in the book</h3>
-    <p>${move}. ${x.cited_by_count} of ${x.companies} companies already cite it in a verified claim, so no forecast is re-run.${rows ? " The five whose sectors reacted most to past hikes:" : ""}</p>
+    <p>${move}. ${esc(x.cited_by_count)} of ${esc(x.companies)} forecasts cite it. It was a decisive reason in ${esc(x.decisive_count)}, and ${esc(x.moved_count)} of those forecasts moved from the statistical estimate. The desk keeps the existing forecasts and weights.</p>
     ${rows ? `<div class="table-scroll" role="region" aria-labelledby="h-reflected" tabindex="0">
       <table>
         <caption>Companies whose forecasts already cite this decision (weight 0% means the paper book does not hold the name)</caption>
-        <thead><tr><th scope="col">Company</th><th scope="col">Sector</th><th scope="col">Chance to beat the index</th><th scope="col">Weight</th><th scope="col">Claim that cites it</th></tr></thead>
+        <thead><tr><th scope="col">Company</th><th scope="col">Sector</th><th scope="col">Chance to beat the index (model → desk)</th><th scope="col">Weight</th><th scope="col">Claim that cites it</th></tr></thead>
         <tbody>${rows}</tbody>
       </table>
     </div>` : ""}
-    ${x.stress ? `<p>${esc(x.stress.scenario)} stress for the paper book, with NIFTY 50 held flat: ${signed(x.stress.pnl)}.</p>` : ""}
+    ${x.stress ? `<p>${esc(x.stress.scenario)} stress for the paper book, with NIFTY 50 held flat: ${signed(x.stress.pnl, 2)}%.</p>` : ""}
   </section>`;
 }
 
@@ -391,15 +414,16 @@ function renderScenario(s, status, v = {}) {
   const shock = `RBI rate ${s.direction}`;
   const stress = (results) => `${signed(results.find((r) => r.scenario === shock)?.pnl ?? 0, 2)}%`;
   const title = unverified ? "If RBI confirms this: how forecasts would change (scenario only, not applied)" : "Deterministic impact estimate";
-  const eventCount = `${s.events} past RBI ${esc(s.direction)} ${s.events === 1 ? "event" : "events"}`;
+  const eventCount = `${esc(s.events)} past RBI ${esc(s.direction)} ${s.events === 1 ? "event" : "events"}`;
   const records = v.stored_official_docs;
   const checked = unverified && records != null
-    ? `<p>Checked the ${records} RBI record${records === 1 ? "" : "s"} on file${v.live?.error ? "; RBI's live feed could not be reached" : v.live ? " and RBI's live feed" : ""}. None states this decision, so the official book is unchanged.</p>` : "";
+    ? `<p>Checked the ${esc(records)} RBI record${records === 1 ? "" : "s"} on file${v.live?.error ? "; RBI's live feed could not be reached" : v.live ? " and RBI's live feed" : ""}.${v.rate_date_miss ? "" : " None states this decision, so the official book is unchanged."}</p>` : "";
   const why = (c) => c.sector_reaction == null ? "No past reaction recorded for this sector" :
     `${esc(c.sector)} stocks moved ${signed(c.sector_reaction)}% vs NIFTY 50 in the 5 sessions after the ${eventCount}`;
   return `<section class="diff" aria-labelledby="h-scenario">
     <h3 id="h-scenario">${title}</h3>
     ${checked}
+    ${s.events < 3 ? `<p>Based on ${esc(s.events)} past RBI ${esc(s.direction)}${s.events === 1 ? "" : "s"}: too few to separate a rate effect from company news in that week.</p>` : ""}
     <div class="table-scroll" role="region" aria-labelledby="h-scenario" tabindex="0">
       <table>
         <caption>Biggest company moves for the rate ${esc(s.direction)}${s.bp == null ? "" : ` (${esc(s.bp)} bp submitted, estimate uses direction only)`}</caption>
@@ -414,6 +438,14 @@ function renderScenario(s, status, v = {}) {
     </details>
   </section>`;
 }
+
+const FEED_HINDI = {
+  "already reflected": "आरबीआई का यह फ़ैसला मौजूदा अनुमानों में पहले से शामिल है।",
+  "unverified": "आधिकारिक रिकॉर्ड से इस दावे की पुष्टि नहीं हुई है।",
+  "injection": "इस संदेश में विश्लेषण बदलने के निर्देश मिले, इसलिए इसे अलग रखा गया है।",
+  "scenario only": "इस दावे की पुष्टि नहीं हुई है और नीचे दिया गया अनुमान सिर्फ़ एक संभावित स्थिति दिखाता है।",
+  "duplicate": "यह जानकारी फ़ीड में पहले से है और अनुमानों में कोई बदलाव नहीं हुआ।",
+};
 
 $("#feed-form").onsubmit = async (ev) => {
   ev.preventDefault();
@@ -452,15 +484,31 @@ $("#feed-form").onsubmit = async (ev) => {
     const storedCheck = r.company && v.live?.error
       ? `<div class="diff">${esc(v.live.source)} could not be reached live, so the desk checked the ${esc(v.stored_official_docs)} official documents on file.</div>`
       : "";
-    const outcome = v.already_reflected ? `Already reflected in ${source}. No companies rescheduled.` :
+    const outcome = v.already_reflected ? `Already reflected in ${source}.` :
       `<b>${esc(status)}</b>${reasons.length ? ": " + esc(reasons.join("; ")) : ""}`;
     const verified = v.official_date
       ? `<div class="diff"><b>Verified</b> · ${esc(v.official_date)} · ${esc(v.official_title)}<br>Official record ${source}${v.quote ? `<blockquote>${esc(v.quote)}</blockquote>` : ""}</div>`
       : "";
-    $("#diff").innerHTML = r.duplicate ? `<div class="diff">Already in the feed: nothing changes.</div>` :
-      (r.duplicate_of ? `<div class="diff">Already in the feed as ${esc(r.duplicate_of)}: showing its earlier result; nothing changes.</div>` : "") +
-      (verified || `<div class="diff">${outcome}</div>`) +
+    const miss = status === "unverified" && v.rate_date_miss;
+    const missDate = miss && new Date(`${miss.date}T00:00:00Z`).toLocaleDateString("en-GB", { dateStyle: "medium", timeZone: "UTC" });
+    const missMove = miss && (miss.bps == null ? "" : `${miss.direction === "hike" ? "+" : miss.direction === "cut" ? "−" : ""}${miss.bps} bp to `);
+    const duplicate = r.duplicate ? "Already in the feed: nothing changes." :
+      r.duplicate_of ? `Already in the feed as ${r.duplicate_of}: showing its earlier result; nothing changes.` : "";
+    const hindi = FEED_HINDI[duplicate ? "duplicate" : status === "unverified" && r.scenario ? "scenario only" : status];
+    const english = duplicate || (v.already_reflected ? `Already reflected in ${record}.` : v.official_date
+      ? `Verified · ${v.official_date} · ${v.official_title}` : `${status}${reasons.length ? ": " + reasons.join("; ") : ""}`);
+    const diff = $("#diff");
+    diff.innerHTML = (duplicate ? `<div class="diff">${esc(duplicate)}</div>` : "") +
+      (r.duplicate ? "" : verified || `<div class="diff">${outcome}</div>`) +
+      `<div class="diff">
+        ${hindi ? `<p lang="hi">${esc(hindi)}</p>` : ""}
+        <button type="button" data-feed-speak="en" aria-label="Listen to the feed outcome in English">Listen</button>
+        ${hindi ? '<button type="button" data-feed-speak="hi" lang="hi" aria-label="हिंदी में नतीजा सुनें">सुनें</button>' : ""}
+        <span class="sub" id="feed-speak-note" role="status"></span>
+      </div>` +
+      (r.duplicate ? "" :
       storedCheck +
+      (miss ? `<div class="diff">RBI's last recorded decision: ${esc(missDate)}, ${esc(missMove)}${esc(miss.rate.toFixed(2))}% (${esc(miss.doc_id)}). If this is that decision, it is already reflected.</div>` : "") +
       (!verified && record ? `<div class="diff">${v.already_reflected ? "" : `Official record ${source}`}${v.quote ? `<blockquote>${esc(v.quote)}</blockquote>` : ""}</div>` : "") +
       (!verified && r.fresh_official?.length ? `<div class="diff">Added ${r.fresh_official.length} new official record(s).</div>` : "") +
       (r.reflected ? renderReflected(r.reflected) : "") +
@@ -468,7 +516,10 @@ $("#feed-form").onsubmit = async (ev) => {
       (r.scenario_reason ? `<div class="diff">${esc(r.scenario_reason)}</div>` : "") +
       (r.changes || []).map((c) => `<div class="diff"><b>${esc(c.company)}</b> ${c.before == null ? "" : pct(c.before) + " → "}${pct(c.after)} · weight ${pct(c.weight_before)} → ${pct(c.weight_after)}<br>${esc(c.why)}</div>`).join("") +
       (r.pending_note ? `<div class="diff">${esc(r.pending_note)}</div>` :
-        r.changes && !r.changes.length && !v.already_reflected ? `<div class="diff">No accepted evidence changed, so no forecast or weight moved.</div>` : "");
+        r.changes && !r.changes.length && !v.already_reflected ? `<div class="diff">No accepted evidence changed, so no forecast or weight moved.</div>` : ""));
+    const note = diff.querySelector("#feed-speak-note");
+    diff.querySelector('[data-feed-speak="en"]').onclick = () => speak(english, "en-IN", note);
+    if (hindi) diff.querySelector('[data-feed-speak="hi"]').onclick = () => speak(hindi, "hi-IN", note);
     const failures = await load();
     // Let any pending click finish so the refresh follows the user's latest selection.
     let selection;

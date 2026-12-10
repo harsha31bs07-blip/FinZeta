@@ -15,10 +15,11 @@ from dataclasses import dataclass
 from . import guard
 from .schemas import Document, Kind
 from .sources import FETCH_DEADLINE
-from .sources.rbi import BPS, PERCENT, repo_decision
+from .sources.rbi import BPS, PERCENT, RepoDecision, repo_decision
 
 _RATE = r"(?:(?:policy\s+)?repo|policy|interest) rates?"
-_UP, _DOWN = r"(?:hik\w+|rais\w*|increas\w*|lift\w*)", r"(?:cut[s]?|reduc\w*|lower\w*|decreas\w*|slash\w*|trim\w*)"
+_UP = r"(?:hik\w+|rais\w*|increas\w*|lift\w*|ups|upped)"
+_DOWN = r"(?:cut[s]?|reduc\w*|lower\w*|decreas\w*|slash\w*|trim\w*)"
 _HOLD = r"(?:unchanged|retain\w*|kept|keeps?|maintain\w*|status quo|holds?|held)"
 _DIRECTIONS = {
     key: re.compile(rf"(?:\b{verb}\b[^.!?;]{{0,60}}\b{_RATE}\b|\b{_RATE}\b[^.!?;]{{0,60}}\b{verb}\b)", re.I)
@@ -27,23 +28,30 @@ _DIRECTIONS = {
 # What a news headline says when it drops the word "repo rate": "hikes rates", "raises key lending rate",
 # "hikes repo", "a 50 bp rate hike", "a 50 bps hike".
 _TARGET = r"(?:(?:the|its)\s+)?(?:(?:key|benchmark|lending|main|short-term|policy|interest)\s+){0,2}(?:rates?|repo)\b"
+_REPO_TARGET = r"(?:(?:the|its)\s+)?(?:policy\s+)?repo(?:\s+rates?)?\b"
+_REPO_UP = rf"{_REPO_TARGET}\s+(?:(?:goes|moves)\s+)?up\b"
+_REPO_DOWN = rf"{_REPO_TARGET}\s+(?:(?:goes|moves)\s+)?down\b"
 _SHORTHAND = {
     "hike": re.compile(
         rf"\b{_UP}\s+{_TARGET}|\brates?\s+(?:hike|rise|increase)s?\b"
-        r"|\b(?:bps?|basis points?)\s+(?:rate\s+)?(?:hike|rise)s?\b",
+        rf"|\b{BPS}\s+(?:rate\s+)?(?:hike|rise)s?\b|\b{_REPO_UP}",
         re.I,
     ),
     "cut": re.compile(
         rf"\b{_DOWN}\s+{_TARGET}|\brates?\s+(?:cut|reduction|decrease)s?\b"
-        r"|\b(?:bps?|basis points?)\s+(?:rate\s+)?cuts?\b",
+        rf"|\b{BPS}\s+(?:rate\s+)?cuts?\b|\b{_REPO_DOWN}",
         re.I,
     ),
 }
 _NUM = re.compile(r"(?<!\w)[+−-]?\d+(?:\.\d+)?")
-_VALUE = re.compile(rf"(?P<value>{_NUM.pattern})\s*(?:(?P<bps>{BPS})|{PERCENT})", re.I)
+_RATE_PERCENT = rf"(?:{PERCENT}|pc\b)"
+_VALUE = re.compile(rf"(?P<value>{_NUM.pattern})\s*(?:(?P<bps>{BPS})|{_RATE_PERCENT})", re.I)
+_FROM = re.compile(rf"\bfrom\s+(?P<value>{_NUM.pattern})\s*{_RATE_PERCENT}", re.I)
 # "by 0.5%" or "by 0.5 percentage points" is the size of a move (50 bps), not a rate level.
-_POINTS = re.compile(rf"\bby\s+(?P<value>{_NUM.pattern})\s*(?:{PERCENT}|percentage points?\b|pp\b)", re.I)
-_NON_DECISION = re.compile(r"\b(?:if|not|never|might|could|would|should|may)\b", re.I)
+_POINTS = re.compile(rf"\bby\s+(?P<value>{_NUM.pattern})\s*(?:{_RATE_PERCENT}|percentage points?\b|pp\b)", re.I)
+_NON_DECISION = re.compile(
+    r"\b(?:if|not|never|might|could|would|should|may|expected to|likely to|plans? to|set to|propos\w*)\b", re.I
+)
 _MONTH = (
     r"Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?"
     r"|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?"
@@ -54,9 +62,13 @@ _DATE_FORMS = (
     rf"(?:{_MONTH})\s+\d{{1,2}}(?:st|nd|rd|th)?,?\s+\d{{4}}|today|yesterday|tomorrow"
 )
 _DATE = re.compile(rf"\b(?:{_DATE_FORMS})\b", re.I)
-# A rate decision may be dated without its year ("December 4", "4th Dec"). Filings keep the stricter forms.
+# A rate decision may use dotted dates, omit the year, or identify the final day of a meeting.
+_DAY = r"\d{1,2}(?:st|nd|rd|th)?"
 _RATE_DATE = re.compile(
-    rf"\b(?:{_DATE_FORMS}|\d{{1,2}}(?:st|nd|rd|th)?\s+(?:{_MONTH})|(?:{_MONTH})\s+\d{{1,2}}(?:st|nd|rd|th)?)\b",
+    rf"\b(?:\d{{4}}-\d{{2}}-\d{{2}}|\d{{1,2}}[./-]\d{{1,2}}[./-]\d{{4}}"
+    rf"|{_DAY}\s+(?:{_MONTH})(?:\.?\s+\d{{4}})?"
+    rf"|(?:{_MONTH})\.?\s+(?:(?P<first>{_DAY})\s*(?:-|to)\s*)?{_DAY}(?:,?\s+\d{{4}})?"
+    r"|(?P<relative>today|yesterday|tomorrow)|(?:in|during)\s+(?P<year>(?:19|20)\d{2}))\b",
     re.I,
 )
 # Vote splits ("4-2") and stand-alone years ("since 2023") say nothing about the decision itself: they are
@@ -64,8 +76,8 @@ _RATE_DATE = re.compile(
 _VOTE_WORD = re.compile(r"\b(?:vot\w*|majority|split|dissent\w*|members?)\b", re.I)
 _TALLY = re.compile(r"(?<![\w.])\d{1,2}\s*[-:]\s*\d{1,2}(?!\w|\.\d)")
 _YEAR = re.compile(r"(?<![\w.])(?:19|20)\d{2}(?!\w|\.\d)")
-_RBI_NAME = re.compile(r"\b(?:RBI|Reserve Bank(?: of India)?|MPC|Monetary Policy Committee)\b", re.I)
-_RBI_OR_REPO = re.compile(rf"{_RBI_NAME.pattern}|\brepo\b", re.I)
+_RBI_NAME = re.compile(r"\b(?:RBI|Reserve Bank of India)\b", re.I)
+_REPO = re.compile(r"\brepo\b", re.I)
 _OTHER_BANK = re.compile(
     r"\b(?:Fed|FOMC|Federal Reserve|ECB|European Central Bank|Bank of England|BoE|BoJ|Bank of Japan|PBoC"
     r"|People's Bank of China|Bank of Canada|RBA|RBNZ|SNB)\b",
@@ -74,6 +86,32 @@ _OTHER_BANK = re.compile(
 _FILING_PREFIX = re.compile(
     r"^(?:(?:filing|exchange filing|nse filing|announcement)\s*:\s*|"
     r"(?:as of|on|dated)\s*[,.:]?\s*)+",
+    re.I,
+)
+_MPC = r"(?:MPC|Monetary Policy Committee(?:\s*\(MPC\))?)"
+_ACTION = rf"(?:{_UP}|{_DOWN}|{_HOLD})"
+_ASSERTION = (
+    rf"(?:(?:has|is|just)\s+)*(?:(?:votes?|voted)(?:\s+(?:{_TALLY.pattern}|unanimously))?\s+to\s+|"
+    r"(?:decides?|decided)\s+to\s+)?"
+)
+_MEASURE = rf"(?:{_NUM.pattern}|(?:by|to|at|from)\s+{_NUM.pattern})"
+_DECISION_TAIL = rf"(?=\s*(?:{_MEASURE}|with immediate effect\b|on\s*$|[,.!?;]|$))"
+_POLICY_ASSERTION = re.compile(
+    rf"{_RBI_NAME.pattern}(?:(?:'s)?\s+{_MPC})?\s+{_ASSERTION}{_ACTION}\s+"
+    rf"(?:{_REPO_TARGET}(?:\s+under the liquidity adjustment facility(?:\s*\(LAF\))?)?|{_TARGET}){_DECISION_TAIL}",
+    re.I,
+)
+_REPO_HEADLINE = re.compile(
+    rf"^(?:(?:breaking|monetary policy statement)\s*[,.:][,.:\s]*)?(?:{_RBI_NAME.pattern}\s+)?"
+    rf"(?:(?:{_REPO_UP}|{_REPO_DOWN}|{_REPO_TARGET}\s+(?:is\s+|was\s+)?{_ACTION}\b"
+    rf"(?:\s+by\s+{_RBI_NAME.pattern})?){_DECISION_TAIL}"
+    rf"|(?:{_RBI_NAME.pattern}\s+surprises with\s+a\s+)?{_NUM.pattern}\s*{BPS}\s+"
+    r"(?:rate\s+)?(?:hike|rise|cut)\s*,\s*repo(?:\s+rate)?\s+(?:now\s+)?at\b)",
+    re.I,
+)
+_INFLATION_FORECAST = re.compile(
+    rf"[,;]\s*(?P<clause>(?:{_UP}|{_DOWN})\s+(?:the\s+)?inflation forecast\s+to\s+"
+    rf"{_NUM.pattern}\s*{_RATE_PERCENT})[.!]?\s*$",
     re.I,
 )
 
@@ -86,6 +124,7 @@ class OfficialMatch:
     quote: str
     historical: bool = False
     unchecked: tuple[str, ...] = ()
+    date_mismatch: bool = False
 
 
 def live_deadline() -> float:
@@ -128,9 +167,8 @@ def fetch_official(
 
 
 def rate_directions(text: str) -> set[str]:
-    """The policy-rate moves a text states: the strict grammar, else the headline shorthand."""
-    found = {key for key, rx in _DIRECTIONS.items() if rx.search(text)}
-    return found or {key for key, rx in _SHORTHAND.items() if rx.search(text)}
+    """The policy-rate moves a text states, including headline shorthand."""
+    return {key for grammar in (_DIRECTIONS, _SHORTHAND) for key, rx in grammar.items() if rx.search(text)}
 
 
 def is_rate_hike(d: Document) -> bool:
@@ -139,14 +177,17 @@ def is_rate_hike(d: Document) -> bool:
 
 
 def is_rate_item(doc: Document) -> bool:
-    """True for a macro item, or for market-wide news about the repo rate or an RBI rate move."""
+    """Identify macro items and news or filings that report a policy-rate move."""
     if doc.kind == Kind.MACRO:
         return True
+    if doc.kind not in (Kind.NEWS, Kind.FILING):
+        return False
     text = doc.title + " " + doc.text
-    return (
-        doc.kind == Kind.NEWS
-        and doc.company is None
-        and bool(re.search(r"\brepo rates?\b", text, re.I) or (_RBI_OR_REPO.search(text) and rate_directions(text)))
+    if doc.company is not None:
+        return bool(_RBI_NAME.search(text) and _REPO.search(text) and rate_directions(text))
+    return bool(
+        re.search(r"\brepo rates?\b", text, re.I)
+        or ((_RBI_NAME.search(text) or _REPO.search(text)) and rate_directions(text))
     )
 
 
@@ -188,47 +229,100 @@ def _filing_key(text: str) -> str:
     return " ".join(re.findall(r"\w+", text))
 
 
-def _verify_rate(
-    doc: Document, text: str, official: list[Document], stated: dt.date | None, ambiguous_date: bool
-) -> OfficialMatch | None:
-    """Match a typed rate item to a recorded RBI decision: direction, size, new rate and date must all agree."""
-    # A rate record can confirm a rate decision, never an allegation riding along with it.
-    raw = doc.title + " " + doc.text
-    if ambiguous_date or set(guard.categories(text)[0]) - {"regulator"}:
+def _parse_rate_date(match: re.Match, cutoff: dt.date) -> dt.date | None:
+    text = match.group()
+    if first := match["first"]:
+        text = re.sub(rf"{first}\s*(?:-|to)\s*", "", text, count=1)
+    text = re.sub(r"(?<=\d)\.(?=\d)", "-", text).replace(".", "")
+    day = _parse_date(text, cutoff)
+    if first and day and not 1 <= int(re.match(r"\d+", first).group()) <= day.day:
         return None
-    if not _RBI_OR_REPO.search(raw) or (_OTHER_BANK.search(raw) and not _RBI_NAME.search(raw)):
-        return (
-            None  # a rate move that never names the RBI or the repo, or names another central bank, is not its decision
-        )
-    figures = _RATE_DATE.sub("", text)
-    direction = sorted(rate_directions(figures))
-    moves = [(round(float(m["value"].replace("−", "-")) * 100, 6), True) for m in _POINTS.finditer(figures)]
+    return day
+
+
+def _rate_figures(text: str, record: Document, decision: RepoDecision, prior: float | None) -> tuple[str, ...] | None:
+    """Check the decision's figures, allowing verbatim ancillary sentences from this release."""
+    record_sentences = {s.strip(" .") for s in guard._STATEMENT.split(guard.normalize(record.text))}
+    figures = " ".join(
+        s for s in guard._STATEMENT.split(text) if s.strip(" .") not in record_sentences or rate_directions(s)
+    )
+    forecast = _INFLATION_FORECAST.search(figures)
+    unchecked = [forecast["clause"]] if forecast else []
+    figures = _INFLATION_FORECAST.sub("", figures)
+    if rate_directions(figures) != {decision.direction} or _NON_DECISION.search(figures):
+        return None
+    operative = guard.normalize(decision.quote).strip(" .")
+    for statement in guard._STATEMENT.split(figures):
+        if rate_directions(statement) and not (
+            _POLICY_ASSERTION.search(statement) or _REPO_HEADLINE.match(statement) or statement.strip(" .") == operative
+        ):
+            return None
+    previous = [_rate_number(m["value"]) for m in _FROM.finditer(figures)]
+    if previous and previous != [prior]:
+        return None
+    figures = _FROM.sub("", figures)
+    moves = [round(_rate_number(m["value"]) * 100, 6) for m in _POINTS.finditer(figures)]
     figures = _POINTS.sub("", figures)
     rest = _VALUE.sub("", figures)
-    unchecked = []
     if _VOTE_WORD.search(rest):
         unchecked += _TALLY.findall(rest)
         rest = _TALLY.sub("", rest)
     unchecked += _YEAR.findall(rest)
     rest = _YEAR.sub("", rest)
-    if len(direction) != 1 or _NON_DECISION.search(figures) or _NUM.search(rest):
+    if _NUM.search(rest) or any(move != decision.bps for move in moves):
         return None
-    values = moves + [(float(m["value"].replace("−", "-")), bool(m["bps"])) for m in _VALUE.finditer(figures)]
-    decisions = [(c, decision) for c in official if (decision := repo_decision(c))]
-    if stated is None:
-        decisions = sorted(decisions, key=lambda pair: pair[1].date, reverse=True)[:1]
-    else:
-        decisions = sorted(
-            ((c, d) for c, d in decisions if abs((d.date - stated).days) <= 1),
-            key=lambda pair: abs((pair[1].date - stated).days),
-        )
-    for c, d in decisions:
-        if direction[0] == d.direction and all(value == (d.bps if bps else d.rate) for value, bps in values):
-            return OfficialMatch(c, d.quote, unchecked=tuple(unchecked))
-    return None
+    if any(_rate_number(m["value"]) != (decision.bps if m["bps"] else decision.rate) for m in _VALUE.finditer(figures)):
+        return None
+    return tuple(unchecked)
 
 
-def verify_official(doc: Document, pool: list[Document], as_of: dt.date | None = None) -> OfficialMatch | None:
+def _rate_number(value: str) -> float:
+    return float(value.replace("−", "-"))
+
+
+def _verify_rate(
+    text: str, official: list[Document], cutoff: dt.date, fallback: dt.date | None, include_date_miss: bool
+) -> OfficialMatch | None:
+    """Match an asserted RBI decision and optionally report a date-only miss on the latest record."""
+    if _OTHER_BANK.search(text) or set(guard.categories(text)[0]) - {"regulator"}:
+        return None
+    written = list(_RATE_DATE.finditer(text))
+    dates = {_parse_rate_date(m, cutoff) for m in written if not m["year"]}
+    years = {int(m["year"]) for m in written if m["year"]}
+    if None in dates or len(dates) > 1 or len(years) > 1:
+        return None
+    stated = next(iter(dates), fallback)
+    year = next(iter(years), None)
+    if stated and year and stated.year != year:
+        return None
+    tolerance = int(bool(written) and all(m["relative"] for m in written))
+    figures = _FILING_PREFIX.sub("", _RATE_DATE.sub("", text).strip(" ,.:"))
+    figures = re.sub(r"^\d{1,2}\.\s+", "", figures)
+    decisions = sorted(
+        ((c, d) for c in official if (d := repo_decision(c))), key=lambda pair: pair[1].date, reverse=True
+    )
+    near_miss = nearby_match = None
+    for i, (record, decision) in enumerate(decisions):
+        distance = abs((decision.date - stated).days) if stated else None
+        date_matches = distance <= tolerance if distance is not None else decision.date.year == year if year else i == 0
+        if not date_matches and (i != 0 or not include_date_miss):
+            continue
+        prior = next((d.rate for _, d in decisions[i + 1 :] if d.date < decision.date), None)
+        unchecked = _rate_figures(figures, record, decision, prior)
+        if unchecked is not None:
+            match = OfficialMatch(record, decision.quote, unchecked=unchecked, date_mismatch=not date_matches)
+            if not date_matches:
+                near_miss = match
+            elif distance:
+                nearby_match = nearby_match or match
+            else:
+                return match
+    return nearby_match or near_miss
+
+
+def verify_official(
+    doc: Document, pool: list[Document], as_of: dt.date | None = None, *, include_rate_date_miss: bool = False
+) -> OfficialMatch | None:
     """Match one clean official record supplied by the caller."""
     if doc.kind == Kind.SOCIAL:
         return None
@@ -236,12 +330,12 @@ def verify_official(doc: Document, pool: list[Document], as_of: dt.date | None =
     cutoff = guard.effective_event_date(doc, as_of)
     official = [c for c in official_docs(doc, pool) if c.date <= cutoff]
     text = guard.normalize(doc.title + " " + doc.text)
-    rate_item = is_rate_item(doc)
-    dates = {_parse_date(m.group(), cutoff) for m in (_RATE_DATE if rate_item else _DATE).finditer(text)}
+    fallback = doc.date if doc.date != as_of else None
+    if is_rate_item(doc):
+        return _verify_rate(text, official, cutoff, fallback, include_rate_date_miss)
+    dates = {_parse_date(m.group(), cutoff) for m in _DATE.finditer(text)}
     ambiguous_date = None in dates or len(dates) > 1
-    stated = next(iter(dates)) if len(dates) == 1 else doc.date if doc.date != as_of else None
-    if rate_item:
-        return _verify_rate(doc, text, official, stated, ambiguous_date)
+    stated = next(iter(dates)) if len(dates) == 1 else fallback
 
     assertions = {_filing_key(s) for s in guard._STATEMENT.split(doc.text)} - {""}
     if not assertions or not any(len(s.split()) >= 3 for s in assertions):

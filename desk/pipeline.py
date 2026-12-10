@@ -385,13 +385,41 @@ class Desk:
             return None
         sector = self.m.sector
         with self.lock:
-            cites = {}
+            cites = []
             for company, r in self.results.items():
-                claim = next((x for x in r.claims if x.verified and any(c.doc_id == doc_id for c in x.citations)), None)
-                if claim:
-                    cites[company] = claim
-            reaction = {c: self.rate_sens.get(str(sector.get(c, ""))) for c in cites}
-            top = sorted(cites, key=lambda c: (-abs(reaction[c] or 0.0), c))[:5]
+                claims = [x for x in r.claims if x.verified and any(c.doc_id == doc_id for c in x.citations)]
+                if not claims:
+                    continue
+                f = r.forecast
+                decisive_ids = set(f.decisive_claim_ids)
+                claim = next((x for x in claims if x.claim_id in decisive_ids), claims[0])
+                decisive = claim.claim_id in decisive_ids
+                company_sector = str(sector.get(company, ""))
+                cites.append(
+                    {
+                        "company": company,
+                        "sector": company_sector,
+                        "sector_reaction": self.rate_sens.get(company_sector),
+                        "p_base": f.p_base,
+                        "p_final": f.p_final,
+                        "probability_move": round(f.p_final - f.p_base, 4),
+                        "weight": float(self.weights.get(company, 0.0)),
+                        "claim_id": claim.claim_id,
+                        "claim": claim.text,
+                        "decisive": decisive,
+                        "other_decisive": len(decisive_ids - {claim.claim_id}),
+                    }
+                )
+            top = sorted(
+                cites,
+                key=lambda row: (
+                    not row["decisive"],
+                    not row["probability_move"],
+                    bool(row["other_decisive"]),
+                    -abs(row["probability_move"]),
+                    row["company"],
+                ),
+            )[:5]
             stress = next(
                 (s for s in self.portfolio.get("stress", []) if s["scenario"] == f"RBI rate {decision.direction}"), None
             )
@@ -402,19 +430,10 @@ class Desk:
                 "bps": decision.bps,
                 "rate": decision.rate,
                 "cited_by_count": len(cites),
+                "decisive_count": sum(row["decisive"] for row in cites),
+                "moved_count": sum(row["decisive"] and row["probability_move"] != 0 for row in cites),
                 "companies": len(self.results),
-                "top": [
-                    {
-                        "company": c,
-                        "sector": str(sector.get(c, "")),
-                        "sector_reaction": reaction[c],
-                        "p_final": self.results[c].forecast.p_final,
-                        "weight": float(self.weights.get(c, 0.0)),
-                        "claim_id": cites[c].claim_id,
-                        "claim": cites[c].text,
-                    }
-                    for c in top
-                ],
+                "top": top,
                 "stress": stress,
             }
 
@@ -524,10 +543,13 @@ class Desk:
             official = self._official(doc)
         match = verify_official(doc, official, self.as_of.date())
         fetch = self.live_check
-        if match is not None or fetch is None:
-            emit(f"verify-first: checking the {len(official)} official documents on file for {doc.company or 'RBI'}")
-            return [], None
         rate_item = is_rate_item(doc)
+        if match is not None or fetch is None:
+            emit(
+                f"verify-first: checking the {len(official)} official documents on file for "
+                f"{'RBI' if rate_item else doc.company}"
+            )
+            return [], None
         what = "the RBI press-release feed" if rate_item else f"NSE announcements for {doc.company}"
         emit(f"verify-first: checking {what} live ...")
         try:
@@ -544,7 +566,10 @@ class Desk:
         """Verify against the current store and any new clean primary records before admission."""
         official = self._official(doc)
         info["stored_official_docs"] = len(official)
-        match = verify_official(doc, official, self.as_of.date())
+        match = verify_official(doc, official, self.as_of.date(), include_rate_date_miss=True)
+        date_miss = None
+        if match and match.date_mismatch:
+            date_miss, match = match.doc, None
         fresh = []
         if info["live"] is not None and not info["live"].get("error"):
             new = {d.doc_id: d for d in fetched if d.doc_id not in self.store.docs}
@@ -570,6 +595,14 @@ class Desk:
             info.update(official_date=record.date.isoformat(), official_title=record.title)
             record = record.model_copy(update={"meta": {**record.meta, "live_quote": match.quote}})
             return doc, [record]
+        if date_miss and (decision := repo_decision(date_miss)):
+            info["rate_date_miss"] = {
+                "doc_id": date_miss.doc_id,
+                "date": decision.date.isoformat(),
+                "direction": decision.direction,
+                "bps": decision.bps,
+                "rate": decision.rate,
+            }
         if not is_rate_item(doc):
             sev, mild = guard.categories(doc.title + " " + doc.text)
             # A relevant clarification can answer a claim without admitting the submission as evidence.
@@ -691,16 +724,18 @@ class Desk:
         rate_hike = hike_item and s.status == DocStatus.ACCEPTED
         hike_claim = hike_item and s.status == DocStatus.UNVERIFIED
         sens = ", ".join(f"{k} {v:+.1%}" for k, v in sorted(self.rate_sens.items(), key=lambda x: x[1]))
-        if rate_hike and self.rate_sens:
+        verified_fresh = bool(check["verified_by"] and fresh)
+        if rate_hike and verified_fresh and self.rate_sens:
             emit(
                 f"rate hike: past hikes ({self.rate_hike_events} completed RBI decisions) moved sectors "
                 "(excess return vs NIFTY 50, "
                 f"day -1 to day +4): {sens}"
             )
         if hike_claim and self.rate_sens:
-            emit(f"what-if only (unverified, forecasts unchanged): if RBI had hiked, past hikes moved sectors: {sens}")
+            emit(
+                f"what-if only (unverified, forecasts unchanged): if RBI hiked again, past hikes moved sectors: {sens}"
+            )
         scenario_fields = {}
-        verified_fresh = bool(check["verified_by"] and fresh)
         if verified_fresh and move and (decision := repo_decision(fresh[0])):
             move = decision.direction, abs(decision.bps) if decision.bps is not None else None
         if move and (status == "unverified" or (status == "accepted" and verified_fresh)):
