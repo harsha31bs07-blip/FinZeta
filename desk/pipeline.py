@@ -28,6 +28,7 @@ from .live import (
     official_docs,
     rate_directions,
     rate_setter_is_rbi,
+    spell_points,
     verify_official,
 )
 from .llm import FAST_MODEL, LLM, STRONG_MODEL, ReplayMissError
@@ -48,7 +49,7 @@ log = logging.getLogger(__name__)
 
 def _rate_move(doc: Document) -> tuple[str, float | None] | None:
     """Identify an unambiguous hike or cut using the verification grammar, also allowing shorthand."""
-    text = guard.normalize(doc.title + " " + doc.text)
+    text = spell_points(guard.normalize(doc.title + " " + doc.text))
     directions = rate_directions(text)
     if len(directions) != 1 or "hold" in directions or not rate_setter_is_rbi(text):
         return None
@@ -553,9 +554,12 @@ class Desk:
 
         try:
             result = self.add_item(doc, emit)
-        except Exception as e:  # a failed job must still finish and report its error
-            emit(f"error: {type(e).__name__}: {e}")
-            result = {"error": str(e)}
+        except Exception:  # a failed job must still finish; the details stay in the server log
+            log.exception("feed item %s failed", doc.doc_id)
+            emit("error: the desk could not finish this item")
+            result = {
+                "error": "The desk could not finish this item. Nothing was measured; the server log has the details."
+            }
         with self._jobs_lock:
             self.jobs[job].update(result=result, done=True)
 

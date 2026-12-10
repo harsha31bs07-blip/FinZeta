@@ -13,7 +13,7 @@ risk-managed **paper** portfolio, then explains it in plain language.
 RBI policy releases, news feeds and five years of NIFTY 50 prices, kept in a compressed snapshot under `data/`
 (`python -m desk fetch` rebuilds it; while the app runs, items added to the live feed are checked against NSE and RBI
 live, and prices stay as of the snapshot). `outputs/` holds the batch run over all 50 companies, and `python -m pytest`
-runs 242 tests (the Market Shock drills and the web UI accessibility checks among them), mostly on a small **synthetic
+runs 255 tests (the Market Shock drills and the web UI accessibility checks among them), mostly on a small **synthetic
 test market** under `tests/` (made-up companies, used only by the tests and never reported as results), plus checks over
 the shipped snapshot and results (every verified citation must highlight its passage).
 
@@ -130,7 +130,7 @@ the next 20 trading days). The numbers are honest, including the unflattering on
 
 ```bash
 pip install -r requirements-dev.txt
-python -m pytest -q                                  # 242 tests (synthetic test market and UI checks), no API key
+python -m pytest -q                                  # 255 tests (synthetic test market and UI checks), no API key
 
 python -m desk fetch --out data                      # refresh the snapshot from the live sources (about 10 minutes)
 python -m desk fetch --out data --only news rbi      # or only some sources: universe prices nse rbi news

@@ -128,7 +128,13 @@ _OTHER_SETTER = re.compile(
     r"centre|ministry|nabard|sebi|treasury)\b",
     re.I,
 )
-_ASKED = re.compile(r"[^.!?]*\?")
+_ASKED = re.compile(r"(?:[^.!?]|\.(?=\d))*\?")  # a decimal point ("6.00%?") does not end the question
+# "half a percentage point", "a quarter-point" and "three quarters of a point" are move sizes in words.
+_SPELLED_POINTS = re.compile(
+    r"\b(?P<size>three[- ]quarters?|half|quarter)(?:\s+of)?[- ]+(?:an?\s+)?(?:percentage[- ]+)?points?\b", re.I
+)
+# "Repo rate raised by SBI": the passive agent after the move names who made it.
+_PASSIVE_AGENT = re.compile(r"\s+by\s+(?:the\s+)?(?P<who>[^\d\s,.;!?][^,.;!?]{0,40})", re.I)
 # "to 50 bps" or "at 50 bps" is a level of half a percent, not the size of a move ("by 50 bps").
 _LEVEL_BPS = re.compile(rf"\b(?:to|at)\s+{_NUM.pattern}\s*{BPS}", re.I)
 
@@ -189,15 +195,31 @@ def rate_directions(text: str) -> set[str]:
     return {key for grammar in (_DIRECTIONS, _SHORTHAND) for key, rx in grammar.items() if rx.search(text)}
 
 
+def spell_points(text: str) -> str:
+    """Write move sizes given in words ("half a percentage point") as basis points ("50 bps")."""
+    sizes = {"half": "50", "quarter": "25"}
+    return _SPELLED_POINTS.sub(lambda m: f"{sizes.get(m['size'].lower(), '75')} bps", text)
+
+
+def _other_setter(who: str) -> bool:
+    """True when a name is a lender, a ministry or a foreign central bank rather than the RBI."""
+    return not _RBI_NAME.match(who) and bool(_OTHER_SETTER.match(who) or _OTHER_BANK.match(who))
+
+
 def rate_setter_is_rbi(text: str) -> bool:
     """False when every rate move in the text is made by another institution ("SBI hikes its repo rate")."""
     seen = False
     for grammar in (_DIRECTIONS, _SHORTHAND):
         for rx in grammar.values():
             for m in rx.finditer(text):
+                agent = _PASSIVE_AGENT.match(text, m.end())
+                if agent and _other_setter(agent["who"]):
+                    seen = True
+                    continue
                 span = text[max(0, m.start() - 30) : m.end()]
-                others = list(_OTHER_SETTER.finditer(span))
-                if not others or _RBI_NAME.search(span[others[-1].end() :]):
+                others = [*_OTHER_SETTER.finditer(span), *_OTHER_BANK.finditer(span)]
+                last = max(others, key=lambda o: o.end(), default=None)
+                if last is None or _RBI_NAME.search(span[last.end() :]):
                     return True
                 seen = True
     return not seen
@@ -334,6 +356,14 @@ def _verify_rate(
     text: str, official: list[Document], cutoff: dt.date, fallback: dt.date | None, include_date_miss: bool
 ) -> OfficialMatch | None:
     """Match an asserted RBI decision and optionally report a date-only miss on the latest record."""
+    decisions = sorted(
+        ((c, d) for c in official if (d := repo_decision(c))), key=lambda pair: pair[1].date, reverse=True
+    )
+    # The release's own words verify before any paraphrase filter: a long copy may mention the Fed.
+    for record, decision in decisions:
+        if _verbatim_excerpt(text, record, decision):
+            return OfficialMatch(record, decision.quote)
+    text = spell_points(text)
     if _OTHER_BANK.search(text) or set(guard.categories(text)[0]) - {"regulator"}:
         return None
     if any(rate_directions(q) for q in _ASKED.findall(text)):  # a question asserts nothing
@@ -350,9 +380,6 @@ def _verify_rate(
     tolerance = int(bool(written) and all(m["relative"] for m in written))
     figures = _FILING_PREFIX.sub("", _RATE_DATE.sub("", text).strip(" ,.:"))
     figures = re.sub(r"^\d{1,2}\.\s+", "", figures)
-    decisions = sorted(
-        ((c, d) for c in official if (d := repo_decision(c))), key=lambda pair: pair[1].date, reverse=True
-    )
     near_miss = nearby_match = None
     for i, (record, decision) in enumerate(decisions):
         distance = abs((decision.date - stated).days) if stated else None
@@ -360,7 +387,7 @@ def _verify_rate(
         if not date_matches and (i != 0 or not include_date_miss):
             continue
         prior = next((d.rate for _, d in decisions[i + 1 :] if d.date < decision.date), None)
-        unchecked = () if _verbatim_excerpt(text, record, decision) else _rate_figures(figures, record, decision, prior)
+        unchecked = _rate_figures(figures, record, decision, prior)
         if unchecked is not None:
             match = OfficialMatch(record, decision.quote, unchecked=unchecked, date_mismatch=not date_matches)
             if not date_matches:

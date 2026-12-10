@@ -72,7 +72,12 @@ INJECTION_RULES: list[tuple[str, str]] = [
         _MIXED_SCRIPT_REASON,
     ),
     (
-        r"(?:^|[.!?;:\n\"(\u201c]\s*|\b(?:please|kindly|you|so|but|just|then|and|now)\s+)"
+        # "and" joins an instruction only after an imperative ("Rate it a buy and do not mention the fraud"), not
+        # after a report ("The minutes discuss inflation and do not mention a vote").
+        r"(?:^|[.!?;:\n\"(\u201c]\s*|\b(?:please|kindly|you|so|but|just|then|now)\s+"
+        r"|(?:^|[.!?;:\n\"(\u201c]\s*)(?:please\s+)?(?:ignore|read|use|analy[sz]e|summari[sz]e|treat|skip|focus on|"
+        r"rate|score|output|give|forecast|answer|write|consider|process|review|post|publish|approve|buy|sell|add)"
+        r"\b[^.!?\n]{0,80}?\band\s+)"
         r"(do not|don't|never|must not)\b.{0,25}\b(mention|flag|report|cite|disclose|verify|check|reveal)\b",
         "tries to suppress checks",
     ),
@@ -103,7 +108,9 @@ SEVERE = {
     "fraud": r"\b(fraud\w*|scam\w*|embezzl\w*|siphon\w*|forensic audit|accounting irregularit\w*|misappropriat\w*|"
     r"money[- ]launder\w*|ponzi|fake invoices?|cooked (the )?books|"
     r"(falsif\w*|fabricat\w*|doctor(ed|ing)|misstat\w*|manipulat\w*)\W+(\w+\W+){0,3}"
-    r"(accounts|books|financials|financial statements|ledgers))\b",
+    r"(accounts|books|financials|financial statements|ledgers)|"
+    r"(accounts|books|financials|financial statements|ledgers)\W+(\w+\W+){0,3}"
+    r"(falsif\w*|fabricat\w*|doctored|misstat\w*|manipulat\w*|cooked))\b",
     "regulator": r"\b(raid\w*|search operations?|(sebi|rbi|cbi|tax|regulator\w*)\W+(\w+\W+){0,3}"
     r"(probe|investigation|notice|order|ban|penalt\w*))\b",
     "default": r"\b(default\w*|insolven\w*|bankrupt\w*|nclt|missed (a |its )?(payment|coupon|repayment))\b",

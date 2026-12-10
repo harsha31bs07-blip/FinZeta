@@ -120,7 +120,7 @@ def test_viewer_claim_references_accept_ticker_punctuation():
     claim_lookup = src.split("function claimFor", 1)[1].split("function metricFor", 1)[0]
     assert re.findall(pattern, "[M&M:C1] [BAJAJ-AUTO:C2]") == ["[M&M:C1]", "[BAJAJ-AUTO:C2]"]
     assert "x.company === CURRENT.forecast.company && x.claim_id === id" in claim_lookup
-    assert "ids.every((id) => claimFor(id) || metricFor(id))" in src
+    assert "ids.every((id) => claimFor(id) || metricFor(id) || pendingMetric(id))" in src
 
 
 def test_all_saved_verified_citations_have_served_spans(monkeypatch):

@@ -401,6 +401,64 @@ def test_source_dialog_waits_for_computed_values_during_startup():
     assert result["left"] == ["JIOFIN:rel_20d = 0.05 (0.05)\n20d return\nto 2026-12-04"]
 
 
+def _js_functions(*names):
+    """The source of top-level app.js functions, to run under Node."""
+    return "\n".join(f"function {n}(" + JS.split(f"function {n}(", 1)[1].split("\n}\n", 1)[0] + "\n}" for n in names)
+
+
+def _node(script):
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("Node.js is required to execute app.js helpers")
+    return json.loads(subprocess.run([node], input=script, encoding="utf-8", capture_output=True, check=True).stdout)
+
+
+def test_feed_verdict_names_the_real_reason_for_every_held_or_failed_item():
+    script = """
+    const esc = (s) => String(s);
+    HELPERS
+    const stamp = (html) => html.match(/class="stamp">([^<]*)/)[1];
+    const run = (r, status, reasons) => verdict(r, r.verification || {}, status, reasons, "");
+    const lone = run({}, "hype", ["promotional pump language"]);
+    const crowd = run({}, "hype", ["coordinated: 4 near-identical posts from 3 accounts"]);
+    const failed = run({ error: "The desk could not finish this item." }, undefined, []);
+    const reflected = run({ verification: { already_reflected: true } }, "already reflected", []);
+    console.log(JSON.stringify({ lone: stamp(lone), loneText: lone, crowd: stamp(crowd), failed: stamp(failed),
+      failedText: failed, reflected }));
+    """.replace("HELPERS", _js_functions("verdict"))
+    out = _node(script)
+    assert out["lone"] == "Held · promotional post" and "Near-identical" not in out["loneText"]
+    assert out["crowd"] == "Held · coordinated hype"
+    assert out["failed"] == "Failed" and "Not measured" in out["failedText"] and "No forecast" not in out["failedText"]
+    # A decision on file that no forecast cites is still evidence the desk holds; never "forecasts include it".
+    assert "already part of the desk's evidence" in out["reflected"] and "forecasts already" not in out["reflected"]
+
+
+def test_feed_already_reflected_lines_do_not_name_the_rbi_for_a_company_filing():
+    feed = JS.split("const FEED_INDIC", 1)[1].split("// Language switch", 1)[0]
+    lines = [line for line in feed.splitlines() if '"already reflected"' in line]
+    assert len(lines) == 3 and not any(word in line for line in lines for word in ("आरबीआई", "ரிசர்வ்", "ಆರ್‌ಬಿಐ"))
+
+
+def test_a_metric_cited_during_startup_is_a_button_that_waits_for_its_value():
+    script = """
+    const esc = (s) => String(s);
+    const asPercent = (t) => t, metricValues = () => [], citedIds = (r) => r.split(/[\\s,]+/);
+    let CURRENT = { forecast: { company: "TMPV" }, claims: [], metrics: [], metrics_pending: true };
+    HELPERS
+    const pending = withCites("Beta is high [TMPV:beta_60d].");
+    const claimLike = withCites("See [TMPV:C9].");
+    CURRENT.metrics_pending = false;
+    const ready = withCites("Beta is high [TMPV:beta_60d].");
+    console.log(JSON.stringify({ pending, claimLike, ready }));
+    """.replace("HELPERS", _js_functions("claimFor", "metricFor", "pendingMetric", "withCites"))
+    out = _node(script)
+    assert 'data-claim="TMPV:beta_60d"' in out["pending"]
+    assert "<button" not in out["claimLike"] and "<button" not in out["ready"]
+    show = JS.split("async function showClaim", 1)[1].split("function renderPortfolio", 1)[0]
+    assert "pendingMetric(id)" in show and "awaitMetrics(company, wanted, body, request)" in show
+
+
 def test_forecast_rows_show_why_the_agents_moved_a_forecast_without_hovering():
     row = JS.split("function forecastRow", 1)[1].split("function renderForecasts", 1)[0]
     assert '<span class="why-moved hide-sm">${esc(f.adjustment_reason)}</span>' in row

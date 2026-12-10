@@ -146,6 +146,13 @@ function metricFor(id) {
   return CURRENT?.metrics.find((x) => x.company === CURRENT.forecast.company && x.metric_id === id);
 }
 
+// While the desk starts, a cited metric ("TMPV:beta_60d") has no value yet; it still gets a button that waits for it.
+// Claim ids ("TMPV:C1") start with a capital letter and are never pending.
+function pendingMetric(id) {
+  return Boolean(CURRENT?.metrics_pending && id.startsWith(`${CURRENT.forecast.company}:`)
+    && /^[a-z][a-z0-9_]*$/.test(id.slice(CURRENT.forecast.company.length + 1)) && !claimFor(id) && !metricFor(id));
+}
+
 // Price metrics are stored as fractions (-0.1077 is -10.8%). A number is shown as a percentage only when it equals,
 // to rounding, a fraction metric that its own sentence or claim cites. The source dialog keeps the raw value.
 const NOT_PERCENT = new Set(["beta_60d", "volume_z", "vol_ratio"]);
@@ -167,7 +174,7 @@ function withCites(text) {
     if (index % 2 === 0) return esc(parts[index + 1] ? asPercent(part, metricValues(citedIds(parts[index + 1].slice(1, -1).trim()))) : part);
     const reference = part.slice(1, -1).trim();
     const ids = citedIds(reference);
-    if (!ids.every((id) => claimFor(id) || metricFor(id))) return esc(part);
+    if (!ids.every((id) => claimFor(id) || metricFor(id) || pendingMetric(id))) return esc(part);
     return ids.map((id) => `<button type="button" class="cite" data-claim="${esc(id)}" aria-label="Show the source of ${esc(id)}">${esc(id.slice(id.lastIndexOf(":") + 1))}</button>`).join(" ");
   }).join("");
 }
@@ -223,21 +230,21 @@ function kannadaSummary(f, company) {
 // Short verdict lines for the feed result, one per outcome the desk can reach.
 const FEED_INDIC = {
   hi: {
-    "already reflected": "आरबीआई का यह फ़ैसला मौजूदा अनुमानों में पहले से शामिल है।",
+    "already reflected": "यह बात डेस्क के पास मौजूद आधिकारिक रिकॉर्ड में पहले से दर्ज है; इसे दोबारा नहीं गिना गया।",
     "unverified": "आधिकारिक रिकॉर्ड से इस दावे की पुष्टि नहीं हुई है।",
     "injection": "इस संदेश में विश्लेषण बदलने के निर्देश मिले, इसलिए इसे अलग रखा गया है।",
     "scenario only": "इस दावे की पुष्टि नहीं हुई है और नीचे दिया गया अनुमान सिर्फ़ एक संभावित स्थिति दिखाता है।",
     "duplicate": "यह जानकारी फ़ीड में पहले से है और अनुमानों में कोई बदलाव नहीं हुआ।",
   },
   ta: {
-    "already reflected": "ரிசர்வ் வங்கியின் இந்த முடிவு தற்போதைய கணிப்புகளில் ஏற்கெனவே சேர்க்கப்பட்டுள்ளது.",
+    "already reflected": "இது டெஸ்க்கிடம் உள்ள அதிகாரபூர்வ பதிவேட்டில் ஏற்கெனவே உள்ளது; இது மீண்டும் கணக்கிடப்படவில்லை.",
     "unverified": "அதிகாரபூர்வ பதிவேட்டில் இந்தக் கூற்று உறுதிப்படுத்தப்படவில்லை.",
     "injection": "இந்தச் செய்தியில் பகுப்பாய்வை மாற்றும் உத்தரவுகள் இருந்தன, எனவே அது தனியாக வைக்கப்பட்டுள்ளது.",
     "scenario only": "இந்தக் கூற்று உறுதிப்படுத்தப்படவில்லை; கீழே உள்ள மதிப்பீடு ஒரு சாத்தியமான நிலையை மட்டுமே காட்டுகிறது.",
     "duplicate": "இந்தத் தகவல் ஏற்கெனவே ஃபீடில் உள்ளது; கணிப்புகளில் மாற்றம் இல்லை.",
   },
   kn: {
-    "already reflected": "ಆರ್‌ಬಿಐಯ ಈ ನಿರ್ಧಾರ ಈಗಿನ ಮುನ್ಸೂಚನೆಗಳಲ್ಲಿ ಈಗಾಗಲೇ ಸೇರಿದೆ.",
+    "already reflected": "ಇದು ಡೆಸ್ಕ್‌ನಲ್ಲಿರುವ ಅಧಿಕೃತ ದಾಖಲೆಯಲ್ಲಿ ಈಗಾಗಲೇ ಇದೆ; ಇದನ್ನು ಮತ್ತೆ ಎಣಿಸಲಾಗಿಲ್ಲ.",
     "unverified": "ಅಧಿಕೃತ ದಾಖಲೆಯಲ್ಲಿ ಈ ಹೇಳಿಕೆ ದೃಢಪಟ್ಟಿಲ್ಲ.",
     "injection": "ಈ ಸಂದೇಶದಲ್ಲಿ ವಿಶ್ಲೇಷಣೆಯನ್ನು ಬದಲಾಯಿಸುವ ಸೂಚನೆಗಳಿದ್ದವು, ಆದ್ದರಿಂದ ಅದನ್ನು ಪ್ರತ್ಯೇಕವಾಗಿ ಇಡಲಾಗಿದೆ.",
     "scenario only": "ಈ ಹೇಳಿಕೆ ದೃಢಪಟ್ಟಿಲ್ಲ; ಕೆಳಗಿನ ಅಂದಾಜು ಒಂದು ಸಂಭವನೀಯ ಸ್ಥಿತಿಯನ್ನು ಮಾತ್ರ ತೋರಿಸುತ್ತದೆ.",
@@ -373,7 +380,9 @@ async function showClaim(id) {
   const request = ++sourceRequest;
   const company = CURRENT;
   const claim = claimFor(id), metric = metricFor(id);
-  if (!claim && !metric) return;
+  // A metric cited during startup waits like a claim's metrics do.
+  const wanted = claim || (!metric && pendingMetric(id) ? { metric_ids: [id] } : null);
+  if (!wanted && !metric) return;
   showError("#page-error", "");
   let passages;
   try {
@@ -388,7 +397,7 @@ async function showClaim(id) {
   if (request !== sourceRequest || company !== CURRENT) return;
 
   $("#src-title").textContent = passages.length ? `Sources for ${id}` : "Computed from prices";
-  $("#src-meta").textContent = claim ? claim.text : metric.metric_id;
+  $("#src-meta").textContent = claim ? claim.text : id;
   const body = $("#src-text");
   body.replaceChildren();
   for (const { doc, passage, start, end } of passages) {
@@ -423,8 +432,8 @@ async function showClaim(id) {
     section.append(excerpt);
     body.append(section);
   }
-  appendMetrics(body, claim, metric);
-  if (claim && CURRENT.metrics_pending && claim.metric_ids.some((m) => !metricFor(m))) awaitMetrics(company, claim, body, request);
+  appendMetrics(body, wanted, metric);
+  if (wanted && CURRENT.metrics_pending && wanted.metric_ids.some((m) => !metricFor(m))) awaitMetrics(company, wanted, body, request);
   $("#source").showModal();
   body.scrollTop = 0;
 }
@@ -604,11 +613,14 @@ function renderScenario(s, status, v = {}) {
 // The one-line verdict a judge reads first: a stamp, the reason, and what it did to the official book.
 function verdict(r, v, status, reasons, duplicate) {
   const capital = (t) => t.charAt(0).toUpperCase() + t.slice(1);
-  const [tone, stamp, why] = r.duplicate ? ["plain", "Repeat", "This item is already in the feed."]
-    : v.already_reflected ? ["ok", "Verified · already in the book", "The official record on file states this decision, so the existing forecasts already include it. Nothing is counted twice."]
+  const coordinated = reasons.some((reason) => reason.startsWith("coordinated"));
+  const [tone, stamp, why] = r.error ? ["bad", "Failed", r.error]
+    : r.duplicate ? ["plain", "Repeat", "This item is already in the feed."]
+    : v.already_reflected ? ["ok", "Verified · already in the book", "The official record on file states this, so it was already part of the desk's evidence before this item arrived. Nothing is counted twice."]
     : v.official_date ? ["ok", "Verified", "An official record states it."]
     : status === "injection" ? ["bad", "Quarantined", "It carries instructions aimed at the analysis, so no agent reads it."]
-    : status === "hype" ? ["bad", "Held · coordinated hype", "Near-identical promotional posts are not evidence."]
+    : status === "hype" ? (coordinated ? ["bad", "Held · coordinated hype", "Near-identical promotional posts are not evidence."]
+      : ["bad", "Held · promotional post", "Promotional pump language is not evidence."])
     : status === "unverified" ? ["warn", r.scenario ? "Held · scenario only" : "Held · unverified", "No official record states it."]
     : status === "historical" ? ["plain", "Older filing · nothing new", "It repeats an official filing from before this item arrived, so the evidence does not change."]
     : status === "accepted" ? ["ok", "Accepted", "It passed screening and joins the evidence."]
@@ -617,7 +629,8 @@ function verdict(r, v, status, reasons, duplicate) {
   const detail = own ? capital(reasons.join("; ")) + "." : why;
   const signals = !own && reasons.length && tone !== "ok" ? `<p class="sub">Signals: ${esc(reasons.join("; "))}</p>` : "";
   const moved = (r.changes || []).length;
-  const impact = r.duplicate ? "Nothing changes."
+  const impact = r.error ? "Not measured: the run stopped before the book impact was computed."
+    : r.duplicate ? "Nothing changes."
     : r.pending_note ? r.pending_note
     : moved ? `${moved} forecast${moved === 1 ? "" : "s"} re-run with this evidence; the changes are listed below.`
     : r.scenario ? "None: the scenario below is not applied to the official book."
