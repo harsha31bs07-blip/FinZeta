@@ -221,10 +221,37 @@ async function openCompany(c, { focus = true } = {}) {
       ? `.cite[data-claim="${CSS.escape(active.dataset.claim)}"]` : null;
     const claimIndex = claimSelector ? [...sec.querySelectorAll(claimSelector)].indexOf(active) : -1;
     CURRENT = d;
-    const f = d.forecast, e = d.explanation || {};
-    const verified = d.claims.filter((x) => x.verified), dropped = d.claims.filter((x) => !x.verified);
     sec.hidden = false;
-    sec.innerHTML = `
+    sec.innerHTML = companyHtml(d, c);
+    bindCompany(sec, d, c);
+    sec.setAttribute("aria-busy", "false");
+    if (focus) {
+      sec.scrollIntoView({ behavior: REDUCED_MOTION.matches ? "auto" : "smooth", block: "start" });
+      sec.querySelector("#h-company").focus({ preventScroll: true });
+    } else if (preserveFocus) {
+      const replacement = claimSelector && sec.querySelectorAll(claimSelector)[claimIndex];
+      (replacement || sec.querySelector("#h-company")).focus({ preventScroll: true });
+    }
+  } catch (err) {
+    if (request !== companyRequest) return;
+    sec.setAttribute("aria-busy", "false");
+    if (!focus) {
+      showError("#page-error", `Could not refresh company ${c}: ${err.message}`);
+      return;
+    }
+    CURRENT = null;
+    sec.hidden = false;
+    sec.innerHTML = `<div class="card-head"><h2 id="h-company" tabindex="-1">Company</h2></div><p class="error" role="alert"></p>`;
+    showError("#company .error", `Could not open company ${c}: ${err.message}`);
+    sec.scrollIntoView({ behavior: REDUCED_MOTION.matches ? "auto" : "smooth", block: "start" });
+  }
+}
+
+// The company panel: forecast, debate, judge's reasons, claims. All text goes through esc() or withCites().
+function companyHtml(d, c) {
+  const f = d.forecast, e = d.explanation || {};
+  const verified = d.claims.filter((x) => x.verified), dropped = d.claims.filter((x) => !x.verified);
+  return `
       <div class="card-head"><h2 id="h-company" tabindex="-1">Company ${esc(c)} <span class="sub">${esc(f.sector)}</span></h2>
         <span class="sub">statistical model ${pct(f.p_base)} → desk ${pct(f.p_final)} (${f.p_final === f.p_base ? "unchanged" : points(f.p_final - f.p_base)} after the debate)
         <button type="button" class="close-panel" data-close-company aria-label="Close research for ${esc(c)}">Close</button></span></div>
@@ -249,36 +276,20 @@ async function openCompany(c, { focus = true } = {}) {
       <h3 class="mt">Claims (${verified.length} verified, ${dropped.length} dropped)</h3>
       <ul class="claims">${verified.map((x) => `<li>${withCites(`[${x.claim_id}]`)} ${esc(asPercent(x.text, metricValues([x.claim_id])))}</li>`).join("")}
         ${dropped.map((x) => `<li class="dropped-claim">unverified · ${esc(x.failure)}</li>`).join("")}</ul>`;
-    sec.querySelectorAll(".cite").forEach((b) => (b.onclick = () => showClaim(b.dataset.claim)));
-    sec.querySelector("[data-close-company]").onclick = () => {
-      sec.hidden = true;
-      const row = $(`#forecasts tr[data-c="${CSS.escape(c)}"]`);
-      (row && !row.closest("tbody").hidden ? row.querySelector(".open") : $("#h-forecasts")).focus();
-    };
-    const note = sec.querySelector("#speak-note");
-    sec.querySelector('[data-speak="en"]').onclick = () => speak(`${spoken(e.headline)}. ${spoken(e.plain || f.thesis)}`, "en-IN", note);
-    sec.querySelector('[data-speak="hi"]').onclick = () => speak(hindiSummary(f, c), "hi-IN", note);
-    sec.setAttribute("aria-busy", "false");
-    if (focus) {
-      sec.scrollIntoView({ behavior: REDUCED_MOTION.matches ? "auto" : "smooth", block: "start" });
-      sec.querySelector("#h-company").focus({ preventScroll: true });
-    } else if (preserveFocus) {
-      const replacement = claimSelector && sec.querySelectorAll(claimSelector)[claimIndex];
-      (replacement || sec.querySelector("#h-company")).focus({ preventScroll: true });
-    }
-  } catch (err) {
-    if (request !== companyRequest) return;
-    sec.setAttribute("aria-busy", "false");
-    if (!focus) {
-      showError("#page-error", `Could not refresh company ${c}: ${err.message}`);
-      return;
-    }
-    CURRENT = null;
-    sec.hidden = false;
-    sec.innerHTML = `<div class="card-head"><h2 id="h-company" tabindex="-1">Company</h2></div><p class="error" role="alert"></p>`;
-    showError("#company .error", `Could not open company ${c}: ${err.message}`);
-    sec.scrollIntoView({ behavior: REDUCED_MOTION.matches ? "auto" : "smooth", block: "start" });
-  }
+}
+
+// Wire the panel's citation buttons, Close button and Listen buttons (speech only ever starts on a click).
+function bindCompany(sec, d, c) {
+  const f = d.forecast, e = d.explanation || {};
+  sec.querySelectorAll(".cite").forEach((b) => (b.onclick = () => showClaim(b.dataset.claim)));
+  sec.querySelector("[data-close-company]").onclick = () => {
+    sec.hidden = true;
+    const row = $(`#forecasts tr[data-c="${CSS.escape(c)}"]`);
+    (row && !row.closest("tbody").hidden ? row.querySelector(".open") : $("#h-forecasts")).focus();
+  };
+  const note = sec.querySelector("#speak-note");
+  sec.querySelector('[data-speak="en"]').onclick = () => speak(`${spoken(e.headline)}. ${spoken(e.plain || f.thesis)}`, "en-IN", note);
+  sec.querySelector('[data-speak="hi"]').onclick = () => speak(hindiSummary(f, c), "hi-IN", note);
 }
 
 async function showClaim(id) {
@@ -531,60 +542,8 @@ $("#feed-form").onsubmit = async (ev) => {
   showError("#feed-error", "");
   announce("Screening the item and re-running the desk.");
   try {
-    const { job } = await api("/api/feed", { method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ kind: f.kind.value, company: f.company.value || null, source: f.source.value, text: f.text.value }) });
-    let j;
-    do {
-      await new Promise((r) => setTimeout(r, 900));
-      j = await api(`/api/jobs/${job}`);
-      // Append only the new steps, so the live region reads each step once.
-      j.events.slice(list.children.length).forEach((msg) => {
-        const li = document.createElement("li");
-        li.textContent = msg;
-        list.append(li);
-      });
-    } while (!j.done);
-    const r = j.result || {};
-    const v = r.verification || {}, record = v.verified_by || v.historical_doc;
-    const source = v.official_url?.startsWith("https://")
-      ? `<a href="${esc(v.official_url)}" target="_blank" rel="noopener noreferrer">${esc(record)}<span class="sr-only"> (opens in a new tab)</span></a>`
-      : `<b>${esc(record)}</b>`;
-    const unreachable = r.status === "unverified" && v.live?.error;
-    const status = r.status;
-    const reasons = (r.reasons || []).filter((reason) => !unreachable || reason !== "source unreachable");
-    const storedCheck = r.company && v.live?.error
-      ? `<div class="diff">${esc(v.live.source)} could not be reached live, so the desk checked the ${esc(v.stored_official_docs)} official documents on file.</div>`
-      : "";
-    const verified = record
-      ? `<div class="evidence"><h3>${v.historical_doc && !v.verified_by ? "Closest official record" : "Evidence"}</h3><p>${v.official_date ? `${esc(v.official_date)} · ${esc(v.official_title)} · ` : ""}${source}</p>${v.quote ? `<blockquote>${esc(v.quote)}</blockquote>` : ""}</div>`
-      : "";
-    const miss = status === "unverified" && v.rate_date_miss;
-    const missDate = miss && new Date(`${miss.date}T00:00:00Z`).toLocaleDateString("en-GB", { dateStyle: "medium", timeZone: "UTC" });
-    const missMove = miss && (miss.bps == null ? "" : `${miss.direction === "hike" ? "+" : miss.direction === "cut" ? "−" : ""}${miss.bps} bp to `);
-    const duplicate = r.duplicate ? "Already in the feed: nothing changes." :
-      r.duplicate_of ? `Already in the feed as ${r.duplicate_of}: showing its earlier result; nothing changes.` : "";
-    const hindi = FEED_HINDI[duplicate ? "duplicate" : status === "unverified" && r.scenario ? "scenario only" : status];
-    const english = duplicate || (v.already_reflected ? `Already reflected in ${record}.` : v.official_date
-      ? `Verified · ${v.official_date} · ${v.official_title}` : `${status}${reasons.length ? ": " + reasons.join("; ") : ""}`);
-    const diff = $("#diff");
-    diff.innerHTML = verdict(r, v, status, reasons, duplicate) +
-      `${hindi ? `<p lang="hi">${esc(hindi)}</p>` : ""}
-        <p class="speak"><button type="button" data-feed-speak="en" aria-label="Listen to the feed outcome in English">Listen</button>
-        ${hindi ? '<button type="button" data-feed-speak="hi" lang="hi" aria-label="हिंदी में नतीजा सुनें">सुनें</button>' : ""}
-        <span class="sub" id="feed-speak-note" role="status"></span></p>
-      </div>` +
-      (r.duplicate ? "" : verified +
-      storedCheck +
-      (miss ? `<div class="diff">RBI's last recorded decision: ${esc(missDate)}, ${esc(missMove)}${esc(miss.rate.toFixed(2))}% (${esc(miss.doc_id)}). If this is that decision, it is already reflected.</div>` : "") +
-      (!verified && r.fresh_official?.length ? `<div class="diff">Added ${r.fresh_official.length} new official record(s).</div>` : "") +
-      (r.reflected ? renderReflected(r.reflected) : "") +
-      (r.scenario ? renderScenario(r.scenario, r.status, v) : "") +
-      (r.scenario_reason ? `<div class="diff">${esc(r.scenario_reason)}</div>` : "") +
-      (r.changes || []).map((c) => `<div class="diff"><b>${esc(c.company)}</b> ${c.before == null ? "" : pct(c.before) + " → "}${pct(c.after)} · weight ${pct(c.weight_before)} → ${pct(c.weight_after)}<br>${esc(c.why)}</div>`).join("") +
-      "");
-    const note = diff.querySelector("#feed-speak-note");
-    diff.querySelector('[data-feed-speak="en"]').onclick = () => speak(english, "en-IN", note);
-    if (hindi) diff.querySelector('[data-feed-speak="hi"]').onclick = () => speak(hindi, "hi-IN", note);
+    const r = await runFeedJob(f, list);
+    renderFeedResult(r);
     const failures = await load();
     // Let any pending click finish so the refresh follows the user's latest selection.
     let selection;
@@ -595,7 +554,7 @@ $("#feed-form").onsubmit = async (ev) => {
     if (CURRENT && !$("#company").hidden) await openCompany(CURRENT.forecast.company, { focus: false });
     if (r.error) showError("#feed-error", `The re-run failed: ${r.error}`);
     else announce(r.scenario ? `Scenario ready.${failures ? " " + failures : ""}` : failures || (r.duplicate ? "Already in the feed: nothing changed." :
-      `Re-run finished: ${status || "done"}. The result is below the progress list.`));
+      `Re-run finished: ${r.status || "done"}. The result is below the progress list.`));
   } catch (e) {
     showError("#feed-error", `The re-run failed: ${e.message}`);
   } finally {
@@ -604,6 +563,76 @@ $("#feed-form").onsubmit = async (ev) => {
     f.removeAttribute("aria-busy");
   }
 };
+
+// Post the form, then poll the job and append each new progress step once; resolves to the job's result.
+async function runFeedJob(f, list) {
+  const { job } = await api("/api/feed", { method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ kind: f.kind.value, company: f.company.value || null, source: f.source.value, text: f.text.value }) });
+  let j;
+  do {
+    await new Promise((r) => setTimeout(r, 900));
+    j = await api(`/api/jobs/${job}`);
+    // Append only the new steps, so the live region reads each step once.
+    j.events.slice(list.children.length).forEach((msg) => {
+      const li = document.createElement("li");
+      li.textContent = msg;
+      list.append(li);
+    });
+  } while (!j.done);
+  return j.result || {};
+}
+
+// The official record behind a verified or historical item, and the notes about how it was checked.
+function feedEvidenceHtml(r, v, record, status) {
+  const source = v.official_url?.startsWith("https://")
+    ? `<a href="${esc(v.official_url)}" target="_blank" rel="noopener noreferrer">${esc(record)}<span class="sr-only"> (opens in a new tab)</span></a>`
+    : `<b>${esc(record)}</b>`;
+  const storedCheck = r.company && v.live?.error
+    ? `<div class="diff">${esc(v.live.source)} could not be reached live, so the desk checked the ${esc(v.stored_official_docs)} official documents on file.</div>`
+    : "";
+  const verified = record
+    ? `<div class="evidence"><h3>${v.historical_doc && !v.verified_by ? "Closest official record" : "Evidence"}</h3><p>${v.official_date ? `${esc(v.official_date)} · ${esc(v.official_title)} · ` : ""}${source}</p>${v.quote ? `<blockquote>${esc(v.quote)}</blockquote>` : ""}</div>`
+    : "";
+  const miss = status === "unverified" && v.rate_date_miss;
+  const missDate = miss && new Date(`${miss.date}T00:00:00Z`).toLocaleDateString("en-GB", { dateStyle: "medium", timeZone: "UTC" });
+  const missMove = miss && (miss.bps == null ? "" : `${miss.direction === "hike" ? "+" : miss.direction === "cut" ? "−" : ""}${miss.bps} bp to `);
+  return verified + storedCheck +
+    (miss ? `<div class="diff">RBI's last recorded decision: ${esc(missDate)}, ${esc(missMove)}${esc(miss.rate.toFixed(2))}% (${esc(miss.doc_id)}). If this is that decision, it is already reflected.</div>` : "") +
+    (!verified && r.fresh_official?.length ? `<div class="diff">Added ${r.fresh_official.length} new official record(s).</div>` : "");
+}
+
+// Show the verdict, evidence, scenario and forecast changes for a finished feed job.
+function renderFeedResult(r) {
+  const v = r.verification || {}, record = v.verified_by || v.historical_doc;
+  const unreachable = r.status === "unverified" && v.live?.error;
+  const status = r.status;
+  const reasons = (r.reasons || []).filter((reason) => !unreachable || reason !== "source unreachable");
+  const duplicate = r.duplicate ? "Already in the feed: nothing changes." :
+    r.duplicate_of ? `Already in the feed as ${r.duplicate_of}: showing its earlier result; nothing changes.` : "";
+  const hindi = FEED_HINDI[duplicate ? "duplicate" : status === "unverified" && r.scenario ? "scenario only" : status];
+  const english = duplicate || (v.already_reflected ? `Already reflected in ${record}.` : v.official_date
+    ? `Verified · ${v.official_date} · ${v.official_title}` : `${status}${reasons.length ? ": " + reasons.join("; ") : ""}`);
+  const diff = $("#diff");
+  diff.innerHTML = verdict(r, v, status, reasons, duplicate) +
+    `${hindi ? `<p lang="hi">${esc(hindi)}</p>` : ""}
+      <p class="speak"><button type="button" data-feed-speak="en" aria-label="Listen to the feed outcome in English">Listen</button>
+      ${hindi ? '<button type="button" data-feed-speak="hi" lang="hi" aria-label="हिंदी में नतीजा सुनें">सुनें</button>' : ""}
+      <span class="sub" id="feed-speak-note" role="status"></span></p>
+    </div>` +
+    (r.duplicate ? "" : feedEvidenceHtml(r, v, record, status) +
+    (r.reflected ? renderReflected(r.reflected) : "") +
+    (r.scenario ? renderScenario(r.scenario, r.status, v) : "") +
+    (r.scenario_reason ? `<div class="diff">${esc(r.scenario_reason)}</div>` : "") +
+    (r.changes || []).map((c) => `<div class="diff"><b>${esc(c.company)}</b> ${c.before == null ? "" : pct(c.before) + " → "}${pct(c.after)} · weight ${pct(c.weight_before)} → ${pct(c.weight_after)}<br>${esc(c.why)}</div>`).join(""));
+  bindFeedSpeech(diff, english, hindi);
+}
+
+// Listen buttons on the feed result: they read the text already on screen, and only on a click.
+function bindFeedSpeech(diff, english, hindi) {
+  const note = diff.querySelector("#feed-speak-note");
+  diff.querySelector('[data-feed-speak="en"]').onclick = () => speak(english, "en-IN", note);
+  if (hindi) diff.querySelector('[data-feed-speak="hi"]').onclick = () => speak(hindi, "hi-IN", note);
+}
 
 load().catch((e) => {
   const sec = $("#forecasts").closest("section");
