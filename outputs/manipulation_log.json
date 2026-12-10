@@ -98,6 +98,20 @@
   "date": "2026-12-01"
  },
  {
+  "doc_id": "news-7a74cbbd072b",
+  "status": "unverified",
+  "reasons": [
+   "unverified governance allegation: no official filing reports this event"
+  ],
+  "origin": "news-7a74cbbd072b",
+  "categories": [
+   "governance"
+  ],
+  "kind": "news",
+  "company": "KOTAKBANK",
+  "date": "2026-12-02"
+ },
+ {
   "doc_id": "news-9773d7d6dfc9",
   "status": "unverified",
   "reasons": [

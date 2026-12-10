@@ -102,11 +102,12 @@ the next 20 trading days). The numbers are honest, including the unflattering on
   the Brier score is 0.2510, against 0.2500 for always saying 50% and 0.2510 for always saying the base rate. The shrink
   factor k = 0.1 keeps the statistical probabilities close to the base rate because the model has not earned more
   trust. Three tuning dates next to the final block were purged.
-- **Citations** (`citations_report.json`): 308 of 370 claims (83%) passed the deterministic checks. The 62 dropped had a
+- **Citations** (`citations_report.json`): 307 of 369 claims (83%) passed the deterministic checks. The 62 dropped had a
   number found in no cited source (50), a quote not in its passage (9) or a citation of a passage that does not exist
   (3). Only verified claims can move a forecast or appear on screen.
-- **Manipulation** (`manipulation_log.json`): the real corpus screens with 0 injections; 33 news items are kept out as
-  unverified (no official filing and fewer than two independent publishers).
+- **Manipulation** (`manipulation_log.json`): the real corpus screens with 0 injections; 34 news items are kept out as
+  unverified (a severe event such as an executive stepping down with no official filing, or other news with fewer
+  than two independent publishers).
 - **Market Shock drills** (`shocks.json`, `python -m desk shocks`): the fake Infosys fraud claim is held ("no official
   filing reports this event"); the poisoned filing is quarantined; a rate hike with no RBI record stays a what-if
   (sector reactions and stress tests), never evidence; the genuine hike matches RBI release `rbi-64116`, quotes its
@@ -119,8 +120,8 @@ the next 20 trading days). The numbers are honest, including the unflattering on
 - **Backtest** (2025-08-13 to 2026-11-13, only after k was frozen): our probability tilt returned 2.6% (Sharpe 0.28,
   max drawdown -11.0%) against 2.1% for the NIFTY 50 (max drawdown -15.6%), while capped equal weight returned 7.0%
   (Sharpe 0.52, max drawdown -11.3%). The brake held exposure at half for 157 of 307 days, which cost most of the upside.
-- **Run cost** (`run_meta.json`): the run needs about 450 model answers. The final run made 158 new calls and reused
-  292 cached answers (196k input and 64k output tokens). The cache in `replay/` re-creates the forecasts, verification verdicts and
+- **Run cost** (`run_meta.json`): the run needs about 450 model answers. Building the cache took several runs; the final run (after a
+  guard fix that re-ran KOTAKBANK) made 9 new calls and reused 441 cached answers (13k input and 3.7k output tokens). The cache in `replay/` re-creates the forecasts, verification verdicts and
   portfolio with no key (`DESK_LLM=replay`); run telemetry and live-check metadata vary.
 
 ## Run it

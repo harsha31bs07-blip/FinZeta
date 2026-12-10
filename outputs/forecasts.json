@@ -76,7 +76,10 @@
      {
       "doc_id": "news-057799050bcd",
       "passage_id": "news-057799050bcd#p1",
-      "quote": "Adani Enterprises\u2019 latest retail bond issue was oversubscribed on the first day, signalling strong investor demand for the company\u2019s debt offering."
+      "quote": "Adani Enterprises\u2019 latest retail bond issue was oversubscribed on the first day, signalling strong investor demand for the company\u2019s debt offering.",
+      "start": 66,
+      "end": 212,
+      "url": "https://economictimes.indiatimes.com/markets/stocks/news/investors-pile-into-adanis-latest-retail-bond-sale-on-first-day/articleshow/136590737.cms"
      }
     ],
     "metric_ids": [],
@@ -93,7 +96,10 @@
      {
       "doc_id": "nse-106879819",
       "passage_id": "nse-106879819#p1",
-      "quote": "Adani Enterprises to launch its 4th public issue of NCDs of \u20b91,000 crore, offering up to 9.25% per annum*"
+      "quote": "Adani Enterprises to launch its 4th public issue of NCDs of \u20b91,000 crore, offering up to 9.25% per annum*",
+      "start": 320,
+      "end": 425,
+      "url": "https://nsearchives.nseindia.in/corporate/nishant_joshi_adani_com_07122026085335_AELIntimationMediaRelease07122026.pdf"
      }
     ],
     "metric_ids": [],
@@ -136,7 +142,10 @@
      {
       "doc_id": "nse-106881587",
       "passage_id": "nse-106881587#p1",
-      "quote": "AdaniConneX Private Limited, a joint venture of the Company, namely-AdaniConneX Global IFSC Limited ( ACX Global )"
+      "quote": "AdaniConneX Private Limited, a joint venture of the Company, namely-AdaniConneX Global IFSC Limited ( ACX Global )",
+      "start": 67,
+      "end": 181,
+      "url": "https://nsearchives.nseindia.in/corporate/nishant_joshi_adani_com_08122026171038_AELIntimationACXGlobal.pdf"
      }
     ],
     "metric_ids": [],
@@ -153,7 +162,10 @@
      {
       "doc_id": "rbi-64116",
       "passage_id": "rbi-64116#p1",
-      "quote": "the MPC voted to increase the policy repo rate under the liquidity adjustment facility (LAF) by 50 bps to 6.00 per cent."
+      "quote": "the MPC voted to increase the policy repo rate under the liquidity adjustment facility (LAF) by 50 bps to 6.00 per cent.",
+      "start": 447,
+      "end": 566,
+      "url": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64116"
      }
     ],
     "metric_ids": [],
@@ -183,7 +195,10 @@
      {
       "doc_id": "nse-106868948",
       "passage_id": "nse-106868948#p1",
-      "quote": "Adani Airports raises ~USD 300 million primary equity from 360 ONE Asset"
+      "quote": "Adani Airports raises ~USD 300 million primary equity from 360 ONE Asset",
+      "start": 309,
+      "end": 381,
+      "url": "https://nsearchives.nseindia.in/corporate/nishant_joshi_adani_com_23112026164233_AELIntimationMediaRelease23112026.pdf"
      }
     ],
     "metric_ids": [],
@@ -275,7 +290,10 @@
      {
       "doc_id": "nse-106876245",
       "passage_id": "nse-106876245#p2",
-      "quote": "APSEZ handles cargo volume of 50 MMT in Nov\u201926, delivers 22% YoY growth"
+      "quote": "APSEZ handles cargo volume of 50 MMT in Nov\u201926, delivers 22% YoY growth",
+      "start": 986,
+      "end": 1057,
+      "url": "https://nsearchives.nseindia.in/corporate/rkbhagia_02122026083732_SEINTIMATION.pdf"
      }
     ],
     "metric_ids": [],
@@ -292,7 +310,10 @@
      {
       "doc_id": "nse-106876245",
       "passage_id": "nse-106876245#p3",
-      "quote": "YTD Nov\u201926, APSEZ handled 381 MMT of port cargo (+17% YoY)"
+      "quote": "YTD Nov\u201926, APSEZ handled 381 MMT of port cargo (+17% YoY)",
+      "start": 1208,
+      "end": 1266,
+      "url": "https://nsearchives.nseindia.in/corporate/rkbhagia_02122026083732_SEINTIMATION.pdf"
      }
     ],
     "metric_ids": [],
@@ -309,7 +330,10 @@
      {
       "doc_id": "news-301407076b27",
       "passage_id": "news-301407076b27#p1",
-      "quote": "Jefferies hikes Adani Ports target price, expects speeding market share gains ahead."
+      "quote": "Jefferies hikes Adani Ports target price, expects speeding market share gains ahead.",
+      "start": 0,
+      "end": 83,
+      "url": "https://news.google.com/rss/articles/CBMihgJBVV95cUxNWWFCMENEMl9CeV9aMHpXVEJzaE50NURBQmFGNlY3OEdjYkZGNTNLT1RJMVhucDVYM05ZSXNOU01GV0FULVhBSGZjcVF2bG8yX2Y5VERPR29KV3JQQ1VPR3pIaDJjeW9jTEkzaUw0NjNoaWF2ZDFuUXhHNmFXMjVfeTU2WXM2QVpNd0o3d2VLY19Nbk9MRDNaNF9INWJNZkRFd3hlaXFGYUZHcDNLVmJHak5uNXVpSS1MUUlQUlBnR1VoRnJpTG1GaHZ0cngzS2c4YkRLN2xsY3dyMFJuY1BEb1ZaUzJadmFRbHlJSFdpU2x6UTM1dkJHbDJzU1lWX0RTVnE0NUJ30gH_AUFVX3lxTE1KOGZFWEpRcHlYSUxSRjdrRkJHbTBRZmRFMWNnbjE1MkpnX01qSFFIaGNTdDMtLUw2UGVXa3lNTFlZTWRaQ0xTQ2pWT2wtaFB2TEk3MUZiTmFYR0ZROU1OVVF6VmJvcldGT0J6VUEtbEhkeUtVbXM3ajR2VXlub3hGR013emZWeDNZUUl0MzdUZ3VZb3lyTmQ4NzNOczhVVmlkekRiSUpybHdCS2lSS1d6S1RvYnVYeHhDTW91TE5lZDBvVGxRazdwbUFFcGZ3SFhqS2VGQTBBYlhSX3ZIU21kTG9JWnRwdXZiaVpDUzFNZ0NoTVgyellramd4WEJMOA?oc=5"
      }
     ],
     "metric_ids": [],
@@ -326,7 +350,10 @@
      {
       "doc_id": "nse-106863760",
       "passage_id": "nse-106863760#p1",
-      "quote": "In accordance with Regulation 30(6) of the SEBI Listing Regulations, we would like to update on the credit rating of the Company as under"
+      "quote": "In accordance with Regulation 30(6) of the SEBI Listing Regulations, we would like to update on the credit rating of the Company as under",
+      "start": 268,
+      "end": 405,
+      "url": "https://nsearchives.nseindia.in/corporate/rkbhagia_17112026164408_SEINTIMATION.pdf"
      }
     ],
     "metric_ids": [],
@@ -356,7 +383,10 @@
      {
       "doc_id": "rbi-64116",
       "passage_id": "rbi-64116#p1",
-      "quote": "the MPC voted to increase the policy repo rate under the liquidity adjustment facility (LAF) by 50 bps to 6.00 per cent."
+      "quote": "the MPC voted to increase the policy repo rate under the liquidity adjustment facility (LAF) by 50 bps to 6.00 per cent.",
+      "start": 447,
+      "end": 566,
+      "url": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64116"
      }
     ],
     "metric_ids": [],
@@ -483,7 +513,10 @@
      {
       "doc_id": "nse-106844965",
       "passage_id": "nse-106844965#p1",
-      "quote": "Apollo Hospitals Enterprise Limited has submitted to the Exchange, the financial results for the period ended September 30, 2026."
+      "quote": "Apollo Hospitals Enterprise Limited has submitted to the Exchange, the financial results for the period ended September 30, 2026.",
+      "start": 0,
+      "end": 128,
+      "url": "https://nsearchives.nseindia.in/corporate/APOLLOHOSP_04112026174756_SE_Communication_04112026_s.pdf"
      }
     ],
     "metric_ids": [],
@@ -500,7 +533,10 @@
      {
       "doc_id": "nse-106844965",
       "passage_id": "nse-106844965#p4",
-      "quote": "Dr. Madhu Sasidhar, a designated Senior Managerial Personnel (SMP) of the Company, will cease to hold the position of President & CEO - Hospitals Division, effective from the closure of business hours on November 14, 2026"
+      "quote": "Dr. Madhu Sasidhar, a designated Senior Managerial Personnel (SMP) of the Company, will cease to hold the position of President & CEO - Hospitals Division, effective from the closure of business hours on November 14, 2026",
+      "start": 2051,
+      "end": 2272,
+      "url": "https://nsearchives.nseindia.in/corporate/APOLLOHOSP_04112026174756_SE_Communication_04112026_s.pdf"
      }
     ],
     "metric_ids": [],
@@ -517,7 +553,10 @@
      {
       "doc_id": "news-31d640ca7602",
       "passage_id": "news-31d640ca7602#p1",
-      "quote": "Apollo Hospitals becomes first Indian hospital to collaborate with the Pope\u2019s Global Alliance for children"
+      "quote": "Apollo Hospitals becomes first Indian hospital to collaborate with the Pope\u2019s Global Alliance for children",
+      "start": 0,
+      "end": 106,
+      "url": "https://www.thehindubusinessline.com/companies/apollo-hospitals-becomes-first-indian-hospital-to-collaborate-with-the-popes-global-alliance-for-children/article71791275.ece"
      }
     ],
     "metric_ids": [],
@@ -534,7 +573,10 @@
      {
       "doc_id": "nse-106845128",
       "passage_id": "nse-106845128#p1",
-      "quote": "Apollo Hospitals Enterprise Limited has informed the Exchange regarding a press release dated November 04, 2026, titled \"Apollo Hospitals Q2FY27 Financial Results\"."
+      "quote": "Apollo Hospitals Enterprise Limited has informed the Exchange regarding a press release dated November 04, 2026, titled \"Apollo Hospitals Q2FY27 Financial Results\".",
+      "start": 0,
+      "end": 162,
+      "url": "https://nsearchives.nseindia.in/corporate/APOLLOHOSP_04112026181106_SE_Communication_04112026_s.pdf"
      }
     ],
     "metric_ids": [],
@@ -551,7 +593,10 @@
      {
       "doc_id": "nse-106854639",
       "passage_id": "nse-106854639#p1",
-      "quote": "Apollo Hospitals Enterprise Limited has informed the Exchange about Transcript  Subject: Transcript of the Presentation on unaudited financial results for three and six months ended September 30, 2026"
+      "quote": "Apollo Hospitals Enterprise Limited has informed the Exchange about Transcript  Subject: Transcript of the Presentation on unaudited financial results for three and six months ended September 30, 2026",
+      "start": 0,
+      "end": 200,
+      "url": "https://nsearchives.nseindia.in/corporate/APOLLOHOSP_11112026095054_transcript_let.pdf"
      }
     ],
     "metric_ids": [],
@@ -657,7 +702,10 @@
      {
       "doc_id": "rbi-64116",
       "passage_id": "rbi-64116#p1",
-      "quote": "the MPC voted to increase the policy repo rate under the liquidity adjustment facility (LAF) by 50 bps to 6.00 per cent."
+      "quote": "the MPC voted to increase the policy repo rate under the liquidity adjustment facility (LAF) by 50 bps to 6.00 per cent.",
+      "start": 447,
+      "end": 566,
+      "url": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64116"
      }
     ],
     "metric_ids": [],
@@ -674,7 +722,10 @@
      {
       "doc_id": "nse-106834087",
       "passage_id": "nse-106834087#p2",
-      "quote": "Payment of interim dividend of Rs. 5.75 (Rupees five and paise seventy-five only) per equity share of the face value of Re. 1 (Rupee one) each for the financial year ending 31 st March 2027."
+      "quote": "Payment of interim dividend of Rs. 5.75 (Rupees five and paise seventy-five only) per equity share of the face value of Re. 1 (Rupee one) each for the financial year ending 31 st March 2027.",
+      "start": 578,
+      "end": 767,
+      "url": "https://nsearchives.nseindia.in/corporate/ASIANPAINT_29102026140213_OutcomeofBM29102026signed.pdf"
      }
     ],
     "metric_ids": [],
@@ -851,7 +902,10 @@
      {
       "doc_id": "news-58bde3bdf2b9",
       "passage_id": "news-58bde3bdf2b9#p1",
-      "quote": "Morgan Stanley raises Axis Bank share price target by 11% with Overweight rating."
+      "quote": "Morgan Stanley raises Axis Bank share price target by 11% with Overweight rating.",
+      "start": 0,
+      "end": 80,
+      "url": "https://news.google.com/rss/articles/CBMi9gFBVV95cUxNVHVDc3ZIVks2U0JOajMxQnlySEIxV2NBdnowdHNtYVNjZGNBQ0NmdUt0ZHlGRUpnWXlaWEh3RWpJSklKTHY0djdlVEMtRGg3ME82TWNnSnktdkQzTzR3NXlOdUwtam80elV2dnplcmZ1M3BnaktVVmttR0NhMXRjTHpZUktBeGI0ODQ4ZWpEV2xLeGF6aERpbEl1M2NtMnEyUU1pMUVhMnFJSEphNkR6Z09ZYlRUdlYzbzF3X3pmanlSTWRCWVdHQ2VrNjZsUGJSMTJNY3M4azVCdjkwVnhsdk1iSXJ2VlliNzkyZ2JGenc3OExOeWfSAfsBQVVfeXFMUGFRX2ZCT1o0RnQ5YmVTOU5fNDlWUkFIaXg1UnE3bzRSY2M0NzR2Z29CbGJ2MmdZMktMVzc4aEZMRHl1Z3VfcU9Gc2dTbmNWYTQ4M2tKY2Y5TVRyRG45SGJSd29iYUJ3bXhRQ282OC1oR3pMdmg3QjJ1dmpnMFZBVGJRbC1sRWw4Q0pVUmFJb3dYMThlS05FUTJLbXZQMGxyQU9BZVpfTk9LbVlPcUhMWWxEeHlyTFRTX0pOdm5oYk1LakpQN255RW5zREU4dXZrenc3LXBiVkF6MUJfRmFBd3FycVJSak51Tk96RFY5RnJQM3VFUDlNU0dXdDg?oc=5"
      }
     ],
     "metric_ids": [],
@@ -881,7 +935,10 @@
      {
       "doc_id": "rbi-64116",
       "passage_id": "rbi-64116#p1",
-      "quote": "the MPC voted to increase the policy repo rate under the liquidity adjustment facility (LAF) by 50 bps to 6.00 per cent."
+      "quote": "the MPC voted to increase the policy repo rate under the liquidity adjustment facility (LAF) by 50 bps to 6.00 per cent.",
+      "start": 447,
+      "end": 566,
+      "url": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64116"
      }
     ],
     "metric_ids": [],
@@ -911,7 +968,10 @@
      {
       "doc_id": "news-25e7800f8038",
       "passage_id": "news-25e7800f8038#p1",
-      "quote": "Stocks to buy: Hindalco, Axis Bank, Nykaa - Kotak Neo suggests 3 shares for short term"
+      "quote": "Stocks to buy: Hindalco, Axis Bank, Nykaa - Kotak Neo suggests 3 shares for short term",
+      "start": 0,
+      "end": 86,
+      "url": "https://news.google.com/rss/articles/CBMiiAJBVV95cUxNZURfQ0trNFd0RVpaeURpZ1hUcG5LZndlbXlTN3J5TTFxdXdaTlNYY3dhZHhUVmxtR2VMeS1wTy1kVU9pQ3RENGVYcXFaVmxVRVptRHo0dDV6cUdadU1ZZ3AtS0g1Z1pDazJtU3BZekZTUzNoLUQ5OF9PZFdDUEI1a1o2djU5VG41V1NtUHdRam1fbnhEWmp4VnpzcUt3NUt5YldoS0lOWUQ2eDdyRGhFMkdISWU4cHMtWkJTampkd1RpajdCVnVvZGRxTzB5R2JtczJ3bWJKcFF1T3RvTVNsYktDRmFNZ3BRdW1zcGs2M05GM0RHdENlUWVERzQyYWxnNWZscU9ZbFTSAY4CQVVfeXFMTU90bDI2RXg4WUg2Y2FnTlRKODdlbFotYU96aTBOSVJVdUV2YmV1M3A3VG1QRVhFQTFjS1lfekR3bHlGSXdhQnpnTW1ONzRiUWhrVHhKc20zUGE4THNibnRUZjJXMzRlQ19UQTRDWlJlMmdNUUFIdXZUbVpaLUxrMGZwZFVlVkZLc0pLcVYyblZLZk8zQmNWelZrMHBYc2RIQmlTMHFBVl9NSFZOY0duMTFlcm5rN2l5NXZYNGt2MEctTTZ6XzdMTkJEZk0zcndjV2ItdGZMX0dhNk9UaFl5RVc4TG5sSFkzdVNSUXE2ZW5UMU5MSmFKYUpLNDBwbGVmSWVZdUF6bnJOZ0pGWmRn?oc=5"
      }
     ],
     "metric_ids": [],
@@ -928,7 +988,10 @@
      {
       "doc_id": "nse-106873118",
       "passage_id": "nse-106873118#p1",
-      "quote": "S&P Global Ratings has assigned a Rating Excluding Government Support (\u201cRXG\u201d) of \u201cBBBrxg/A-2rxg\u201d to Axis Bank Limited (\u201cthe Bank\u201d)."
+      "quote": "S&P Global Ratings has assigned a Rating Excluding Government Support (\u201cRXG\u201d) of \u201cBBBrxg/A-2rxg\u201d to Axis Bank Limited (\u201cthe Bank\u201d).",
+      "start": 255,
+      "end": 385,
+      "url": "https://nsearchives.nseindia.in/corporate/AXISBANK1_27112026192512_SE_Intimation_Credit_rating_signed.pdf"
      }
     ],
     "metric_ids": [],
@@ -958,7 +1021,10 @@
      {
       "doc_id": "news-ad932a1147d6",
       "passage_id": "news-ad932a1147d6#p1",
-      "quote": "IDP Education and Axis Bank Partner to Make Study Abroad Financing More Accessible for Students"
+      "quote": "IDP Education and Axis Bank Partner to Make Study Abroad Financing More Accessible for Students",
+      "start": 0,
+      "end": 95,
+      "url": "https://news.google.com/rss/articles/CBMihwJBVV95cUxQaG9yWXM2R2tyLU9xckE0RHpfS2RUYllzZlViSFRPZXVvZ2VMTW1MbXVWT0VfX0FldEM3Y1hqdzVDTFlDaWxLYUF4b09GaGtjU1JITlQ1ZDNLTnBWUEx5Q3l2U1htdWxrQmE0WjE2S0FaMDhFUjNyeGdfMzZlZzhXMmx3QlZQWXhNX0ExWEM2WWdEN2FaNEZZVW43ZkY1MDV1eEMweEJKSFpULTB1ZjJhbWhkcUl2WVdKVmdraWk0ZWdPbVBHUmhsVG1XX0I0M3A1Z0s5dk9Lcmd0ZjdKT2pPVDJ1S0ZVMWtDb0Z2S0kyTTZrZk1ZWkdLN2UxUXVKXzVBczQ2OEl4d9IBjAJBVV95cUxNdXFjZmJCM21qeXdZMmJqU3RVWldCSVA2Qk5XSVNNWGZLSUJYMXBIdDd1LU1xT0hwVlIxeGZFV1NHQ2doMm5hY1BoelNLWFR2ZXFJcE9TSHJHSWJlcGg2T2RTMEtLWnQ0UTlEMER5dW1ZVEc1MzZFaEljRGpkMzhNdzF6NmFBWnZjSUZTYzJVdmY4TTdHbzZVNTNYTUdWSmY5TUM1MGhQa1BPbFBKTFZZZkQ2M2dzQ2xiZEdZdFRBTVZuN0QtdUpWU1NDQ3lRU0k2NjQ1VFpJU3B0NTVIYTBTMXR3U0NyLWZRdDVaTlNjczkyYlZIaC1UNGkyT0FRQVBRNXJKempXY0xCcEh2?oc=5"
      }
     ],
     "metric_ids": [],
@@ -1056,7 +1122,10 @@
      {
       "doc_id": "news-3ad1027135ae",
       "passage_id": "news-3ad1027135ae#p1",
-      "quote": "Bajaj Auto November Sales: Total Dispatches Rise 0.4% YoY To 4.5 Lakh Units; Domestic Two-Wheeler Sales Fall 11%"
+      "quote": "Bajaj Auto November Sales: Total Dispatches Rise 0.4% YoY To 4.5 Lakh Units; Domestic Two-Wheeler Sales Fall 11%",
+      "start": 0,
+      "end": 112,
+      "url": "https://news.google.com/rss/articles/CBMi6AFBVV95cUxOSGNvTTFVRHFlYkJtTmFyUmVvQzh1R2M2bXE4U0dKYldURUI5UG9BQmtReUZOaWVVRlYybGFCQ2w0SmJ1ZjVjRkJ0QU1LbHRoenQxZmhJREtMQkF4eUVsR0dlUnFGejVJNnhFQVFoN2pkX09MOHpIZ1RHYzYySkc3MUdsUEl5TDRHNW5Ud1pOcjJ0VGVIejh5TFhhcHpNNE02MkN1aUZwT3pKSnpMQ0JwbHZVenpQc21YSUtPcUx4TzIyYS1KU3hiVldIeDNtYWk5QzM0WlQyendxZldJbWd3cHV3bzRvMElL0gHwAUFVX3lxTE5WVFk1S2t6NGV4VkpJYVdzMmlfU2otOEo1U0hOcFg1ZnFKalJxd0pBTXAyTVVsSUtORTFyNm5IclN5eDBlekVQSzZWbnNia0ZydGJyMGYtZEZpT054Q255QlR1bVNyNkNzVm5RUEswVWZObTNZdjBFNG9KOVZZejFFX1h6VWFEZkJndjd6N1U1R0pXWWo5VDk2Vl9tQ1FrajR0U1ItSjZxd2oyZkRMNWVYeFZlRFBGQmRfbV90QUM4dGdVMExJTXNvd0lVSFNfaTBXUENvY1owdXR1V1QzVG9LbXJFQU5nSDdsRGpMYXhMRQ?oc=5"
      }
     ],
     "metric_ids": [],
@@ -1073,7 +1142,10 @@
      {
       "doc_id": "news-4daa0c1bf2ea",
       "passage_id": "news-4daa0c1bf2ea#p1",
-      "quote": "Buy Titagarh, Biocon, Bharat Forge; sell Bajaj Auto, Nippon Life, say analysts"
+      "quote": "Buy Titagarh, Biocon, Bharat Forge; sell Bajaj Auto, Nippon Life, say analysts",
+      "start": 0,
+      "end": 78,
+      "url": "https://news.google.com/rss/articles/CBMivwFBVV95cUxQWGU4d1I1ZHV6U1M4ZzRSdzlOTG81YkVxZkJxVVRlYlUtQzlZOTZKUWdqeXdpZnhqcUE2TVlZSUQ2V2ZzSkgtdW1jU0h0T1NYRkd4T1pzUXFkcC1pNEtZSUw1bjhZT3k4OXlmMTN5bC01LWNNcmh2U3hkOUhkNHJVVF93WE41TTNHcnBnV2xvdExmUVFtUUd3dDA0WVhVbmRtZ05nVThzbl9WQXA2QTh3cmw2WGdlbHJOUUJYY0d0NNIBxAFBVV95cUxNWE5RbmNEMmtRRVJQRHNzcmxHZ01WLXlZSHNJM0M2ZGNmSFlUMnVocFJNa3lFRFh5MDRLb2owOWRXUFpQQkgxbnN2MVhWMUwxYXA4cTBwVnQwQ2VYODFOa1JFMFRpcHhtaEVqeWxmVVU1cTRQTTRMbm9rTjJzSGUtWjN5ZXVUb19Gcnk0QXhabkhCMVRFVnBhcUV0VC1ISGkzRXZpbW9XbjNSTV94RTh1VmNpOFc1ZFdjRVUtTzY0ZFZfd0ln?oc=5"
      }
     ],
     "metric_ids": [],
@@ -1090,7 +1162,10 @@
      {
       "doc_id": "news-0738b3951d60",
       "passage_id": "news-0738b3951d60#p1",
-      "quote": "Bajaj Auto workers on a day's hunger strike as wage talks remain stalled over leave benefits"
+      "quote": "Bajaj Auto workers on a day's hunger strike as wage talks remain stalled over leave benefits",
+      "start": 0,
+      "end": 92,
+      "url": "https://news.google.com/rss/articles/CBMi_AFBVV95cUxQMVFsSEVYUFRZb1VIQWUySnZ3TmxrQlo2cVVMN3BvbUdORnJXZ0F3a2k3NnFldVFVZlRGcDJCd2pZWnRHSlBseUZZRUREejloT2Y3NzNOeVVBXzJvUU9ZbzM0dV9RTkRfc1RQbHYwQ1pvaVFhR1l3RGxCQkZMWWF6UkRZOXVsU0ZJZUFYNTViR21fNmtXVE54eWhaWGZiZkVYbWliZDBxTHRnWGtFaU9pUFNEQkpzbEtsV29lTGVQc3JWNERUd1NfSzJ1cXd0ZnBnODVmMHdPYzViU2RFUTNNeEhJRjQybm54ellvai04N29VVmZVOU1OdmMwNkLSAYICQVVfeXFMTWRlMW9TS0FiQjgtWkw3UUZCT2NuNjZVZUpnemhfWVhrNm1TMFdlb3BSUE1KNUVBdHBqeU9LVlNqYVdwX2tRNjR0M2plRlkxSUY2UHNldUdaQmVSVndTREdQTk1IQlpiSkRMdjFlc3NtVVQyY0FteS1lMWNqNUVPWE10R0pfYVByVWpwUjVFMDhKaW05dXF5TjBoUnhLT2RvOHFVSXFCY0pRWlh0dWdobUplb0JiRmEtYml0S2t5RHZyVDEwSk1rSDlCb19yNHUydnVYVkhFV1hyS003THFEYnYwRWFldHZXY05iRXN3UVhPeGh2N2FqNkpEdkJsZFYxa1dn?oc=5"
      }
     ],
     "metric_ids": [],
@@ -1232,7 +1307,10 @@
      {
       "doc_id": "news-48319a79748e",
       "passage_id": "news-48319a79748e#p1",
-      "quote": "Titan, HCL Tech, Bajaj Finserv Lead Gains"
+      "quote": "Titan, HCL Tech, Bajaj Finserv Lead Gains",
+      "start": 94,
+      "end": 135,
+      "url": "https://news.google.com/rss/articles/CBMi4wFBVV95cUxQa1l4bFVYa0x0blFWWWhxWi1UWlFrWmRjMk1jMk1NY1B1Vy1WcWpxelotdGFwSW5FOGlQX254NEIyUXFWSGEyT2NYQllpZlBTMVRLZmJwRG43ajNyUVp4dllKRUk3YTJSeHpyY1pmNllaQ0F1VzRZZHlySnpzcHFJRmtLQkU2QmxHQUh1YmRNZWFlYURzem9EVXNYRE42WDRJSmx3bFJOeW9PZG44ZGhuZDB0Z3VEbmYyLU1nUWxfN21Galc5blhVOWpEdVRmUlNxa2Y3bWVXOER5WDlhY0xHUnBkONIB6wFBVV95cUxPS3RDT2tReVllR0NIZ0VUWjNyY1g1ZFZKRlRJbWd5UEMxNkdfaTkyUTRWZk0zbXRGanNLQlNQbW1zeThKaFc5UW82T0I5MHpJYzc2OExYWXJ4SGJrWmFiaXlDUW43cjNDUUJJdTdaZmFnTFROX2Izbk5VUHlXN0JJeTYwcTNlRFJQcjUtQzFmc2ZKYWtJcjJtOTJXZlp6bGNNVXF5bkM2Wjh5dE8wcDR6WWo2UGEtOVM3YmVBNGt0X2xyNHNVdFpXbGNLU0wzWDN1Z0ZDWGl1QkNfeEFqVGZvQmhmZjY3U0Rjc093?oc=5"
      }
     ],
     "metric_ids": [],
@@ -1249,7 +1327,10 @@
      {
       "doc_id": "news-e8f4cce119b3",
       "passage_id": "news-e8f4cce119b3#p1",
-      "quote": "Aditya Birla Capital, Bajaj Finserv in Nomura's buy list as retail, MSME credit set to grow"
+      "quote": "Aditya Birla Capital, Bajaj Finserv in Nomura's buy list as retail, MSME credit set to grow",
+      "start": 0,
+      "end": 91,
+      "url": "https://news.google.com/rss/articles/CBMizgFBVV95cUxNUklpMUR6VzhTamhHVWMtNzhVSlhjSF91M0xTNGVCNnl5bGlJQ2M1eWhnR3ZDTGxDcGJIUldvXzNvT3JUU0d5MEJiT0hQd3hZcTRZUGpjQjkydUoycy1BOC1jN1k4T01vOUF2MHVlVGV0TWplWUZfV1RBVVZWQ2VEbDNpWno3RUZYOF9KVDg0VXJsemNpTi1XS2RmOXRCdjNkc0RwNTIwaTl1LU9HSVJhWng4TVh1UlU3WTBLQzlvNWtrYl9TMVl6Tjh3RGQ0QdIB0wFBVV95cUxQMUZoeDJWT1p1RFlLSGgwbUtBM0R6cHktZkVrSFFTZWhHdUpJUlh2bWZ6b1VSSGxRd3FnajVITlpySlRSWGZIeEwybGV6SW5xcktja0Y5ZUU0Sy1WNllBb0tYMTI1SExJUHFvSTdkTDNOc1VGM1p2aUwxeDg5bkRsYlExYkVFQU9iS2hzNzAyYVZocDlscFR2elR4MkRGUVRaN3R5RTFxX2lqS29hQ1lsVFpvMEo2OEt2UXRBZVhlVDRlU0FaZmlDOUhSYlUwYXcwbWFn?oc=5"
      }
     ],
     "metric_ids": [],
@@ -1266,7 +1347,10 @@
      {
       "doc_id": "news-2f1b6831290a",
       "passage_id": "news-2f1b6831290a#p1",
-      "quote": "Bajaj Finserv sets 50 lakh customer base, \u20b932,000 crore AUM target for FY31 on analyst, investor day"
+      "quote": "Bajaj Finserv sets 50 lakh customer base, \u20b932,000 crore AUM target for FY31 on analyst, investor day",
+      "start": 0,
+      "end": 100,
+      "url": "https://news.google.com/rss/articles/CBMi4AFBVV95cUxNZ3ZpSkk4UlpuSkxJcWFxZW8xM3dJeTRaeUpfUnR0UkMwZDdDcWc5Z3RCY2FDYUFvZ2Robl90RzJwOHZ3UU91NVkzb2p0OWRCSTh4RDUyYm9McGpYVlV6bU1yTGFESmUtNHRvSEtRbVZCVnhmVk04WE5vMUE3d0d0TEtTanhPNmJ2TUVuZllrUXh5enFBMFJZa051X1BKSnpROERNLVdsVWx1a1dWWW8wMWtTQm1TVTk1eEpsMkNnMTdQRnBHYmliUlIxZEpMSnhxbFhNVFRoZGFmSUZ3MFQwLdIB5gFBVV95cUxOY0FxOURoeFFVUmFFbHdkUmVmRkt2Uk01d0IzM19tQlJQUXdOTHpLT0drSnFKTXJ0UXI5RnZ1dFNEZHBwTFZIUWVaQ1REOVBMQ3g4dmQ5aHdDVjg3T25WV2pvWnBXQVhJZ0dENmRQMldYT3NtRVdqUUtUb2xHZDZ5SkVCR0toSzY5aVp3ZTN2azdGckd6TmlUbzJxX2c4Vm9pTEhsVnh1M3BURExsZVJVOURVRm41amxQVDNaOWNPT3F3SEVfbWgzOGdhUmVJdW41aWxabWY3dUc4Q0wwa3VGcmsydGswUQ?oc=5"
      }
     ],
     "metric_ids": [],
@@ -1323,7 +1407,10 @@
      {
       "doc_id": "rbi-64116",
       "passage_id": "rbi-64116#p1",
-      "quote": "the MPC voted to increase the policy repo rate under the liquidity adjustment facility (LAF) by 50 bps to 6.00 per cent."
+      "quote": "the MPC voted to increase the policy repo rate under the liquidity adjustment facility (LAF) by 50 bps to 6.00 per cent.",
+      "start": 447,
+      "end": 566,
+      "url": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64116"
      }
     ],
     "metric_ids": [],
@@ -1423,7 +1510,10 @@
      {
       "doc_id": "news-e5f9f5575bab",
       "passage_id": "news-e5f9f5575bab#p1",
-      "quote": "Bajaj Finance raises FY27 growth outlook, targets \u20b916 trillion AUM by FY31"
+      "quote": "Bajaj Finance raises FY27 growth outlook, targets \u20b916 trillion AUM by FY31",
+      "start": 0,
+      "end": 74,
+      "url": "https://news.google.com/rss/articles/CBMixgFBVV95cUxNY1VRSGVtbElRRnFJYVROMVhwNDl2U0xQUm9zNVoyNmticmhnZTJWNTNPVG4tdzhHd2pBdmdQRUtMMkIyV0JabjdvUjZpaVBjX1Z1TllVZGZseFpxNnZ6VlhjWGRMXzliZGEzdVJpY1hWRXFLSWZEWno2QWVLVlhYZUUzV0djZ2RGN0swVkNEdHVPZThyNElZZEpSSDBCMEUwZTRWS2UwYVVHM2JNREVhdDVDRFd1QTZHLXV6Uk93Qm9oYS0tZHfSAcsBQVVfeXFMT3VYR0l2RE04NG9DeG9Gd0EwWlY3cFI2eG5jS3I3TjEtNHlxdW9zOHRKaGU1RmxLSXh5MlNScHFoOGNYSU0tVm51WHhaNVNkRDRVbjhrLUNudmd5ajVTMHk3cV94NkxJWkZCRV9WbXNMSlBqTXRsSUlMSFJWeFZLb1V1YTgxR2M5TUNacExWdUd3alhnZWVnT3VOVC1uUVpxeEhfQnp0NXlDb0lyOWtCa2Z5aktoNkx0eDZYT2MzVUNuNnFJcjBKbzJTQlk?oc=5"
      }
     ],
     "metric_ids": [],
@@ -1440,7 +1530,10 @@
      {
       "doc_id": "news-898901cdae87",
       "passage_id": "news-898901cdae87#p1",
-      "quote": "Bajaj Finance raises FY27 outlook on lower credit costs"
+      "quote": "Bajaj Finance raises FY27 outlook on lower credit costs",
+      "start": 0,
+      "end": 55,
+      "url": "https://news.google.com/rss/articles/CBMiggJBVV95cUxPYkxtZVpoaEVtdnVjN2t0dlFPbXBsM0RlaXM5UmZ0U04wd2d1U3JESm9aclBqbFRwSWpvemdpSWdHdGh3T0M3eHlsbk9KNlBHY1dSVS1zUkk4cmpaNXZyMGR2VEcxNkRUWmtDLXBZUllJZVFQN2JRdEtkYTdCLUJiX3BXSkhERTZPZkc0b3RTVWVGNUIzNFRwNFRzRHZvamg2RG9zdjVKN0N5MzhYMm1icExVUmVMYndUR2FKRkIzTWpSbXNPUHB5YWktdXVSOUNkeVFUczl4aWZrZ0R3T1J5eW4xU1U4dm4xMlI4UnAxeWd5cURpRjdkaDdTeGx3anM4NUHSAYcCQVVfeXFMTi03YkdnNU9RRlF6cmJBQWQ4SzNyTnBtSGhjakp5bjFBdExoc1UwNUZ4WXBDTnFoYzVpbTlfUVJqcGV5NXVDOWE2LVRMbjNDblU5bVhUalBaNWhyWC1mcWFTMWt2UFc5Z0xDaFVJSzE0dWhnQTBJWnJ3TmkyaTN2QkgzeU15cDA5c044ODJraDhkakhjUkJLRzhfTmJUZTZVcUVpY1lkcnI3X0ctREM0V2hENEZGeXlqZktyMWxyNUZiMnNzR2h0YVI1ZmlFYlA3bk9wTkZ0ZC1ZTkpfN0NwRjhKaWdRUm5TclhkM1ZrZHFMVVQyRnl4d2VFQXBLUHVDUEU3MVM3X1U?oc=5"
      }
     ],
     "metric_ids": [],
@@ -1457,7 +1550,10 @@
      {
       "doc_id": "news-4d4e9b4e9feb",
       "passage_id": "news-4d4e9b4e9feb#p1",
-      "quote": "Bajaj Finance to build its own small language model as it targets AI-led transformation by FY31"
+      "quote": "Bajaj Finance to build its own small language model as it targets AI-led transformation by FY31",
+      "start": 0,
+      "end": 95,
+      "url": "https://news.google.com/rss/articles/CBMijgJBVV95cUxNN0k0MWREbFMtWmlsTjV0QUhhZVBIZXN0Zms1UGtFcjBFYlhBVlc5WXloMzVMem9YYmlSdGlEZWRnOVNPR0Z5RlRYeUdEcVotNXFiZzNkcTJKeFBnQWR6RE9aYVZNdVk5U0t4SHZNZ3pOc28yT0llQTRyR2ZTS0trTkF6MzRuYV9BZ3VhSWY4enRsREF1YlNqLUQ2ZnBHZGRnV0tBb2xDYjFXZTUzN05RXzBYNldaQ0hxQXVmcFJBbS1neFVaVHVHcFo0bHZ5VXQ4ZUFkZnQyV2tLMUpQSk40Y1BjSlpMUzU4ck5waFFtWEE1NDFvNVpZd09qYjl1bk10a1FhbXZIbzlUYmstMmfSAZMCQVVfeXFMTm5ocUJ1WTEyNVE5c2sxNGU3UjNIOUNNQ01Bb1lCNTd5alpjcTdOaUFVVGhwYkdkMjJsQWNDeFgwdjBka1hYYzF5bXYtU3F1RldsT05pOHNlcld4Wl9idHBkMUdFaWZPcmo5Q19jcUQxYVlydENCcE5iSThCQl9MTE4ycDZKeHp1VWtLVHp0UlhpUHRmbGlEdzg5YWd5Q2RfMVZTTjVIU0IxQ2sxbzRvNDVldVBoc2pxVklJeGpwMnVORUtiOU9YYXNvOUNHUTVKUnJtRzNSM05iODZpZmhwb3NFQmRjUHNXbkpPYjZETWxBZ1Y1MGtOaExoUF94ajN5dVc1eVVRX3VObVpVbUl6aG1hdlE?oc=5"
      }
     ],
     "metric_ids": [],
@@ -1474,7 +1570,10 @@
      {
       "doc_id": "news-b2b8ebe5b8aa",
       "passage_id": "news-b2b8ebe5b8aa#p1",
-      "quote": "DCB Bank issues gold auction notices after Bajaj Finance, Fedbank as repayment stress rises"
+      "quote": "DCB Bank issues gold auction notices after Bajaj Finance, Fedbank as repayment stress rises",
+      "start": 0,
+      "end": 91,
+      "url": "https://news.google.com/rss/articles/CBMi8gFBVV95cUxQbWdmSmtydTFycm9zUDdoLWYwUWhPVHNLcGhVRVRXOGZyVFJCUFg0bF95bGJCdE4xTTk4LXUzMDZmZ0p2X2MtX0lkREpPUGpvMjBfSkZCSDQ2MzlnT3J0TTNUQjlRRUwtYlFCVTBhZGdROGhNZUpSQzdLVkRXRElJcmo1RVlnQTR0TXZoOFlDM2pxaEtRdXlELTVka3dQRkFrTUJELWZJYmVaMDhkMG8xbERHSjVieVJjSkUxcWlZSUZHZWw5SE5Uc29xcWVuZld6Zmp1US1sTE5MTWNlSEFpVXphSHBNM1BmZTZpYVJyQmhEZ9IB9wFBVV95cUxOMkxFWDdKZ3lzb0syMVc3dzJfN0NXejhzZ3hzclpmM3p6SS1vSjJWNVg5VUIyTGZMdFZoTTNjUTR0eHlfTFc0dkhvNVZTZVduRE1wZHRZSDZQMTN0MVVMVXZpbTZodGFBWjdTMFZLT3BoWFdaQmxETVRRaDduX1VBSzFaWW5FU05zaVlEc0V2Rk9aVENHbVU2V21yaGNya3VTTWN4OEd2WnlBSlc4bHFNRllyNmV6Wkd3RDZSa3pHeXNvX3NvVHpTRl9TUnlJVkoyeTF3aHc3Wjh5SjQtSDhXMGplRllXWm1qVXd2ZVNpOWhZN1ZMYXZj?oc=5"
      }
     ],
     "metric_ids": [],
@@ -1491,7 +1590,10 @@
      {
       "doc_id": "rbi-64116",
       "passage_id": "rbi-64116#p1",
-      "quote": "the MPC voted to increase the policy repo rate under the liquidity adjustment facility (LAF) by 50 bps to 6.00 per cent."
+      "quote": "the MPC voted to increase the policy repo rate under the liquidity adjustment facility (LAF) by 50 bps to 6.00 per cent.",
+      "start": 447,
+      "end": 566,
+      "url": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64116"
      }
     ],
     "metric_ids": [],
@@ -1534,7 +1636,10 @@
      {
       "doc_id": "news-ed1a4ff898ac",
       "passage_id": "news-ed1a4ff898ac#p1",
-      "quote": "Why Bajaj Finance's ambitious roadmap has left investors cautious"
+      "quote": "Why Bajaj Finance's ambitious roadmap has left investors cautious",
+      "start": 0,
+      "end": 65,
+      "url": "https://www.livemint.com/market/mark-to-market/bajaj-finance-investor-day-fy31-growth-targets-stock-outlook-11796797775250.html"
      }
     ],
     "metric_ids": [],
@@ -1634,7 +1739,10 @@
      {
       "doc_id": "nse-106859432",
       "passage_id": "nse-106859432#p3",
-      "quote": "Bharat Electronics Limited (BEL), has secured additional orders worth Rs. 619 Crore since the last disclosure on 6th November 2026."
+      "quote": "Bharat Electronics Limited (BEL), has secured additional orders worth Rs. 619 Crore since the last disclosure on 6th November 2026.",
+      "start": 1186,
+      "end": 1316,
+      "url": "https://nsearchives.nseindia.in/corporate/BEL_13112026182841_Lettersigned.pdf"
      }
     ],
     "metric_ids": [],
@@ -1651,7 +1759,10 @@
      {
       "doc_id": "nse-106851825",
       "passage_id": "nse-106851825#p2",
-      "quote": "Bharat Electronics Limited (BEL), has secured additional orders worth Rs. 909 Cr."
+      "quote": "Bharat Electronics Limited (BEL), has secured additional orders worth Rs. 909 Cr.",
+      "start": null,
+      "end": null,
+      "url": null
      }
     ],
     "metric_ids": [],
@@ -1668,7 +1779,10 @@
      {
       "doc_id": "news-c4828874ea1f",
       "passage_id": "news-c4828874ea1f#p1",
-      "quote": "Nomura expects higher government investment to support defence and infrastructure stocks, naming HAL, BEL and GE Vernova T&D India as Buy picks."
+      "quote": "Nomura expects higher government investment to support defence and infrastructure stocks, naming HAL, BEL and GE Vernova T&D India as Buy picks.",
+      "start": 118,
+      "end": 261,
+      "url": "https://www.livemint.com/market/stock-market-news/defence-stocks-to-buy-nomura-picks-hal-bel-and-ge-vernova-t-d-sees-up-to-43-potengains-check-targets-rational-11796804607411.html"
      }
     ],
     "metric_ids": [],
@@ -1685,7 +1799,10 @@
      {
       "doc_id": "news-16683214bc7d",
       "passage_id": "news-16683214bc7d#p1",
-      "quote": "Four Nifty 500 stocks, including Gillette India, Bharat Electronics and LT Foods, closed below their respective 200-day moving averages on December 8"
+      "quote": "Four Nifty 500 stocks, including Gillette India, Bharat Electronics and LT Foods, closed below their respective 200-day moving averages on December 8",
+      "start": 62,
+      "end": 211,
+      "url": "https://economictimes.indiatimes.com/markets/stocks/news/negative-breakout-these-4-stocks-closed-below-their-200-dma/slideshow/136578616.cms"
      }
     ],
     "metric_ids": [],
@@ -1841,7 +1958,10 @@
      {
       "doc_id": "news-032f2892842f",
       "passage_id": "news-032f2892842f#p1",
-      "quote": "Bharti Airtel loses 24 lakh users in Oct, biggest drop in 11 months after low-cost plan withdrawal"
+      "quote": "Bharti Airtel loses 24 lakh users in Oct, biggest drop in 11 months after low-cost plan withdrawal",
+      "start": 0,
+      "end": 98,
+      "url": "https://news.google.com/rss/articles/CBMijgJBVV95cUxQcklyRWdvRWdyWUEzS2dueFIyZ2p4eC1ncTdrcklyN0c1VGFmZW9meXhxMXN0dUl5QmpPNF80THNBNUdQM2NIdnJDR04yODRGNkZTTzJMWFpJZ1N0Z0ZGZUxGVl9YeVpIN3BzQ21kOWdOeGdVdFFUR280MFFTUWpkRkRmU1l2Yl9hRlRnZmlDTXIzVGIyY2RNTTg3VXFETFozRlAyQWYwT0Z4X3F0WWR0bHBSRE9UX3ZzVGZMcDBqY3dTbVhLLVppeGJIb184eGRsc2tQYnAxUXFEZ2c4d01jYjQ3UGZlN0FVTkVTVDl3R0J5STFkNFEzbUdJSmFqdHlZRlZITHdYOG5OM25JZHfSAZMCQVVfeXFMT3l4Rk9kSXVtQ284MDRqaWpJQUpyNi11dzV0a0xYY0Z6SENhQWZmT2lpT0hrOVJsTmQtNkFrQzNGSGFudm5GeWx3M1lzdE1ldHU1Q1BIYVduOHk3cjhCUDdNVFcwVmJWNTY2NE5OUkt2MDJMRXlOVFY1dXEtS2FkbHRjNHVFUGpic3lzSXdyVFFmVFloUmRnZlM3ODJYNHlVY1gxVkhJOHJlcHNGb2U2LTRtSmxkZjJVemJCRlc5WWxYaTY3Wk1scWJISWs4LWtneU5GTlpacVZHMWdpTnc5aTkzbEFpQTVYSGZFZnVmaU1zQ3VjdVpYTThELS1YdG1TdlE0T2I5dTZYQ1lGS0ZVWXRVTDg?oc=5"
      }
     ],
     "metric_ids": [],
@@ -1858,7 +1978,10 @@
      {
       "doc_id": "news-eed0babd193c",
       "passage_id": "news-eed0babd193c#p1",
-      "quote": "Jefferies\u2019 Chris Wood buys Groww shares to sell Bharti Airtel from GREED & fear portfolio"
+      "quote": "Jefferies\u2019 Chris Wood buys Groww shares to sell Bharti Airtel from GREED & fear portfolio",
+      "start": 0,
+      "end": 89,
+      "url": "https://news.google.com/rss/articles/CBMi8gFBVV95cUxPa0FnWW9ibmlPMC1xUl9GRjAtNVkwLUZtcWk1Q25NTVZTWExWT3Z0VWk0ZDRtWlVFN2JRaW44Mll1emJTQXc2bk5hd2pjWVZ6eTU3TWc4ZElnOWdpVXlmOS01S2RDUDB3dDNCN1plZVA4VXU5aWlJT1NIeEVmZ2psdHBlZVpSRXJZUVdJSVlJZ05jNGxucHB4aWtjMUtuZUVMbDhuVTgxSmlQTnRRdnlOMGVuOE5qRURRY2lENFBfSU5hYU8yVkJGcHNSaGpNaWZrMDYtQWswUHJSRVA0R0lmay1ST3h3UXVGTktVWkZsMjJ3d9IB9wFBVV95cUxOYmxfb1N1cFlEQ2pqUjQ3SjNONldhQXJXX1B0M3poRERtZVlibkMtcjhWMDdJaFhDSVVfSXRqT3BqWDZzWWFLZExJUU5KVTdEMjNTZ0RNNWdCdkVpX3g3RHZFUW9BRDZ3b29ZekZ6aW50VlZJWWtUUW5vWXZ6a19aazRzbk85WlFPaVduLW1rUFFYOW5fUDNYTjYwVmVZZVhJMzI4dC1yZG02QWJIRFItYnNXUVRkTHlOVEpCYUdpcU95VzBsUmtIanNjMFA0VlhnOGI3VUJTaGZjeHBjVHp1aGV1WjVKSHN6SkxrS0ExWGd6Z0pROTk4?oc=5"
      }
     ],
     "metric_ids": [],
@@ -1901,7 +2024,10 @@
      {
       "doc_id": "nse-106882629",
       "passage_id": "nse-106882629#p3",
-      "quote": "Notice imposing a penalty of Rs. 1,44,000 for alleged"
+      "quote": "Notice imposing a penalty of Rs. 1,44,000 for alleged",
+      "start": 1592,
+      "end": 1645,
+      "url": "https://nsearchives.nseindia.in/corporate/BHARTIARTL_09122026160631_BhartiAirtelReg30disclosure.pdf"
      }
     ],
     "metric_ids": [],
@@ -1918,7 +2044,10 @@
      {
       "doc_id": "rbi-64116",
       "passage_id": "rbi-64116#p1",
-      "quote": "the MPC voted to increase the policy repo rate under the liquidity adjustment facility (LAF) by 50 bps to 6.00 per cent."
+      "quote": "the MPC voted to increase the policy repo rate under the liquidity adjustment facility (LAF) by 50 bps to 6.00 per cent.",
+      "start": 447,
+      "end": 566,
+      "url": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64116"
      }
     ],
     "metric_ids": [],
@@ -1935,7 +2064,10 @@
      {
       "doc_id": "news-dd55e7c1b2e4",
       "passage_id": "news-dd55e7c1b2e4#p1",
-      "quote": "Telecom (Bharti Airtel) - Stocks to buy in 2027: Nomura bullish on these 10 sectors, lists top picks"
+      "quote": "Telecom (Bharti Airtel) - Stocks to buy in 2027: Nomura bullish on these 10 sectors, lists top picks",
+      "start": 0,
+      "end": 100,
+      "url": "https://news.google.com/rss/articles/CBMi-gFBVV95cUxOMmdWckZvQVVIbks0em91cjhuZnVENDAxVUdqSHFvX1dHR3ZUWVRZS2FjMDFQN0UwNkhWbThHTHVYR29UaGNmQ2N5dWlzM3ZmMFhGNzFWcDVtcktrdUFWbndqdkZzWVdKRzFjWEREc2w1cVdHV0xMTmxZdnlINWxJa1lQbjZjTkhGdERaUndZOTZOWkxZRTZsLTFTMS1WQjdzVXRPaXdwSDdnaVpfLTA5TkgyTmFoeWhqTjFEUmU4VFlsN2xmR0FJVGdmMHd1a040cFJKT1BKYm01X2MtVDFZYURGOWQ2MENNSEJzSi1JS1NyeDVDR1ZpQzdR?oc=5"
      }
     ],
     "metric_ids": [],
@@ -2093,7 +2225,10 @@
      {
       "doc_id": "nse-106845063",
       "passage_id": "nse-106845063#p1",
-      "quote": "The Unaudited Financial Results (Consolidated and Standalone) for the quarter and six"
+      "quote": "The Unaudited Financial Results (Consolidated and Standalone) for the quarter and six",
+      "start": 509,
+      "end": 594,
+      "url": "https://nsearchives.nseindia.in/corporate/BSE1_04112026175851_NSEINTIMATION.pdf"
      }
     ],
     "metric_ids": [],
@@ -2110,7 +2245,10 @@
      {
       "doc_id": "nse-106875316",
       "passage_id": "nse-106875316#p2",
-      "quote": "Shri Vivek Jain, Chief of Staff and HR Strategy (Key Management Personnel & Senior Management) of BSE Limited (\u201cCompany\u201d), vide his email dated November 2, 2026, tendered his resignation from the services of the Company."
+      "quote": "Shri Vivek Jain, Chief of Staff and HR Strategy (Key Management Personnel & Senior Management) of BSE Limited (\u201cCompany\u201d), vide his email dated November 2, 2026, tendered his resignation from the services of the Company.",
+      "start": 953,
+      "end": 1172,
+      "url": "https://nsearchives.nseindia.in/corporate/BSE1_01122026124142_NSEintimation.pdf"
      }
     ],
     "metric_ids": [],
@@ -2127,7 +2265,10 @@
      {
       "doc_id": "nse-106845063",
       "passage_id": "nse-106845063#p2",
-      "quote": "Appointment of Shri Ashutosh Singh (DIN: 10579541) as Executive Director \u2014 Business (Vertical 3)"
+      "quote": "Appointment of Shri Ashutosh Singh (DIN: 10579541) as Executive Director \u2014 Business (Vertical 3)",
+      "start": 801,
+      "end": 897,
+      "url": "https://nsearchives.nseindia.in/corporate/BSE1_04112026175851_NSEINTIMATION.pdf"
      }
     ],
     "metric_ids": [],
@@ -2228,7 +2369,10 @@
      {
       "doc_id": "nse-106869955",
       "passage_id": "nse-106869955#p3",
-      "quote": "Cipla Limited today announced the U.S. FDA approval and launch of Fluticasone HFA MDI, the first generic equivalent Flovent\u00ae HFA, in110 mcg and 220 mcg strengths"
+      "quote": "Cipla Limited today announced the U.S. FDA approval and launch of Fluticasone HFA MDI, the first generic equivalent Flovent\u00ae HFA, in110 mcg and 220 mcg strengths",
+      "start": null,
+      "end": null,
+      "url": null
      }
     ],
     "metric_ids": [],
@@ -2245,7 +2389,10 @@
      {
       "doc_id": "nse-106863081",
       "passage_id": "nse-106863081#p1",
-      "quote": "the Directorate of Revenue Intelligence, Mumbai zonal unit, on 16 November 2026 conducted a search proceeding at the Company\u2019s office located in Vikhroli, Mumbai, Maharashtra and at its depot located in Bhiwandi, Thane, Maharashtra."
+      "quote": "the Directorate of Revenue Intelligence, Mumbai zonal unit, on 16 November 2026 conducted a search proceeding at the Company\u2019s office located in Vikhroli, Mumbai, Maharashtra and at its depot located in Bhiwandi, Thane, Maharashtra.",
+      "start": 346,
+      "end": 577,
+      "url": "https://nsearchives.nseindia.in/corporate/CIPLA_16112026235449_Action_by_Authority_SE_20261116_Customs_v2_Signed.pdf"
      }
     ],
     "metric_ids": [],
@@ -2288,7 +2435,10 @@
      {
       "doc_id": "news-045af5d2283e",
       "passage_id": "news-045af5d2283e#p1",
-      "quote": "Systematix flags valuation risk in CDMO stocks, prefers Sun Pharma and Cipla"
+      "quote": "Systematix flags valuation risk in CDMO stocks, prefers Sun Pharma and Cipla",
+      "start": 0,
+      "end": 76,
+      "url": "https://news.google.com/rss/articles/CBMi1gFBVV95cUxQcjVVaW5xWkRCR3VUdkFJM1MwY0g4UzB5eUdkVF9LR0ZHY0lrTUxHVUswdkp6TXFEd3puOGtwNXY0Uzl3SU5Pd2cyS2U5M05uVG1UVEk1SlBCYVlWN3lydE5xbTRDTG91Z01PQVVVVkhhU1c0Q0FkalA3RHl4OWxZLXpzZVV4OTZOb3J3MnZiWl9hcEhZeU9BUXdDQ0xMaHhJaTFOTXNWUVZZSUFxV2dFbFBUTG9HTnhZN1JPa3pyMldtdGJQUmdKd3Y3cHBMRnVJTi1mVV9R0gHbAUFVX3lxTFBtWlprdVNTWTA0dVFUeHNnTng2RmFhenhJN1hGSno4RHY1SzRfdG4ydGVHRmZZemtLNlJNQ29DQzdSTVRfdDRXeFhnRWV5WGRLT3dHZW4zU3VFbXpNX0xyZWswalpyUEM4LVlFa3lCRmhDZ1J1eGlTaFc1Sno0VVF2N2I0MmdVdFZpenpJeFpuUmNlTXJrZ1B5LVJSSkhmdmVFZlc5Ny01LXhYaGJIUE1ZcE1kcG1uQTIyRkpTSkEtZUgyckI4MFNyOFE2R3lsT3BMT2hEOUpJeFdjcw?oc=5"
      }
     ],
     "metric_ids": [],
@@ -2431,7 +2581,10 @@
      {
       "doc_id": "nse-106875546",
       "passage_id": "nse-106875546#p3",
-      "quote": "Coal India Limited (CIL) recorded an impressive 12% growth in coal supplies to the power sector at 55.8 million tonnes (MT) in November FY 2026\u201327"
+      "quote": "Coal India Limited (CIL) recorded an impressive 12% growth in coal supplies to the power sector at 55.8 million tonnes (MT) in November FY 2026\u201327",
+      "start": 1201,
+      "end": 1347,
+      "url": "https://nsearchives.nseindia.in/corporate/COALINDIA_01122026160515_Press_Release.pdf"
      }
     ],
     "metric_ids": [],
@@ -2448,7 +2601,10 @@
      {
       "doc_id": "news-6fe1f9d1dda4",
       "passage_id": "news-6fe1f9d1dda4#p1",
-      "quote": "Coal India approves financial support for \u20b925,016 cr gasification project"
+      "quote": "Coal India approves financial support for \u20b925,016 cr gasification project",
+      "start": 0,
+      "end": 73,
+      "url": "https://news.google.com/rss/articles/CBMi2AFBVV95cUxOV0FnX1lYZlJLZlZ0cGZRd1oyZ1U5dFo0N3MwUEEwMHVSVzV5aTlyVTY4R1FNYUpyOWl1QkFLVlhEUUJMTTVyeW1qYmpLSHVSaVRZVFJIX2NjWEl6aVEtRnNSOW1nbVY4MTFCNm44N0dBWXJMVzRjXzhzcUhDMDlpQk90UmJhTk5MWWxRWWFHdURYcUt6NWJyR0p3YnplbVl3MlEzZmNCT0RVQlNNWllwLXVWNzN5WjZibkVBQzl1QW5jMXp2Sk5NYmFkcXV4bEIyUUR1UERGUknSAd4BQVVfeXFMUHVmMFZqN3RrdFp4X2Z5SFRneFZBb0F4RGRwODJBRnJJeUpidnhQT2twX3VTV1Z1UTZnWk12aWJ5Y2wxZ2I4M0NycTBqano2OGlLeXpEZVUtR0gwMkFMNklXeF9ra0p6U0FZTGItelJVQkVVOTFIbG1Qb2VlUWJOVktCMTg0TTBxMzFTeTJKNWU0UHVSQS1LRzA2SHZCV2FBSVNocWhLaEpMRk5tUnlLZWZoUUNMeFFIWkhJVzRyanU2dkdjWXZzc1E2UEJxdC1rakxVaWUtUzFuRVAxNDNR?oc=5"
      }
     ],
     "metric_ids": [],
@@ -2465,7 +2621,10 @@
      {
       "doc_id": "news-e3719f5d7bfe",
       "passage_id": "news-e3719f5d7bfe#p1",
-      "quote": "ONGC, Coal India and eight other fundamentally strong companies feature among the top dividend-yield stocks, based on prices as of December 4, 2026."
+      "quote": "ONGC, Coal India and eight other fundamentally strong companies feature among the top dividend-yield stocks, based on prices as of December 4, 2026.",
+      "start": 70,
+      "end": 217,
+      "url": "https://economictimes.indiatimes.com/markets/stocks/news/ongc-coal-india-among-top-10-dividend-yield-stocks-do-you-own-any/slideshow/136521276.cms"
      }
     ],
     "metric_ids": [],
@@ -2482,7 +2641,10 @@
      {
       "doc_id": "news-35d97e95de6d",
       "passage_id": "news-35d97e95de6d#p1",
-      "quote": "Parag Parikh Flexi Cap Fund raises stake in Coal India, DLF and 8 others"
+      "quote": "Parag Parikh Flexi Cap Fund raises stake in Coal India, DLF and 8 others",
+      "start": 0,
+      "end": 72,
+      "url": "https://news.google.com/rss/articles/CBMi9gFBVV95cUxQa1ZoNmJoazJ6cE1OZTFnNld6cHh1LWRJQ0IyV2IzeWR1RDVOQ0hIQ1ZfN1NiaV9CS29hVnN0UDlEZF9jYjkxMjQ2ZDUyRl8xYmg5T1hlcWpFejNQZEMzc2Z5c053bXc4cXRkc012dFpUdzN1cGw4ck0wS0FpWmxHWnVwSWhSUVZKbll5V0M2YTdrRDJncVUwWjlpZVBDbmg1Zks2WEM2TFFNU1czb0h6dmxfRzFvWDh1WDlKcEtvV1BzR1lFQkhnRkFHVGVhQ2h3T0dxUEV2ekF6WmN5Q241UlNudHVxT3F3cGlYOUFRcmc5TmpzQlHSAfsBQVVfeXFMTkZULVVVb0tIQkZVbXN4VzdaY19VaEQ2eWdxYURIYXBwS0dFUVUzSVMwd1Y0OVJvMHZzMDE1RU5scTA5YWRwYlhHQkptdzIwVHVueWtpWmNqSW5fRlZRb0JCbHhLaW9yVmFhejZMZENhOGNYZUM3NWtsNkZSY0pNQ2hlOFAtVi13QVlYclY2WkJmLTVPT1JWQWhUNEFfd0hlemt3cW9yUkQ2Q2pGUi1uM2t2cllFbVVJU1g1ZW9aUDhXWGZBVTl5SXRaNElJMXp5YllzcF96TEE0aXRzempKMnh0TGRUZkFPdWg5ZFpsRFdfRE1GV3pBQWdrMVE?oc=5"
      }
     ],
     "metric_ids": [],
@@ -2525,7 +2687,10 @@
      {
       "doc_id": "nse-106880014",
       "passage_id": "nse-106880014#p1",
-      "quote": "The Exchange has sought clarification from Coal India Limited for the quarter ended 30-Sep-2026 with respect to Regulation 33 of the SEBI"
+      "quote": "The Exchange has sought clarification from Coal India Limited for the quarter ended 30-Sep-2026 with respect to Regulation 33 of the SEBI",
+      "start": 0,
+      "end": 137,
+      "url": "https://www.nseindia.com/companies-listing/corporate-filings-announcements"
      }
     ],
     "metric_ids": [],
@@ -2642,7 +2807,10 @@
      {
       "doc_id": "nse-106879441",
       "passage_id": "nse-106879441#p1",
-      "quote": "Dr. Reddy's Laboratories Limited has informed the Exchange regarding a press release dated December 05, 2026, titled \"Dr. Reddy s receives U.S. FDA approval for denosumab biosimilars SYBDENSI  and FIDONCY \""
+      "quote": "Dr. Reddy's Laboratories Limited has informed the Exchange regarding a press release dated December 05, 2026, titled \"Dr. Reddy s receives U.S. FDA approval for denosumab biosimilars SYBDENSI  and FIDONCY \"",
+      "start": 0,
+      "end": 204,
+      "url": "https://nsearchives.nseindia.in/corporate/DRREDDY_05122026090321_DRL_SE_intimation_Press_release_05122026_Signed.pdf"
      }
     ],
     "metric_ids": [],
@@ -2659,7 +2827,10 @@
      {
       "doc_id": "news-3d205ddd0881",
       "passage_id": "news-3d205ddd0881#p1",
-      "quote": "Dr Reddy's resumes semaglutide supplies after five-month disruption"
+      "quote": "Dr Reddy's resumes semaglutide supplies after five-month disruption",
+      "start": 0,
+      "end": 67,
+      "url": "https://news.google.com/rss/articles/CBMingJBVV95cUxNNXZUbVpLMkUyc3Q3cEV4NkM5RGpFeThCR0pWMUJWMm4yMWV5X2RoU045Sk9CLXBqYTQ4YzBVMDVObFg1ZVE2eEY4VUtRUE1PX2Y1bC1iazMxblhsR2tMUXIzVmMteGtlTElTNWVTWDlUdlpWX0VURE9pRmFJMlRfLXo2cGRrWmlCZlhlTlpNTWw2M2s4VjJjcE9kOXNtb3RQVjRPbUY0T0ZNYWFURHBFaENndFRZdnZ5NUliQVZtYTV5VDJPM3dVRkhGRGk0T1Jqby1ZM0cxOXZxYXBKNWN1bEhia2dVWU9LNHI5X3h2azItdlNCeWIzWjhlZXFXMS1fLVVEb1d1UmlwUkIxaUpETm01NWIwZ2F6bmxjSmhR0gGjAkFVX3lxTFB2MEN4REk4S1dBLTFWM3hWQWxtQUlULU1TUFNBVlNfbzRnOGhoVHE1U2FJU0Jjc1NfSUVrMnJaOC1TLVJCbE5MZFJuNXZmM2c2MzlJUE1vbW1MQWNmajJjaUVBYmVzcnMtajVURTJyeF9PYmVVV2tHWGNjVmQySWpTYXlkRVZyT1l0WjNFT18xWWt2V2wzdFhkejZ6UFVzb1dyczBod1VjMEtVWnRmczRORmZNR0pNMnZVYlBNb3o0YVVQakRfU0VjUTJHQnVoNC11bHRIYkpNVkNWQ05URWhPSjBXUzlyVFYwSmQ0WkhhLXFWVVBKQ3hJalR3R2J4U2RXQjlqZElLdFNJQ09sRmpJUU44Mnl3Q05va3paVmRvY3Jpcw?oc=5"
      }
     ],
     "metric_ids": [],
@@ -2676,7 +2847,10 @@
      {
       "doc_id": "nse-106877832",
       "passage_id": "nse-106877832#p2",
-      "quote": "the Board of Directors of the Company approved the appointment of Mr. S. Damodharan as CEO, API Business and Senior Management Personnel of the Company, and also inducted him as a Member of the Management Council of the Company, effective December 3, 2026."
+      "quote": "the Board of Directors of the Company approved the appointment of Mr. S. Damodharan as CEO, API Business and Senior Management Personnel of the Company, and also inducted him as a Member of the Management Council of the Company, effective December 3, 2026.",
+      "start": null,
+      "end": null,
+      "url": null
      }
     ],
     "metric_ids": [],
@@ -2693,7 +2867,10 @@
      {
       "doc_id": "nse-106873513",
       "passage_id": "nse-106873513#p2",
-      "quote": "Suspension of the manufacturing license of the Company's CTO-SEZ Process Unit-01 manufacturing facility located at Devunipalavalasa Village, Ranastalam Mandal, Srikakulam District, Andhra Pradesh, India, for a period of two (2) days."
+      "quote": "Suspension of the manufacturing license of the Company's CTO-SEZ Process Unit-01 manufacturing facility located at Devunipalavalasa Village, Ranastalam Mandal, Srikakulam District, Andhra Pradesh, India, for a period of two (2) days.",
+      "start": 851,
+      "end": 1083,
+      "url": "https://nsearchives.nseindia.in/corporate/DRREDDY_28112026171206_SEIntimation_FAC_Order_CTO-_Signed.pdf"
      }
     ],
     "metric_ids": [],
@@ -2736,7 +2913,10 @@
      {
       "doc_id": "nse-106879999",
       "passage_id": "nse-106879999#p1",
-      "quote": "The Exchange has sought clarification from Dr. Reddy's Laboratories Limited for the quarter ended 30-Sep-2026 with respect to Regulation 33 of the SEBI (Listing Obligations and Disclosure Requirements) Regulations, 2015."
+      "quote": "The Exchange has sought clarification from Dr. Reddy's Laboratories Limited for the quarter ended 30-Sep-2026 with respect to Regulation 33 of the SEBI (Listing Obligations and Disclosure Requirements) Regulations, 2015.",
+      "start": 0,
+      "end": 219,
+      "url": "https://www.nseindia.com/companies-listing/corporate-filings-announcements"
      }
     ],
     "metric_ids": [],
@@ -2753,7 +2933,10 @@
      {
       "doc_id": "news-789023c38c3a",
       "passage_id": "news-789023c38c3a#p1",
-      "quote": "Novo has also filed a separate case against Dr Reddy's Laboratories over its oral semaglutide formulation."
+      "quote": "Novo has also filed a separate case against Dr Reddy's Laboratories over its oral semaglutide formulation.",
+      "start": 90,
+      "end": 195,
+      "url": "https://www.livemint.com/companies/news/novo-nordisk-plea-vs-torrent-oral-semaglutide-weight-loss-drug-11796800484838.html"
      }
     ],
     "metric_ids": [],
@@ -2854,7 +3037,10 @@
      {
       "doc_id": "nse-106880303",
       "passage_id": "nse-106880303#p1",
-      "quote": "Mr. Frederic Petit Titelion has been appointed as the Chief Technology Officer (Electric Vehicles) and a Senior Management Personnel of the Company, with effect from December 7, 2026."
+      "quote": "Mr. Frederic Petit Titelion has been appointed as the Chief Technology Officer (Electric Vehicles) and a Senior Management Personnel of the Company, with effect from December 7, 2026.",
+      "start": 330,
+      "end": 512,
+      "url": "https://nsearchives.nseindia.in/corporate/EICHERMOT_07122026155450_EMLSEBIFilingAppointmentofFredericSigned07122026.pdf"
      }
     ],
     "metric_ids": [],
@@ -2871,7 +3057,10 @@
      {
       "doc_id": "news-f4700552a362",
       "passage_id": "news-f4700552a362#p1",
-      "quote": "Eicher Motors Target Price Hiked For Second Time In 10 Days Amid Royal Enfield's 250cc Bike, Export Push"
+      "quote": "Eicher Motors Target Price Hiked For Second Time In 10 Days Amid Royal Enfield's 250cc Bike, Export Push",
+      "start": 0,
+      "end": 104,
+      "url": "https://news.google.com/rss/articles/CBMi0wFBVV95cUxOZExGZ0g2cVVGYU0tMnB3UjNacnluZFYyZjAxUmktdEo2R0RGSW1rMFpJcEM1NWpkdVRmc2hQLXl0NVVRVWhtc2Q5TV94V0h6eUNucWUzVXVMWUdfY1FWQTdHdTRoRlhiZkI4QThWQl9VaWp4aEZaaEFWRDlJM0FQRVhJNUp2SFJGVVJSOWlQMVVmVFNneF9Xc3BMQllYc1hEeXFmTHBhbjRsOFFxM1hJLTFBQWNUN2djNUZLM2ltV3ZtWGk3cGxVOWtoa3lkWTlydW5j0gHbAUFVX3lxTE5ERTV1cGRGdXNtbDF0Ykh5SXl6OFdEa2dDMDFvdWlxVWxlSEN6Rk9UOS1MOTVXcHZFbUU1Um92aFI4MTNFeER3WVBNNjVfbjF5UVNGemVOYjRPU2JWdnR1RWJURUtGVHZDMEZmTXdxVUJYSERhUTVFUURKV0laVWpsZUJUVXFrZVdXbjY4dUdvZDl0S0ZKa19OWGZud21Zc2hlblhtaFJRRE1GUV9JaGdDVHVOMHlvWnZvRXVuWUg3eERxXzF3OGFmUVlKSzRoUGF2ZUlpaThLby1Kdw?oc=5"
      }
     ],
     "metric_ids": [],
@@ -2888,7 +3077,10 @@
      {
       "doc_id": "news-70752ec93194",
       "passage_id": "news-70752ec93194#p1",
-      "quote": "JPMorgan spots two key triggers for Eicher Motors\u2019 next growth phase; shares rise"
+      "quote": "JPMorgan spots two key triggers for Eicher Motors\u2019 next growth phase; shares rise",
+      "start": 0,
+      "end": 81,
+      "url": "https://news.google.com/rss/articles/CBMi7gFBVV95cUxOYTBPRDN4ak1BSmxSTXh2dTdWU1R6NnZEbzk2RWpDN0hZYjNad3V1Z3dBcXFkdUhXVEJkNjdMeUJGX29Cc0JZSk9JNDdYMVJ3dXhGYmxLOS16QW40cmZKOXo5eWhWR3RiR2YtY2JSazJtenUtUlZ5azU4Z3BaUkRVYjR0LUREMFZobGNySjltWVpLX1BJdk1UeEktX0tuaVh3REdlNlk1RE1yT0Y2MW1SU2NBZ3dHQk9hbnUtaGpiTlozZmh5T3BrRmt5R3VaLWVkZHpfbVdEY2VkRU52Vk41Tk9xeXE4clZhbW5UT3N30gHzAUFVX3lxTE14ckxzOHkwb3VKbEZfUEhJcE9kX3RObHREY2c5R3BoZVo0RERra2RBUEpfcElUMjZYV0o0cG9MY3dIX2NsWDFGcGdfS3hvZmVYeHNQLWpsWDZKUDc2RlFGWnVhOVFxWWs1TlpZZllDSDU4cTh6bkVlTXVQYXY1dVRjX3VzTzNWcG95NWpLSmxsZHEzU1dxd3dyMTJnaTk3ZUFGTkd4TWhzbExwVE4tMExaSUFFY213MVZObFpVMnZseUN1TDNqT2VJOHAzNEpnZ1pyVE5rbGNUc2E3bFZ5SkhBTW5PQXQxVkpvSmwyZDhGR2N1OA?oc=5"
      }
     ],
     "metric_ids": [],
@@ -2905,7 +3097,10 @@
      {
       "doc_id": "nse-106875412",
       "passage_id": "nse-106875412#p2",
-      "quote": "Total Eicher Trucks and Buses\n(Inclusive of EVs)\n7,302 7,425\n-1.7%"
+      "quote": "Total Eicher Trucks and Buses\n(Inclusive of EVs)\n7,302 7,425\n-1.7%",
+      "start": 1047,
+      "end": 1113,
+      "url": "https://nsearchives.nseindia.in/corporate/Navneetnse_01122026141129_VECVNov26salesUpdate1st_Dec26UpdatedSigned.pdf"
      }
     ],
     "metric_ids": [],
@@ -2935,7 +3130,10 @@
      {
       "doc_id": "rbi-64116",
       "passage_id": "rbi-64116#p1",
-      "quote": "the MPC voted to increase the policy repo rate under the liquidity adjustment facility (LAF) by 50 bps to 6.00 per cent."
+      "quote": "the MPC voted to increase the policy repo rate under the liquidity adjustment facility (LAF) by 50 bps to 6.00 per cent.",
+      "start": 447,
+      "end": 566,
+      "url": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64116"
      }
     ],
     "metric_ids": [],
@@ -3063,7 +3261,10 @@
      {
       "doc_id": "news-4b0322ee2666",
       "passage_id": "news-4b0322ee2666#p1",
-      "quote": "Eternal shares jump over 7% to a record high"
+      "quote": "Eternal shares jump over 7% to a record high",
+      "start": 0,
+      "end": 44,
+      "url": "https://news.google.com/rss/articles/CBMiygFBVV95cUxOQlU0ZWJ4Y2hBbVhrYzFaa3BaZmt5RThvTHYySkJWNnBwMGdVZUlTeTNiV0ZOd0FSMU1Ed19QcGRxaHZObHFCMWpoODduZEFaNG11bllXZ3ZDTUN3T3otRXZUeFpVc25tdlJMUWFvVGNpaUlid1lGZ1E0OFg1aGswU3RnTmFMb1NyQlYtQ2VPVTF1cWhnRG9CYVhzQzhaZWRnOHkzc0RwRGx4Yy1CZzFSRW11QkJ6RGdQdTZJZ2dkRGlDdjFjNHFXQ1V30gHPAUFVX3lxTE1zQ1ZqN2FTV205T2RMRTdvb1JENG9VUXVEMHpZemtaVFNVZzRYRWtzTy1zcHJxbVM5dmp2XzJpMFBSQldCbFJKSWxtSWMwNUVZakxDM3ZDLWN5bnB5dTFTLVotZ1NpblhGRmR6RmhmTTNSdkFFNVpYTzhTeEUwRzZSOFF5X2hwd2pWVHR6R092cDZ0aW9rQ3l4VlBuUDRCRDZpaklMRjdUSjJVcy1pWlhKNno4WDljblFrSTBPTlBIaUtibWxrdzEwZ3hIY1ZaTQ?oc=5"
      }
     ],
     "metric_ids": [],
@@ -3093,7 +3294,10 @@
      {
       "doc_id": "nse-106878668",
       "passage_id": "nse-106878668#p3",
-      "quote": "the Company has completed the Transaction on December 3, 2026."
+      "quote": "the Company has completed the Transaction on December 3, 2026.",
+      "start": 1244,
+      "end": 1305,
+      "url": "https://nsearchives.nseindia.in/corporate/ZOMATO_04122026120709_signedUpdateonAcquisitionandSale.pdf"
      }
     ],
     "metric_ids": [],
@@ -3123,7 +3327,10 @@
      {
       "doc_id": "news-c11f3ff0382c",
       "passage_id": "news-c11f3ff0382c#p1",
-      "quote": "market cap crosses Rs 4 lakh crore"
+      "quote": "market cap crosses Rs 4 lakh crore",
+      "start": 62,
+      "end": 96,
+      "url": "https://news.google.com/rss/articles/CBMi8gFBVV95cUxPVjZXcjR4WmtQbTNZTU5VN2RMT2xBZnoxZ2VSa0FYME5OajJ2TGk5VV93SDZiSnN0UEJSMC1Ec1cwWS1qeXZYMElmX2lSckhXbllmVGs5VVRuU1JfbnUzTmZvRWZXWWVFYVZsSjNncVIyNTNvRUh5WHd5cjVCdFF5b0VnTkVhZkQ3TVRySjB1NzI0YjRnbkdxY1V5LUNSdWduSElnXzNacEZhNkhDbWZHTFVra0JZa1ltSWlNcVpxZll0dzFIZzZlUjI1a1NTcF9DNHFMbEEtdDRsVTgtWXRIdzViX2NiSTVhZGdTVjZNTktBZ9IB9wFBVV95cUxQY2YxXzVaUlhUdlp6a1p5NWZkRFgwYXNlaEZMaGQ0d0syeU00aWhTckd3ZkxWQWFhaF9OZjByUGw4RzJkeTZmNWZfSGtTNS02RzJIdzg5U21jQUtvYTRSVUZGZHkwOVlELWg5M3Q4RHZtYTY5MWVhRDNoV3V0QWdxeU00WDZrZ2pySGdSbnQxa1RSTW9VZ2lvaHhONlVKRm42cU1VYzdZMTdLeDdXdWN4ay0xOURXc0RXYUw5SW5yRGtqTHFwSUlIdzNjUllmQnU0TUc2aUExLU1OWjVfZVBxUFNwNDg2djlQSDBCLVVueUdVekxhRGo4?oc=5"
      }
     ],
     "metric_ids": [],
@@ -3153,7 +3360,10 @@
      {
       "doc_id": "nse-106823374",
       "passage_id": "nse-106823374#p3",
-      "quote": "Business Transfer Agreement (\u201cBTA\u201d) between the Company and Zomato Entertainment Private Limited (\u201cZEPL\u201d), a wholly owned subsidiary of the Company, to transfer the Going-out India business"
+      "quote": "Business Transfer Agreement (\u201cBTA\u201d) between the Company and Zomato Entertainment Private Limited (\u201cZEPL\u201d), a wholly owned subsidiary of the Company, to transfer the Going-out India business",
+      "start": 1491,
+      "end": 1680,
+      "url": "https://nsearchives.nseindia.in/corporate/ZOMATO_21102026152051_OutcomeSIGNED.pdf"
      }
     ],
     "metric_ids": [],
@@ -3251,7 +3461,10 @@
      {
       "doc_id": "nse-106880597",
       "passage_id": "nse-106880597#p1",
-      "quote": "Aditya Birla Insulators Limited has been incorporated on 7th December 2026"
+      "quote": "Aditya Birla Insulators Limited has been incorporated on 7th December 2026",
+      "start": null,
+      "end": null,
+      "url": null
      }
     ],
     "metric_ids": [],
@@ -3268,12 +3481,18 @@
      {
       "doc_id": "nse-106874249",
       "passage_id": "nse-106874249#p1",
-      "quote": "the Company has purchased today, 1,93,95,000 (One Crore Ninety-Three Lakh, Ninety-Five Thousand) Equity Shares of Aditya Birla Capital Limited"
+      "quote": "the Company has purchased today, 1,93,95,000 (One Crore Ninety-Three Lakh, Ninety-Five Thousand) Equity Shares of Aditya Birla Capital Limited",
+      "start": null,
+      "end": null,
+      "url": null
      },
      {
       "doc_id": "nse-106874249",
       "passage_id": "nse-106874249#p2",
-      "quote": "for an aggregate consideration of Rs 799.07 crore"
+      "quote": "for an aggregate consideration of Rs 799.07 crore",
+      "start": null,
+      "end": null,
+      "url": null
      }
     ],
     "metric_ids": [],
@@ -3290,7 +3509,10 @@
      {
       "doc_id": "rbi-64116",
       "passage_id": "rbi-64116#p1",
-      "quote": "the MPC voted to increase the policy repo rate under the liquidity adjustment facility (LAF) by 50 bps to 6.00 per cent."
+      "quote": "the MPC voted to increase the policy repo rate under the liquidity adjustment facility (LAF) by 50 bps to 6.00 per cent.",
+      "start": 447,
+      "end": 566,
+      "url": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64116"
      }
     ],
     "metric_ids": [],
@@ -3453,7 +3675,10 @@
      {
       "doc_id": "news-4d3871ed5c9f",
       "passage_id": "news-4d3871ed5c9f#p1",
-      "quote": "HCLTech jumps 3%"
+      "quote": "HCLTech jumps 3%",
+      "start": 72,
+      "end": 88,
+      "url": "https://economictimes.indiatimes.com/markets/stocks/live-blog/bse-sensex-today-nifty50-stock-market-live-updates-gift-nifty-adani-power-hudco-share-price-09-december-2026/liveblog/136577602.cms"
      }
     ],
     "metric_ids": [],
@@ -3470,7 +3695,10 @@
      {
       "doc_id": "news-f0ad3417f8bb",
       "passage_id": "news-f0ad3417f8bb#p1",
-      "quote": "HCLTech and Infosys advance over 2%"
+      "quote": "HCLTech and Infosys advance over 2%",
+      "start": 116,
+      "end": 151,
+      "url": "https://www.thehindubusinessline.com/markets/stocks-drift-higher-nifty-above-26000-as-fed-decision-awaited/article71790452.ece"
      }
     ],
     "metric_ids": [],
@@ -3526,7 +3754,10 @@
      {
       "doc_id": "nse-106880943",
       "passage_id": "nse-106880943#p2",
-      "quote": "there is no such material event / information that requires any disclosure by the Company at this stage"
+      "quote": "there is no such material event / information that requires any disclosure by the Company at this stage",
+      "start": 608,
+      "end": 711,
+      "url": "https://nsearchives.nseindia.in/corporate/HCLTECH_08122026090001_Clarification_Letter.pdf"
      }
     ],
     "metric_ids": [],
@@ -3556,7 +3787,10 @@
      {
       "doc_id": "news-0ff271dd49f9",
       "passage_id": "news-0ff271dd49f9#p1",
-      "quote": "Mitessh Thakkar recommends Reliance, RBL Bank, HCLTech as buys"
+      "quote": "Mitessh Thakkar recommends Reliance, RBL Bank, HCLTech as buys",
+      "start": 0,
+      "end": 62,
+      "url": "https://news.google.com/rss/articles/CBMiwgFBVV95cUxOYlRIMjdIR1lSVXBVX1RpYWJHS002T05KV00yYVp1X2p6U0FMamNKeFdYbDg4WVhaRkNRSFNUYmJ3ZWhxaTJmSk12TkVYRnZBY0Z3aUFUanEzS1kxRlc4QklOS1BiM21nVElscXVrUEZYamVrVzJRQ1RDdGFHSWYxeW9hR1dWdF9fa3Q5VXNwQWlUWXIzYUJ5UEpLbU5nQUZaYjRlQ2o3a2tCQUxqajJqalhKTC1xaUExZ0p5UXVydDFGUdIBxwFBVV95cUxPV2xCOUtQaUpGY0E1NnBpYjFXT2xQOFpUUXNsSXQwdTBKNFRRVnNrMktHYWNqcFl3VlYtLXc5MEowNDZ0RHBNZnBjQTRVYllZRFVrTHB2enB5eHVmUXowQmFUeFNiYm5TeU5rLUppXy1pMEY1UGY3Z0xGX3RFLUsyeTl2Tl8wY0JtVFZ2Smw2TnFFdUxLck5FaU9vcldmakp2WTVWN09oaEJDcDBoUHJDV05sWkt2RmU0NEZvUFV6QXlUZV90WVNz?oc=5"
      }
     ],
     "metric_ids": [],
@@ -3683,7 +3917,10 @@
      {
       "doc_id": "news-ed1e31e4a4b5",
       "passage_id": "news-ed1e31e4a4b5#p1",
-      "quote": "Nomura has a Buy call on HDFC Bank shares, with a target price of Rs 990 apiece"
+      "quote": "Nomura has a Buy call on HDFC Bank shares, with a target price of Rs 990 apiece",
+      "start": 76,
+      "end": 155,
+      "url": "https://economictimes.indiatimes.com/markets/stocks/news/stocks-to-buy-7-bank-bets-can-deliver-up-to-18-returns-in-2027-own-any/slideshow/136580336.cms"
      }
     ],
     "metric_ids": [],
@@ -3700,7 +3937,10 @@
      {
       "doc_id": "nse-106880793",
       "passage_id": "nse-106880793#p1",
-      "quote": "Mr. Rakesh Singh, a member of Senior Management of the Bank, has tendered his resignation which would take effect from February 28, 2027"
+      "quote": "Mr. Rakesh Singh, a member of Senior Management of the Bank, has tendered his resignation which would take effect from February 28, 2027",
+      "start": 289,
+      "end": 425,
+      "url": "https://nsearchives.nseindia.in/corporate/HDFCBANK3_07122026232143_SE_Intimation-_Rakesh_Singh.pdf"
      }
     ],
     "metric_ids": [],
@@ -3717,7 +3957,10 @@
      {
       "doc_id": "nse-106874671",
       "passage_id": "nse-106874671#p1",
-      "quote": "Mr. Srinivasan Vaidyanathan, has superannuated from the services of the Bank with effect from the close of business hours on November 30, 2026"
+      "quote": "Mr. Srinivasan Vaidyanathan, has superannuated from the services of the Bank with effect from the close of business hours on November 30, 2026",
+      "start": 301,
+      "end": 443,
+      "url": "https://nsearchives.nseindia.in/corporate/HDFCBANK3_30112026203613_Stock_exchange_intimation_-_Srini_V.pdf"
      }
     ],
     "metric_ids": [],
@@ -3734,7 +3977,10 @@
      {
       "doc_id": "nse-106874671",
       "passage_id": "nse-106874671#p3",
-      "quote": "Mr. Puneet Sharma, Chief Financial Officer - Designate will assume the position of Chief Financial Officer of the Bank in place of Mr. Vaidyanathan, effective December 1, 2026"
+      "quote": "Mr. Puneet Sharma, Chief Financial Officer - Designate will assume the position of Chief Financial Officer of the Bank in place of Mr. Vaidyanathan, effective December 1, 2026",
+      "start": null,
+      "end": null,
+      "url": null
      }
     ],
     "metric_ids": [],
@@ -3751,7 +3997,10 @@
      {
       "doc_id": "rbi-64116",
       "passage_id": "rbi-64116#p1",
-      "quote": "the MPC voted to increase the policy repo rate under the liquidity adjustment facility (LAF) by 50 bps to 6.00 per cent."
+      "quote": "the MPC voted to increase the policy repo rate under the liquidity adjustment facility (LAF) by 50 bps to 6.00 per cent.",
+      "start": 447,
+      "end": 566,
+      "url": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64116"
      }
     ],
     "metric_ids": [],
@@ -3768,7 +4017,10 @@
      {
       "doc_id": "news-7f34b9b6a290",
       "passage_id": "news-7f34b9b6a290#p1",
-      "quote": "Sunil Singhania-backed Abakkus Small Cap Fund increases stake in HDFC Bank"
+      "quote": "Sunil Singhania-backed Abakkus Small Cap Fund increases stake in HDFC Bank",
+      "start": 0,
+      "end": 74,
+      "url": "https://news.google.com/rss/articles/CBMingJBVV95cUxQN0IzbzRZOHZreTg2SFI4cU1yWHd5NHNLT1pfS1hFb1JUeHpheVNLTlRUTE42WEFfRkdBX0cyaHlHWVRMSVo5QklxX1dLT0x6VFlhbXBLcmZneEx4SDlUbFFoc2NGUGVOQzB4RUphUUZNSHprZjRGRDFhY19OelFsQWRFSm9LTUE1a3g0VlkzZFB4VHNkNDVPV0N4Z0l3dUNYWlRMQVFEcXhmQ1JJdzdUa0Z4X0w1bFJIUzQ2R2tXUndmNGhRNmZSOVNXZGF5TnNFYUpfcjVMcTVyVFJpeVpZeldySE1rLS05RDFXZUlQdjgxeEROWkZOU2JRc0M1ZzNKR3Y5NVAzWTJqVjlzemYxUlE3SF82ZjRUaE1IM2VR0gGXAkFVX3lxTE13M0xnMzdRdDB4UWJpX1d4Z01Ld2dvMWx2SFZLQV9tMXlYN2pQS3pjcGczMTNYcWF4UWp5cG1xbFBWVXphU0oxaFpPQ3lfMUtvcHZrX1Utem5mNVNsd09kMWVXWmdFalFzb2wwdTVObWJWTFdBQ09nZHFkdFZ0Y2tva1daYk1idUdjdko3VXM3a0ZZc1FGaXk0d2JjMUhVcmR5SVpJMUFBLU9mMWxzN0tWSkhFWXZDUm9VM21CZGJWazl3QVFkLWdQblczMVVEa2J1TUhubzhmQ1ZLNDRPTjR2VjlwOVJicUpOM3UzSXVjRXlxb0tHaXRzUGJXZ3dPdzVlbjYtbExmRnFneVM4U3ZiWVo0b2lkRQ?oc=5"
      }
     ],
     "metric_ids": [],
@@ -3872,7 +4124,10 @@
      {
       "doc_id": "nse-106818670",
       "passage_id": "nse-106818670#p2",
-      "quote": "VNB grows 12%, ahead of APE; 24.7% New Business Margin"
+      "quote": "VNB grows 12%, ahead of APE; 24.7% New Business Margin",
+      "start": 890,
+      "end": 944,
+      "url": "https://nsearchives.nseindia.in/corporate/HDFCLIFE2_15102026160155_Press_Release__2_.pdf"
      }
     ],
     "metric_ids": [],
@@ -3915,7 +4170,10 @@
      {
       "doc_id": "rbi-64116",
       "passage_id": "rbi-64116#p1",
-      "quote": "the MPC voted to increase the policy repo rate under the liquidity adjustment facility (LAF) by 50 bps to 6.00 per cent."
+      "quote": "the MPC voted to increase the policy repo rate under the liquidity adjustment facility (LAF) by 50 bps to 6.00 per cent.",
+      "start": 447,
+      "end": 566,
+      "url": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64116"
      }
     ],
     "metric_ids": [],
@@ -3932,7 +4190,10 @@
      {
       "doc_id": "news-7db80ced1caf",
       "passage_id": "news-7db80ced1caf#p1",
-      "quote": "IRDAI\u2019s biggest focus is overhauling insurance distribution and commissions to curb mis-selling and lower costs for buyers"
+      "quote": "IRDAI\u2019s biggest focus is overhauling insurance distribution and commissions to curb mis-selling and lower costs for buyers",
+      "start": 107,
+      "end": 229,
+      "url": "https://www.livemint.com/market/stock-market-news/lic-sbi-life-hdfc-life-niva-bupa-to-icici-pru-best-insurance-stock-to-buy-after-irdais-crackdown-on-misselling-11796790797357.html"
      }
     ],
     "metric_ids": [],
@@ -3975,7 +4236,10 @@
      {
       "doc_id": "news-4d16db54bac9",
       "passage_id": "news-4d16db54bac9#p1",
-      "quote": "HDFC Life among 4 stocks closing below 200-DMA"
+      "quote": "HDFC Life among 4 stocks closing below 200-DMA",
+      "start": 0,
+      "end": 46,
+      "url": "https://news.google.com/rss/articles/CBMiugFBVV95cUxNUEJZQTlfWFV5ZHhkUV90RmNaTU1MVUsybmdZUk1VS0kxMW9DRlhuZ2psQ0R6WUFTbFh3UkxzRTZGc3g2UlpSWDNSUXZ4NHlpUE5fZDFmZnZlNm9VQ1FRaE9BRTFacEZGZFVMQzl4RTVFLUdqSG5OdFFvVzNSRGc1ZkJQS0tsSEhsOVkyY3g0OEVRWWk2dDd0THhxSDFjbHlXQVo2N0U2SklpRF9ZWTVBa0p0TXhCV1JGZ2c?oc=5"
      }
     ],
     "metric_ids": [],
@@ -4072,7 +4336,10 @@
      {
       "doc_id": "nse-106850021",
       "passage_id": "nse-106850021#p1",
-      "quote": "Hindalco Industries Limited has submitted to the Exchange, the financial results for the period ended September 30, 2026."
+      "quote": "Hindalco Industries Limited has submitted to the Exchange, the financial results for the period ended September 30, 2026.",
+      "start": 0,
+      "end": 120,
+      "url": "https://nsearchives.nseindia.in/corporate/HINDALCOIND_06112026134336_BM_Outcome_0611_signedfinal.pdf"
      }
     ],
     "metric_ids": [],
@@ -4089,7 +4356,10 @@
      {
       "doc_id": "nse-106861462",
       "passage_id": "nse-106861462#p2",
-      "quote": "Novelis Inc., a subsidiary of the Company, has entered into a definitive agreement for the sale of Novelis (China) Aluminum Products Co. Ltd. and Novelis (Shanghai) Aluminum Trading Co. Ltd."
+      "quote": "Novelis Inc., a subsidiary of the Company, has entered into a definitive agreement for the sale of Novelis (China) Aluminum Products Co. Ltd. and Novelis (Shanghai) Aluminum Trading Co. Ltd.",
+      "start": 874,
+      "end": 1063,
+      "url": "https://nsearchives.nseindia.in/corporate/HINDALCOIND_15112026101130_Cessation_of_WOS_signed.pdf"
      }
     ],
     "metric_ids": [],
@@ -4106,7 +4376,10 @@
      {
       "doc_id": "rbi-64116",
       "passage_id": "rbi-64116#p1",
-      "quote": "the MPC voted to increase the policy repo rate under the liquidity adjustment facility (LAF) by 50 bps to 6.00 per cent."
+      "quote": "the MPC voted to increase the policy repo rate under the liquidity adjustment facility (LAF) by 50 bps to 6.00 per cent.",
+      "start": 447,
+      "end": 566,
+      "url": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64116"
      }
     ],
     "metric_ids": [],
@@ -4271,7 +4544,10 @@
      {
       "doc_id": "nse-106831490",
       "passage_id": "nse-106831490#p3",
-      "quote": "Delivered Turnover of \u20b9 18,071 crores with USG1 of 15%. Underlying Volume Growth2 was strong at 7%."
+      "quote": "Delivered Turnover of \u20b9 18,071 crores with USG1 of 15%. Underlying Volume Growth2 was strong at 7%.",
+      "start": 1329,
+      "end": 1427,
+      "url": "https://nsearchives.nseindia.in/corporate/HINDUNILVR_28102026094216_SEintimationIPSigned.pdf"
      }
     ],
     "metric_ids": [],
@@ -4288,7 +4564,10 @@
      {
       "doc_id": "nse-106831488",
       "passage_id": "nse-106831488#p2",
-      "quote": "declared interim dividend of Rs. 19 per equity share of face value of Re. 1/- each for the financial year ending 31st March, 2027."
+      "quote": "declared interim dividend of Rs. 19 per equity share of face value of Re. 1/- each for the financial year ending 31st March, 2027.",
+      "start": 744,
+      "end": 873,
+      "url": "https://nsearchives.nseindia.in/corporate/HINDUNILVR_28102026093630_SEIntimationOutcomeofBM28102026signed.pdf"
      }
     ],
     "metric_ids": [],
@@ -4331,7 +4610,10 @@
      {
       "doc_id": "news-b7ed620384cc",
       "passage_id": "news-b7ed620384cc#p1",
-      "quote": "PL Capital adds HUL, Astral, Grindwell to high-conviction list"
+      "quote": "PL Capital adds HUL, Astral, Grindwell to high-conviction list",
+      "start": 39,
+      "end": 101,
+      "url": "https://news.google.com/rss/articles/CBMiiAJBVV95cUxQNDQwQkZWN05PN1ZBZGwxYUFyUUoxcXV0SDFMSkdTZnAzYXpWRHlEWG5zcGdlRlNCdTFEQUVjY1pEVU1IMW1TU1p6b0l6LWQ0bDNzNFlVLW1zbFRQVGUtdnJxWHIyekktcDA0QXVHVHJWcW5zNVNwUmdWSUtOR1gxa3lIcnotVTZYUHBnV2JTandveG1yMjdPdnI1NFI0Q1ItczE1Y3JCWlFNX0R5N2RIeXlQaDJFQXlWZVU1TFo1cDNTcWVvem1HX2lXWlNoUXhuRjVndEtDSll2czdmdHNiZGl0VGY1T3h5cWRKOVlxRnlndzFWY01fSXdRa0F6b0RxQi1Ed0d0ZDTSAY4CQVVfeXFMTlRrTk5GWHQ2VnVwekZlcFgxck9xal9BTHU2MWg0aDczbUJRenUyY29jZlFhOFNxM0dUcXEtODBDTnpWUnNoN0g2V0J6RFZLMlFJN0hVMFBzdHFYVV84OEl1MURZSzNSSWNTMUJyMzR3VXhVQmNGX01wRVRqSUt1OWxZV25lT21iVEpjaUxIRnNkRUZvSGoydnI0VlBOUTlBbV9BTFpaWEs0MkdwbmQ5bHY1b3lYRlQ0MmtnOVhLQWxWdzlpYjlPMi1EdV9oZU9rTmM4MVczWm5pUFoxdUtUX1V6ZVRZLWd0b0JQSjh4UG8tR2Y3c3F4WjFvbXNjSXVRblFQQ3ZuWGZUc05ZUml3?oc=5"
      }
     ],
     "metric_ids": [],
@@ -4348,7 +4630,10 @@
      {
       "doc_id": "rbi-64116",
       "passage_id": "rbi-64116#p1",
-      "quote": "the MPC voted to increase the policy repo rate under the liquidity adjustment facility (LAF) by 50 bps to 6.00 per cent."
+      "quote": "the MPC voted to increase the policy repo rate under the liquidity adjustment facility (LAF) by 50 bps to 6.00 per cent.",
+      "start": 447,
+      "end": 566,
+      "url": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64116"
      }
     ],
     "metric_ids": [],
@@ -4365,7 +4650,10 @@
      {
       "doc_id": "news-5ab4407f03e5",
       "passage_id": "news-5ab4407f03e5#p1",
-      "quote": "Hindustan Unilever - Reliance, Adani Power among 10 stocks with sharpest fall in promoter holdings in Q2."
+      "quote": "Hindustan Unilever - Reliance, Adani Power among 10 stocks with sharpest fall in promoter holdings in Q2.",
+      "start": 0,
+      "end": 104,
+      "url": "https://news.google.com/rss/articles/CBMijgJBVV95cUxPMklGWmFQekJjY0FKWFJQQTVSZzRpaGFvRVNaeUlfVnNybmdyakZvcHYtVUZhUlZLQVJZZkZSS242djV6ODRlcFZVQkphb0hrTGQzT0JsUXRUamhOeDNhTHkxWmw5LUszdzlydm02ZW9adkRMVXllSVRkY0pSWFRTbVBHREZfWkNEOFhadFJEQ3JpZlRjdlR5X1NtSWVQN05JRW11NDJyNmtDUENUbE5ya1dpM3c2YUpxa0cwZGpzMlUtNklDSktlWkk2M1I3anlRQXJKV3VQTUU4Y0JrdUxNTTBYU0RWNDhMWTVDZXYtLUlzV2std2JxYlJVaEU2NTFSX243MjVVTmdzNW5hUWc?oc=5"
      }
     ],
     "metric_ids": [],
@@ -4474,7 +4762,10 @@
      {
       "doc_id": "news-6d5c3d5319ba",
       "passage_id": "news-6d5c3d5319ba#p1",
-      "quote": "ICICI Bank hits new peak"
+      "quote": "ICICI Bank hits new peak",
+      "start": 19,
+      "end": 43,
+      "url": "https://news.google.com/rss/articles/CBMi1AFBVV95cUxNZ0w4WmY1Qm5aZ1U2dnpVb2pMZmtvcGtUZXQ2U05YcmFFdmF4OGJCUTZnZmZsUDNKWU9CbFM4RkpzNGZGTDBPM0VTM1VkTXNMdHpGQzlZU3FIb0FyN1RWdks3R25INmljYURwT1JubmFDckZteVhvRlduZWdfQkY4ck9Yck9pUTM2SlN3UHlxQnVNQk9hQnJnREZTM25rbFNuRmF2OVU1OERPRFY2c0NBVVVoQnFtUS0xMzB4MllmTW9vYTBWVUlsdndTN1ZDSzYwalcxN9IB2gFBVV95cUxPMnNfa25pUHlNdlQ0OW9TR25Kd2tsSGo4bGZMZGdSOFYzai1SNG9MZUQxY2NZUl9XaGNoSHVFZk80WS1QTk9lVHBuOE1JbnE5SW0yYmxaVFRGTnlzR0tncWdlclFrS1F3bmNoeGRDOWdkVFczX3lyT2RHQmM2ZHdneFphZ3haUmt0Vm1vc3QweG50UkpaRU9iTEpNVXJmM0E0enFJUDYwRTkyOXZQT0c0WXM3SUJFbTdQeXN3dHlnRFBNdUxrcEtIWllpLW0wSmZkODdvZW81aWxNQQ?oc=5"
      }
     ],
     "metric_ids": [],
@@ -4491,7 +4782,10 @@
      {
       "doc_id": "rbi-64116",
       "passage_id": "rbi-64116#p1",
-      "quote": "the MPC voted to increase the policy repo rate under the liquidity adjustment facility (LAF) by 50 bps to 6.00 per cent."
+      "quote": "the MPC voted to increase the policy repo rate under the liquidity adjustment facility (LAF) by 50 bps to 6.00 per cent.",
+      "start": 447,
+      "end": 566,
+      "url": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64116"
      }
     ],
     "metric_ids": [],
@@ -4508,7 +4802,10 @@
      {
       "doc_id": "nse-106866348",
       "passage_id": "nse-106866348#p1",
-      "quote": "CRISIL Ratings Limited (\u201cCRISIL\u201d) has, vide email received by ICICI Bank Limited (the Bank) today at 2:15 p.m., informed the Bank that they have vide press release dated November 18, 2026, re-affirmed the credit ratings of the Bank\u2019s Facilities/Instruments."
+      "quote": "CRISIL Ratings Limited (\u201cCRISIL\u201d) has, vide email received by ICICI Bank Limited (the Bank) today at 2:15 p.m., informed the Bank that they have vide press release dated November 18, 2026, re-affirmed the credit ratings of the Bank\u2019s Facilities/Instruments.",
+      "start": 230,
+      "end": 486,
+      "url": "https://nsearchives.nseindia.in/corporate/ICICI2022_19112026172914_NSEBSE19112026.pdf"
      }
     ],
     "metric_ids": [],
@@ -4525,7 +4822,10 @@
      {
       "doc_id": "nse-106873211",
       "passage_id": "nse-106873211#p1",
-      "quote": "S&P Global Ratings (\u201cS&P Global\u201d) has, vide a press release dated November 27, 2026, assigned new rating excluding government support (RXGs) \u201cBBBrxg/A-2rxg\u201d to ICICI Bank Limited (Foreign Currency Rating only)."
+      "quote": "S&P Global Ratings (\u201cS&P Global\u201d) has, vide a press release dated November 27, 2026, assigned new rating excluding government support (RXGs) \u201cBBBrxg/A-2rxg\u201d to ICICI Bank Limited (Foreign Currency Rating only).",
+      "start": null,
+      "end": null,
+      "url": null
      }
     ],
     "metric_ids": [],
@@ -4683,7 +4983,10 @@
      {
       "doc_id": "rbi-64116",
       "passage_id": "rbi-64116#p1",
-      "quote": "the MPC voted to increase the policy repo rate under the liquidity adjustment facility (LAF) by 50 bps to 6.00 per cent."
+      "quote": "the MPC voted to increase the policy repo rate under the liquidity adjustment facility (LAF) by 50 bps to 6.00 per cent.",
+      "start": 447,
+      "end": 566,
+      "url": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64116"
      }
     ],
     "metric_ids": [],
@@ -4700,7 +5003,10 @@
      {
       "doc_id": "nse-106876967",
       "passage_id": "nse-106876967#p3",
-      "quote": "Monetary penalties aggregating to INR 3.75 lakh/ Warning letters to certain employees including suspension/withdrawal"
+      "quote": "Monetary penalties aggregating to INR 3.75 lakh/ Warning letters to certain employees including suspension/withdrawal",
+      "start": 1654,
+      "end": 1771,
+      "url": "https://nsearchives.nseindia.in/corporate/Indigo1_02122026181502_Disclosure_DGCAorders.pdf"
      }
     ],
     "metric_ids": [],
@@ -4717,7 +5023,10 @@
      {
       "doc_id": "nse-106876967",
       "passage_id": "nse-106876967#p3",
-      "quote": "There is no significant impact on financials, operations or other activities of the Company."
+      "quote": "There is no significant impact on financials, operations or other activities of the Company.",
+      "start": 1347,
+      "end": 1438,
+      "url": "https://nsearchives.nseindia.in/corporate/Indigo1_02122026181502_Disclosure_DGCAorders.pdf"
      }
     ],
     "metric_ids": [],
@@ -4786,7 +5095,10 @@
      {
       "doc_id": "news-cbff581c6eb6",
       "passage_id": "news-cbff581c6eb6#p1",
-      "quote": "Lemon Tree, SAMHI to IndiGo: Ambit sees 9% to 86% upside in 7 travel stocks"
+      "quote": "Lemon Tree, SAMHI to IndiGo: Ambit sees 9% to 86% upside in 7 travel stocks",
+      "start": 0,
+      "end": 75,
+      "url": "https://news.google.com/rss/articles/CBMivAFBVV95cUxNX2xENDVEb2tWV2EydkRaNzQ1N3RHcmNfTTJ6MjNCMlN6cVZFWlpEMFNNZGtnRFB4X0YtMUdsSVhPTG9iQnJNSmtqZm84RG1GdWJjUjVZbjh0MVMtUEhoeU53OExLSHJGa1ZHSE9nbTZyWGc4ajBHd2ZSQUtKU0Rmck1nTzJqbGFYdFRZbms1MWx4bHZrZHhHMmNZVWp1akNKX1VqRktUa2RlUUlyamJSUlFUSDV1Tmx6OWxqSdIBwwFBVV95cUxOOXVXMjUyREl2YlA5dWVZa0ZlbklnOUVNbGFVWVlDQnNDVnFkN0ZCcDRRTGRuWU5Cb0VjWUUya052cmRaV2FTQUVjOFhVYXZfS1pRUlRyS0FNMTFhRzBSVkxueng1MHRoSzZOWEpfNmFYWWM4aXM5SlZ0Yk9HVkpjTWNyck15NnU0WlBQajBtVzFMYjRhU3lMMDhBdklBRXg3TFNMZG9nRW9QbFdVRElObVc1ZDZpOUZUSjJzRFFaeU5VajA?oc=5"
      }
     ],
     "metric_ids": [],
@@ -4887,7 +5199,10 @@
      {
       "doc_id": "nse-106881440",
       "passage_id": "nse-106881440#p1",
-      "quote": "Infosys and TITAN Group Enter Strategic Collaboration to Drive AI-Led Digital Transformation"
+      "quote": "Infosys and TITAN Group Enter Strategic Collaboration to Drive AI-Led Digital Transformation",
+      "start": 53,
+      "end": 145,
+      "url": "https://nsearchives.nseindia.in/corporate/Infosys_08122026152740_PR_08122026.pdf"
      }
     ],
     "metric_ids": [],
@@ -4904,7 +5219,10 @@
      {
       "doc_id": "news-4f65bd951773",
       "passage_id": "news-4f65bd951773#p1",
-      "quote": "closed above their respective 200-day moving averages on December 4, signalling a potential positive shift in their long-term price trends"
+      "quote": "closed above their respective 200-day moving averages on December 4, signalling a potential positive shift in their long-term price trends",
+      "start": 136,
+      "end": 274,
+      "url": "https://economictimes.indiatimes.com/markets/stocks/news/positive-breakout-these-7-stocks-close-above-their-200-dma/slideshow/136514304.cms"
      }
     ],
     "metric_ids": [],
@@ -4947,7 +5265,10 @@
      {
       "doc_id": "news-9cb6e6802c7f",
       "passage_id": "news-9cb6e6802c7f#p1",
-      "quote": "UK AI minister announces four pilot projects with CRED, Infosys, HCL during India visit"
+      "quote": "UK AI minister announces four pilot projects with CRED, Infosys, HCL during India visit",
+      "start": 0,
+      "end": 87,
+      "url": "https://news.google.com/rss/articles/CBMizwFBVV95cUxOODV2NGZFRGlQSGhxU0Jlekk0NGJ4VXpJZnFDVEhWcGE1bUhYUUVUc3FqRGtwcWxqTkkxY0c5bGZQS2xxcHNua1B0U1I4WjhvMUxaYUhwSk8wS1BIWUlPYTI1ZlBHRlAtSThvbU1PckItbE12YnBNWWE4ZERIdTU0ZHloeFYyWUc1TzlZS3NHbVJGWFE0RU9seFBsWmdnLXpuNHltbGwtRnl5UF9GU3p0QldTVTgyYjVWOHU3R0JPaU9QaGowaThrZTlIenR1ZUXSAdQBQVVfeXFMUC1FbmpiWmlFY1FqT19CNkdrTkE5Q2NZM3RaREhCMGFELWJ4VG5FUFJ6Ry00elZHaS1wSFhkWExOQTYxdllSTDZOb1VPaXdIS2R3Y3VUdDdvd3RzSmNiMXNGbGg1S3VmSzg1cUZKZzVJalVqcEl2Y1Uzd19laTdmLWZLcjlCaVZyUmJBUEQxU1ZJTmFuNXVnZzJLbC1WSnAyNVV4RTFvVW1oWWw2ZTJSU1NKZGhXMmZGZTViZTl2SEtoQjlGSy03blpjQVNRd01RLUdncno?oc=5"
      }
     ],
     "metric_ids": [],
@@ -5059,7 +5380,10 @@
      {
       "doc_id": "rbi-64116",
       "passage_id": "rbi-64116#p1",
-      "quote": "the MPC voted to increase the policy repo rate under the liquidity adjustment facility (LAF) by 50 bps to 6.00 per cent."
+      "quote": "the MPC voted to increase the policy repo rate under the liquidity adjustment facility (LAF) by 50 bps to 6.00 per cent.",
+      "start": 447,
+      "end": 566,
+      "url": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64116"
      }
     ],
     "metric_ids": [],
@@ -5076,7 +5400,10 @@
      {
       "doc_id": "nse-106840382",
       "passage_id": "nse-106840382#p2",
-      "quote": "Board of Directors of the Company at the meeting held today i.e., 2nd November, 2026 has approved the Scheme of Amalgamation of Sproutlife Foods Private Limited, a wholly owned subsidiary, with the Company"
+      "quote": "Board of Directors of the Company at the meeting held today i.e., 2nd November, 2026 has approved the Scheme of Amalgamation of Sproutlife Foods Private Limited, a wholly owned subsidiary, with the Company",
+      "start": 642,
+      "end": 847,
+      "url": "https://nsearchives.nseindia.in/corporate/ITC_02112026184512_SE_Sproutlife_.pdf"
      }
     ],
     "metric_ids": [],
@@ -5093,7 +5420,10 @@
      {
       "doc_id": "news-5f62e39c59e9",
       "passage_id": "news-5f62e39c59e9#p1",
-      "quote": "We have nearly doubled frozen foods retail business in two years"
+      "quote": "We have nearly doubled frozen foods retail business in two years",
+      "start": 107,
+      "end": 171,
+      "url": "https://www.thehindubusinessline.com/companies/itc-focuses-on-wider-consumption-ocassions-doubles-down-on-innovation-distribution-for-frozen-foods-biz/article71794797.ece"
      }
     ],
     "metric_ids": [],
@@ -5110,7 +5440,10 @@
      {
       "doc_id": "news-8d817e9cf113",
       "passage_id": "news-8d817e9cf113#p1",
-      "quote": "Smarter sourcing, cost efficiencies in focus as ITC eyes inflation before fresh price moves"
+      "quote": "Smarter sourcing, cost efficiencies in focus as ITC eyes inflation before fresh price moves",
+      "start": 0,
+      "end": 91,
+      "url": "https://news.google.com/rss/articles/CBMi7gFBVV95cUxPVjVjR0NDTEdMWmRqV2lHUlRoQVdFR2ZNZ3VUU3Qtc3VKQjR5MDNPTG45dTNta2lqWHJ5MHBUSXFRUnBta0lTd2ViS0RxRXhxVjBZRkdVVzZwMnpMMjJKdVdiSkhieUpvZFRZRVJ6YjRRS1BDcS1DanJpU2t6ZFFuczAxcWFXTDlYZFB1RmZrem9iR2hwMGJ5Q2t1MEpvbGRkcGlJQ0lCSHlzeHc5WkNYZjlkaF81a0VqcW5vWTZXa2Vnazl6ZnZ6ajdYSVB3N2FkcFpFUVFWMFFzbTlvMjByLVNWZnVpeGJ3ZVdYRVl30gH0AUFVX3lxTE5fTVh4MWR0M3RrZTcxLXh1bmxvMDg2bmRaTGJFb21nUGZ6NnJuQy1rTElqQkpkeWctYV81RXVjUFZTYW5nY0RvQ2lZbVRuY2VsZ3JVQ0xqb3FLTklSOFBCREJpWWhmdGc0azMtSHQ5WndNV0JVV05QUXdZNXhBV1FoN0VZbmZyRGlmTlBEU1MxTHh4eDZPVm13SmxHMVlvMXFwUm1nUnZTQmdoZDZTT2ttdjVNeW91TF82SU9WQmNZSVpwNlVhRUJCOEJlR3BOR2NlTzNOMXFkbDY0ZTZaSUhqTFhhcDRDVG9PTHN4RXFyM0hvV3c?oc=5"
      }
     ],
     "metric_ids": [],
@@ -5236,7 +5569,10 @@
      {
       "doc_id": "nse-106865195",
       "passage_id": "nse-106865195#p1",
-      "quote": "The Company and BlackRock have each, today subscribed to and have been allotted 12,30,00,000 equity shares of face value Rs. 10/- each of Jio BlackRock Asset Management Private"
+      "quote": "The Company and BlackRock have each, today subscribed to and have been allotted 12,30,00,000 equity shares of face value Rs. 10/- each of Jio BlackRock Asset Management Private",
+      "start": 399,
+      "end": 575,
+      "url": "https://nsearchives.nseindia.in/corporate/JIOFIN_18112026181924_JFSL.pdf"
      }
     ],
     "metric_ids": [],
@@ -5253,7 +5589,10 @@
      {
       "doc_id": "rbi-64116",
       "passage_id": "rbi-64116#p1",
-      "quote": "the MPC voted to increase the policy repo rate under the liquidity adjustment facility (LAF) by 50 bps to 6.00 per cent."
+      "quote": "the MPC voted to increase the policy repo rate under the liquidity adjustment facility (LAF) by 50 bps to 6.00 per cent.",
+      "start": 447,
+      "end": 566,
+      "url": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64116"
      }
     ],
     "metric_ids": [],
@@ -5414,7 +5753,10 @@
      {
       "doc_id": "nse-106881312",
       "passage_id": "nse-106881312#p3",
-      "quote": "JSW Steel reported consolidated Crude Steel production for the month of November 2026 at 24.40 Lakh tonnes."
+      "quote": "JSW Steel reported consolidated Crude Steel production for the month of November 2026 at 24.40 Lakh tonnes.",
+      "start": 1362,
+      "end": 1468,
+      "url": "https://nsearchives.nseindia.in/corporate/jessydenny_08122026124202_covering__1_.pdf"
      }
     ],
     "metric_ids": [],
@@ -5431,7 +5773,10 @@
      {
       "doc_id": "nse-106881312",
       "passage_id": "nse-106881312#p3",
-      "quote": "The capacity utilisation for Indian operations for the month of November 2026 was at 90%."
+      "quote": "The capacity utilisation for Indian operations for the month of November 2026 was at 90%.",
+      "start": 1470,
+      "end": 1558,
+      "url": "https://nsearchives.nseindia.in/corporate/jessydenny_08122026124202_covering__1_.pdf"
      }
     ],
     "metric_ids": [],
@@ -5448,7 +5793,10 @@
      {
       "doc_id": "news-db0231008ce2",
       "passage_id": "news-db0231008ce2#p1",
-      "quote": "Supreme Court agrees to hear JSW Steel\u2019s plea over iron ore valuation"
+      "quote": "Supreme Court agrees to hear JSW Steel\u2019s plea over iron ore valuation",
+      "start": 0,
+      "end": 69,
+      "url": "https://news.google.com/rss/articles/CBMi0gFBVV95cUxQcVRWb2NDeTI5anR5Z01JaUF3cExpZmcwRVRLZzhjd0FyRW42X2RpOEZvd21QSzU5TGlHdVY4QUc3b21lZ0g3N3hiZjF0M1VPOVdpdV9mTzBQemFDSkpPb2hoOUdUM25RMDNKTHlzOHlXRlJjX2oySVhqdXdtT3pNczB3VFNqaHZpNDBaZERXU1Z5dGFMb1VBWEtpalZ5Ty05dVVjSVd3NEJ6b0p6UXVSWjdyaUZ4c3BTSmxBcExMWnFfWmJmVUxOdnJEWV9xYlNMLVHSAdcBQVVfeXFMTXBLTXdKT0pOV1h2QnlTZUhfdlVEY2FiYV9EcmcyR0w5UGh1UHBXRmtINlp6bVlBYWFoUXIwa0ZWVFFuclAtZ1hrcDlycHBLd2tKWTVqaGZ6SXBKLTUtWURxN2JRam5ablZjZFc4VnZ3NkRaM2NsZl8wYXlTaWZWTkM4MG9nNVdjYTVEM0w0Q0d0SUtuMXJYZW9OUDVjb2Z5d1lGZXhoYk1zVE1mZFU1R0duaTU1YUtzc2VqQThKOVJXaHRHZWlHd2doeWhIZU1fdnZnTmZNalE?oc=5"
      }
     ],
     "metric_ids": [],
@@ -5465,7 +5813,10 @@
      {
       "doc_id": "news-6f4be187e182",
       "passage_id": "news-6f4be187e182#p1",
-      "quote": "TCS jumps 4%, JSW Steel 3%"
+      "quote": "TCS jumps 4%, JSW Steel 3%",
+      "start": 73,
+      "end": 99,
+      "url": "https://economictimes.indiatimes.com/markets/stocks/live-blog/bse-sensex-today-nifty50-stock-market-live-updates-gift-nifty-adani-enterprises-iocl-share-price-07-december-2026/liveblog/136512124.cms"
      }
     ],
     "metric_ids": [],
@@ -5508,7 +5859,10 @@
      {
       "doc_id": "rbi-64116",
       "passage_id": "rbi-64116#p1",
-      "quote": "the MPC voted to increase the policy repo rate under the liquidity adjustment facility (LAF) by 50 bps to 6.00 per cent."
+      "quote": "the MPC voted to increase the policy repo rate under the liquidity adjustment facility (LAF) by 50 bps to 6.00 per cent.",
+      "start": 447,
+      "end": 566,
+      "url": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64116"
      }
     ],
     "metric_ids": [],
@@ -5525,7 +5879,10 @@
      {
       "doc_id": "news-672cfe428cac",
       "passage_id": "news-672cfe428cac#p1",
-      "quote": "Why Jefferies favours JSW Steel over Hindalco"
+      "quote": "Why Jefferies favours JSW Steel over Hindalco",
+      "start": 13,
+      "end": 58,
+      "url": "https://news.google.com/rss/articles/CBMizwFBVV95cUxQay1FaURRX1l5LW1zV0t5dnVTUUZUOFZYUlZBaHpMZTN6ZUxYcDViUUpkMER3dEd1WThQSVdNcVlDYXhuUElDZFN5VnFxUi1YdzlxY2FyVnkyeC15YlByOTV4emxuMVMxY1hJZ1gyek9uRG8yQnoyalpvdFBBeEpnM0xkQm1CYmF6MkRadDNubG1qRjZ3OEdfbkNxZlV0UXZZWldvM3BWZWFtRnBzRGw4cWNhaEE4QXpxV3BnVTBLR2xsTV9qYkI2NTQxakxyNFnSAdYBQVVfeXFMTWlqMkdKcjBfMDNGX241SVZiMUd5Unl6Ulp5dkllc19uXzdrR1c4anZ3VlVvTmNKUEZJcmk4bWFGS2VreTg1a2tkblNoYU9tYzZueEo0enRJWnVSZjBZbGw3MlRXNksycjFST21QMU9wdHQ0TkM2dm5VTEdVT25lV0wzN1VhazQxX2NkVG5tZFF6b0J4aG1STkZXTHdYdzYyTFgtOElBQ18zWEt2YVQtaEN3emN3aWRDN1NsVl8yU2xvWDFCVDFKM0NHNlRjX1luaUpvbUlmdw?oc=5"
      }
     ],
     "metric_ids": [],
@@ -5567,55 +5924,52 @@
    "p_final": 0.5542,
    "direction": "outperform",
    "adjustment": 0.15,
-   "thesis": "Kotak Mahindra Bank has demonstrated strong financial performance with double-digit year-on-year growth in both standalone and consolidated PAT for Q2FY27 [KOTAKBANK:C2, KOTAKBANK:C3]. This fundamental strength is supported by positive price momentum, evidenced by consistent outperformance against the market index over the 20-day and 60-day periods [KOTAKBANK:C4, KOTAKBANK:C5]. While the scheduled departure of the CEO in December 2026 is a notable event, the long-term nature of this transition minimizes its immediate impact on near-term relative performance [KOTAKBANK:C1].",
+   "thesis": "Kotak Mahindra Bank demonstrated strong financial performance with Q2FY27 standalone PAT up 29% YoY to \u20b9 4,212 crore [KOTAKBANK:C1] and consolidated PAT up 26% YoY to \u20b9 5,645 crore [KOTAKBANK:C2]. This fundamental trajectory is supported by positive relative momentum, including a 20-day relative return of +0.0451 [KOTAKBANK:C3]. Furthermore, the stock maintains robust medium-term relative strength with a 60-day relative return of +0.1448 [KOTAKBANK:C4].",
    "decisive_claim_ids": [
-    "KOTAKBANK:C2",
-    "KOTAKBANK:C3"
+    "KOTAKBANK:C1",
+    "KOTAKBANK:C2"
    ],
-   "strongest_objection": "The scheduled departure of the MD and CEO, Ashok Vaswani, introduces a governance and strategic continuity risk that may weigh on investor sentiment regardless of the long-term timeline [KOTAKBANK:C1].",
+   "strongest_objection": "",
    "what_would_change": "",
    "views": [
     {
      "agent": "Fundamentals analyst",
      "stance": "up",
-     "argument": "Kotak Mahindra Bank demonstrated strong financial results with standalone PAT for Q2FY27 reaching \u20b9 4,212 crore, up 29% year-on-year [KOTAKBANK:C2], and consolidated PAT coming in at \u20b9 5,645 crore, representing a 26% year-on-year increase [KOTAKBANK:C3]. Additionally, the company has shown solid momentum by achieving a 20-day relative return of +0.0451 and a 60-day relative return of +0.1448 over the market index [KOTAKBANK:C4, KOTAKBANK:C5], despite the future scheduling of MD and CEO Ashok Vaswani to step down at the end of December 2026 [KOTAKBANK:C1].",
+     "argument": "Kotak Mahindra Bank demonstrated strong financial performance in Q2FY27, with standalone PAT rising 29% YoY to \u20b9 4,212 crore and consolidated PAT increasing 26% YoY to \u20b9 5,645 crore [KOTAKBANK:C1, KOTAKBANK:C2]. The company has shown consistent market outperformance, evidenced by a 20-day relative return of +0.0451 and a 60-day relative return of +0.1448 [KOTAKBANK:C3, KOTAKBANK:C4].",
      "claim_ids": [
       "KOTAKBANK:C1",
       "KOTAKBANK:C2",
       "KOTAKBANK:C3",
-      "KOTAKBANK:C4",
-      "KOTAKBANK:C5"
+      "KOTAKBANK:C4"
      ],
-     "challenge_claim_id": "KOTAKBANK:C1",
-     "challenge": "to Macro & momentum strategist: The strategist dismisses the leadership transition risk by pointing to December 2026, but the scheduled departure of MD and CEO Ashok Vaswani creates a material long-term governance overhang that cannot be so easily brushed aside [KOTAKBANK:C1]."
+     "challenge_claim_id": "KOTAKBANK:C3",
+     "challenge": ""
     },
     {
      "agent": "Forensic skeptic",
      "stance": "neutral",
-     "argument": "Despite solid earnings figures with standalone PAT reaching \u20b9 4,212 crore and consolidated PAT at \u20b9 5,645 crore [KOTAKBANK:C2, KOTAKBANK:C3], significant governance uncertainty looms as MD and CEO Ashok Vaswani is scheduled to step down [KOTAKBANK:C1]. Although the bank shows positive relative returns of +0.0451 over 20 days and +0.1448 over 60 days [KOTAKBANK:C4, KOTAKBANK:C5], leadership transition risks coupled with thin evidence make a definitive directional bet unwise.",
+     "argument": "While Kotak Mahindra Bank reported strong Q2FY27 standalone and consolidated PAT growth [KOTAKBANK:C1, KOTAKBANK:C2] alongside positive relative returns over 20 and 60 days [KOTAKBANK:C3, KOTAKBANK:C4], the available evidence remains thin regarding detailed quality of earnings, governance, or debt metrics.",
      "claim_ids": [
       "KOTAKBANK:C1",
       "KOTAKBANK:C2",
       "KOTAKBANK:C3",
-      "KOTAKBANK:C4",
-      "KOTAKBANK:C5"
+      "KOTAKBANK:C4"
      ],
-     "challenge_claim_id": "KOTAKBANK:C1",
-     "challenge": "to Fundamentals analyst: The fundamentals analyst downplays the upcoming departure of MD and CEO Ashok Vaswani at the end of December 2026 [KOTAKBANK:C1] as a minor scheduling detail, but leadership turnover of this magnitude poses severe governance and strategic continuity risks that strong quarterly earnings cannot automatically offset."
+     "challenge_claim_id": "KOTAKBANK:C3, KOTAKBANK:C4",
+     "challenge": ""
     },
     {
      "agent": "Macro & momentum strategist",
      "stance": "up",
-     "argument": "KOTAKBANK demonstrates strong momentum, evidenced by a 20-day relative return of +0.0451 and a 60-day relative return of +0.1448 against the market index [KOTAKBANK:C4, KOTAKBANK:C5]. The company's financial performance remains robust, with standalone PAT growing 29% year-on-year and consolidated PAT increasing 26% year-on-year in Q2FY27 [KOTAKBANK:C2, KOTAKBANK:C3]. While the scheduled departure of the MD and CEO in December 2026 presents a long-term leadership transition, the current positive price trend and strong earnings growth support a favorable outlook for the near term [KOTAKBANK:C1, KOTAKBANK:C2, KOTAKBANK:C3].",
+     "argument": "Kotak Mahindra Bank demonstrates strong momentum and relative strength, achieving a 20-day relative return of +0.0451 [KOTAKBANK:C3] and a 60-day relative return of +0.1448 [KOTAKBANK:C4]. This robust performance is well-supported by earnings execution, as Q2FY27 standalone PAT rose 29% YoY to \u20b9 4,212 crore [KOTAKBANK:C1]. Furthermore, consolidated PAT for Q2FY27 increased 26% YoY to \u20b9 5,645 crore [KOTAKBANK:C2].",
      "claim_ids": [
       "KOTAKBANK:C1",
       "KOTAKBANK:C2",
       "KOTAKBANK:C3",
-      "KOTAKBANK:C4",
-      "KOTAKBANK:C5"
+      "KOTAKBANK:C4"
      ],
      "challenge_claim_id": "KOTAKBANK:C1",
-     "challenge": "to Forensic skeptic: The forensic skeptic characterizes the leadership transition as a source of 'significant governance uncertainty' despite the event being scheduled for December 2026, which is over two years away [KOTAKBANK:C1]. This long-term timeline makes the claim of immediate governance risk disproportionate to the current positive momentum shown by the 20-day and 60-day relative returns [KOTAKBANK:C4, KOTAKBANK:C5]."
+     "challenge": "to Forensic skeptic: The forensic skeptic dismisses the reported standalone PAT of \u20b9 4,212 crore [KOTAKBANK:C1] as mere hype due to a lack of forensic data, ignoring the clear material materiality and verified upward trajectory of the earnings."
     }
    ],
    "adjustment_cap": 0.3,
@@ -5625,14 +5979,17 @@
    {
     "claim_id": "KOTAKBANK:C1",
     "company": "KOTAKBANK",
-    "text": "Kotak Bank's MD and CEO Ashok Vaswani is scheduled to step down at the end of December 2026.",
-    "polarity": "negative",
+    "text": "Kotak Mahindra Bank Limited reported a standalone PAT for Q2FY27 at \u20b9 4,212 crore, up 29% YoY and 2% QoQ.",
+    "polarity": "positive",
     "materiality": 3,
     "citations": [
      {
-      "doc_id": "news-7a74cbbd072b",
-      "passage_id": "news-7a74cbbd072b#p1",
-      "quote": "Kotak Bank's MD&CEO Ashok Vaswani to step down at end of Dec 2026"
+      "doc_id": "nse-106827442",
+      "passage_id": "nse-106827442#p3",
+      "quote": "Kotak Mahindra Bank Standalone PAT for Q2FY27 at \u20b9 4,212 crore,\nup 29% YoY and 2% QoQ",
+      "start": 1477,
+      "end": 1562,
+      "url": "https://nsearchives.nseindia.in/corporate/KMBLTAB_24102026132632_MediareleaseBMOct242026SIGNED.pdf"
      }
     ],
     "metric_ids": [],
@@ -5642,14 +5999,17 @@
    {
     "claim_id": "KOTAKBANK:C2",
     "company": "KOTAKBANK",
-    "text": "Kotak Mahindra Bank reported a standalone PAT for Q2FY27 at \u20b9 4,212 crore, representing a 29% increase year-on-year and a 2% increase quarter-on-quarter.",
+    "text": "Kotak Mahindra Bank reported a consolidated PAT for Q2FY27 at \u20b9 5,645 crore, up 26% YoY and 3% QoQ.",
     "polarity": "positive",
     "materiality": 3,
     "citations": [
      {
       "doc_id": "nse-106827442",
       "passage_id": "nse-106827442#p3",
-      "quote": "Kotak Mahindra Bank Standalone PAT for Q2FY27 at \u20b9 4,212 crore, up 29% YoY and 2% QoQ"
+      "quote": "Consolidated PAT for Q2FY27 at \u20b9 5,645 crore,\nup 26% YoY and 3% QoQ",
+      "start": 1563,
+      "end": 1630,
+      "url": "https://nsearchives.nseindia.in/corporate/KMBLTAB_24102026132632_MediareleaseBMOct242026SIGNED.pdf"
      }
     ],
     "metric_ids": [],
@@ -5659,26 +6019,9 @@
    {
     "claim_id": "KOTAKBANK:C3",
     "company": "KOTAKBANK",
-    "text": "Kotak Mahindra Bank reported a consolidated PAT for Q2FY27 at \u20b9 5,645 crore, up 26% year-on-year and 3% quarter-on-quarter.",
+    "text": "Company KOTAKBANK experienced a 20-day relative return of +0.0451.",
     "polarity": "positive",
     "materiality": 3,
-    "citations": [
-     {
-      "doc_id": "nse-106827442",
-      "passage_id": "nse-106827442#p3",
-      "quote": "Consolidated PAT for Q2FY27 at \u20b9 5,645 crore, up 26% YoY and 3% QoQ"
-     }
-    ],
-    "metric_ids": [],
-    "verified": true,
-    "failure": ""
-   },
-   {
-    "claim_id": "KOTAKBANK:C4",
-    "company": "KOTAKBANK",
-    "text": "Company KOTAKBANK achieved a 20-day relative return of +0.0451 against the market index.",
-    "polarity": "positive",
-    "materiality": 2,
     "citations": [],
     "metric_ids": [
      "KOTAKBANK:rel_20d"
@@ -5687,11 +6030,11 @@
     "failure": ""
    },
    {
-    "claim_id": "KOTAKBANK:C5",
+    "claim_id": "KOTAKBANK:C4",
     "company": "KOTAKBANK",
-    "text": "Company KOTAKBANK recorded a 60-day relative return of +0.1448 over the market index.",
+    "text": "Company KOTAKBANK achieved a 60-day relative return of +0.1448.",
     "polarity": "positive",
-    "materiality": 2,
+    "materiality": 3,
     "citations": [],
     "metric_ids": [
      "KOTAKBANK:rel_60d"
@@ -5702,17 +6045,24 @@
   ],
   "explanation": {
    "headline": "55% chance to beat the index",
-   "plain": "The bank has performed better than the market index recently [KOTAKBANK:C4, KOTAKBANK:C5]. While the leader will leave in late 2026, this is not expected to hurt short-term results [KOTAKBANK:C1].",
+   "plain": "Kotak Mahindra Bank reported strong profit growth for the quarter [KOTAKBANK:C1, KOTAKBANK:C2]. The bank also showed steady price strength compared to the market index over recent weeks [KOTAKBANK:C3, KOTAKBANK:C4].",
    "risk_note": "This is research and education, not investment advice. It describes paper trades only, promises no returns, and never tells the reader to buy or sell anything."
   },
   "dropped_text": [
-   "A reversal in the current positive relative return trend or the emergence of negative news regarding the bank's asset quality or regulatory standing would cause me to lower the probability.",
-   "Therefore, a neutral stance is maintained regarding whether it beats the index over the next four weeks.",
-   "Kotak Mahindra Bank grew its profits by over 25 percent compared to last year [KOTAKBANK:C2, KOTAKBANK:C3].",
-   "We estimate a 55 percent chance it beats the market index soon, but this is not a promise of profit.",
-   "Research view on Kotak Mahindra Bank's recent performance",
-   "This is for education only and does not suggest buying or selling.",
-   "A probability is not a guarantee of future results."
+   "These combined earnings growth and momentum factors justify a modest upward revision in outperformance probability.",
+   "Short-term momentum has paused slightly over the last five trading days with a return of -0.0013 on below-average trading volume.",
+   "A sharp breakdown in relative price momentum or an unexpected deterioration in asset quality and earnings growth in subsequent quarters.",
+   "Given these robust earnings growth figures and positive relative momentum, the bank is well-positioned to continue beating the index over the next four weeks.",
+   "to Macro & momentum strategist: The macro & momentum strategist relies on short-term relative returns such as the 20-day relative return of +0.0451 [KOTAKBANK:C3] to project outperformance, yet ignores that recent 5-day returns show a slight dip and volume is below average.",
+   "Furthermore, recent 5-day returns show a slight dip of -0.0013 and volume is below average with a volume_z of -0.5076, leaving us to distrust hype and maintain a neutral stance without further forensic data.",
+   "to Fundamentals analyst: The analyst incorrectly assumes that past relative returns of +0.0451 and +0.1448 guarantee future index outperformance, ignoring that historical momentum is not a reliable predictor of future price action.",
+   "Supported by positive relative momentum and fundamental profitability growth, the stock is positioned to continue outperforming the index over a four-week horizon.",
+   "Based on these factors, the research desk estimates a 55 percent chance that the stock beats the market index over the next four weeks.",
+   "This is for a paper-portfolio with a 9 percent weight.",
+   "Kotak Mahindra Bank Shows Strong Profit Growth and Positive Momentum",
+   "This is research and education, not investment advice.",
+   "It describes paper trades only, promises no returns, and never tells the reader to buy or sell anything.",
+   "A probability is not a promise."
   ],
   "error": ""
  },
@@ -5793,7 +6143,10 @@
      {
       "doc_id": "nse-106881061",
       "passage_id": "nse-106881061#p3",
-      "quote": "The Residential, Commercial Buildings & Factories (RCF) business vertical of L&T has won two orders from reputed clients for the construction of residential projects in the Mumbai Metropolitan Region."
+      "quote": "The Residential, Commercial Buildings & Factories (RCF) business vertical of L&T has won two orders from reputed clients for the construction of residential projects in the Mumbai Metropolitan Region.",
+      "start": 1426,
+      "end": 1625,
+      "url": "https://nsearchives.nseindia.in/corporate/AB_08122026094112_SE_PressRelease_08122026.pdf"
      }
     ],
     "metric_ids": [],
@@ -5810,7 +6163,10 @@
      {
       "doc_id": "news-a1488d067af6",
       "passage_id": "news-a1488d067af6#p1",
-      "quote": "L&T secures two major residential projects worth \u20b91,000 to \u20b92,000 crore in Mumbai Metropolitan Region"
+      "quote": "L&T secures two major residential projects worth \u20b91,000 to \u20b92,000 crore in Mumbai Metropolitan Region",
+      "start": 0,
+      "end": 101,
+      "url": "https://news.google.com/rss/articles/CBMilwJBVV95cUxQSVZ4YkE1dWNJUlR5VzY4eGluZEZDR0xaVFRoSkE4UFhuOXlIRENlTk5zbXI2aktCNXpSellGTFdlVUcxeGlTeVpmUjF0ZXdab19UOHB2cVQ2VzZBN0hLWkNpSXpucHV3RVJKWWxHOC1OU2J3TGp2QVR5Yldzamh5THJ2ZkQ3bVo0dk4wZy0yeE5BMmVsc05TTlRJVHU3NkpqcHdTX3pjelNVVFllbkFmdmlVVW9pU09HTUVDa1VpaUZWa1JmYTMtSGNBazY5Q1g1MU8xc0xwbzV2YThFX0FmdGV1Y1JtX3VLRjFweVJKQno4Q1h1ZVBGWlM4R2FyX1lNS3ZCSDdBUEhZaWFfRlprQ3lFcHZjX0HSAZwCQVVfeXFMUDFFdmcySk4yZlpIMW13S0ZDU0FaQVJEcVU4em5PSl9Jak5RQmVZTl9IQkRiOGlydS05bjZMT2ZORzZUTzQ3TjZaWHktSnIxcHg0OEJEZkp1TGtPY2RIUXRkZ25kN3pNUktuTVM3ZkRaSEdRRDNJYXN3anp1U2wtU1dPaEdPclNVVXg0N3JkR1Y5S0xIcGdhbWpOdkNsdklfdTFtcVZPQ2NLSmlTQVdyeEJEVm5rRkw4czZiS2VvVTl0dndRQkNhQ2h6WHQ3TFItRGtoZmktamk3bjk4NGNmX0NGVDVVOGRtU2xaVVVQazJiR0NNODhxQ09xTUVSc1hqdWZ3dU1LaGhRTFZUcEZmT0FWUlNJaE5Fc1QtU3I?oc=5"
      }
     ],
     "metric_ids": [],
@@ -5827,7 +6183,10 @@
      {
       "doc_id": "news-7b029978e884",
       "passage_id": "news-7b029978e884#p1",
-      "quote": "L&T Energy GreenTech, Torrent Power tie up for green hydrogen projects\n\nCompanies plan a joint venture to develop a 10 KTPA green hydrogen project at IndianOil\u2019s Panipat refinery in Haryana"
+      "quote": "L&T Energy GreenTech, Torrent Power tie up for green hydrogen projects\n\nCompanies plan a joint venture to develop a 10 KTPA green hydrogen project at IndianOil\u2019s Panipat refinery in Haryana",
+      "start": 0,
+      "end": 189,
+      "url": "https://www.thehindubusinessline.com/companies/lt-torrent-power-join-hands-to-develop-green-hydrogen-ammonia-projects-in-india/article71790784.ece"
      }
     ],
     "metric_ids": [],
@@ -5870,7 +6229,10 @@
      {
       "doc_id": "rbi-64116",
       "passage_id": "rbi-64116#p1",
-      "quote": "the MPC voted to increase the policy repo rate under the liquidity adjustment facility (LAF) by 50 bps to 6.00 per cent."
+      "quote": "the MPC voted to increase the policy repo rate under the liquidity adjustment facility (LAF) by 50 bps to 6.00 per cent.",
+      "start": 447,
+      "end": 566,
+      "url": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64116"
      }
     ],
     "metric_ids": [],
@@ -5887,7 +6249,10 @@
      {
       "doc_id": "news-8b56cabbb045",
       "passage_id": "news-8b56cabbb045#p1",
-      "quote": "Bharat Forge beats L&T, Tata in fighter jet race."
+      "quote": "Bharat Forge beats L&T, Tata in fighter jet race.",
+      "start": 0,
+      "end": 48,
+      "url": "https://news.google.com/rss/articles/CBMi8wFBVV95cUxOTWtoY1RTTkNJTVlZOXh2RU9BdkxVYnFzU1hCTlhTNGp4enEyRnprdVBaN1NLdnNmZEpOVTJRdnNiZURWRldGWk81VUlGMTNYUzV6dWpwbDRrd203czBxRVN5RktPQjZxUkR4OWhITy1zYjA0X3lWVHBmdVBOTnBZTEJSSmFIN1RTVmtYMHNYUkVBdlRIMWRfODEycjNwSHN6U291eVBQSGlKcGM1T0dwWWRKTHBnbDU1bEtPRldOMEwzalc2ekJYUjd0R2ItbC1Ua1ZpdTJmWHdKUXRINXVkV0VNZ0ItUkdGX0d5U1JDOEUxUVHSAfgBQVVfeXFMTURXQVdsOFI2Uzd0QUREN25SbnFCZTV0RHRTZmFmVWcwTDIxNTRRWjk0WkxPbnhLSmFEcjg1TjJfQS1XWFBuWXAzN1hvM3Y1THZreE9BRFRiNi1RSFhIQXJ6NjlFZjZ1aHJqcV9xYTctNm1kbm9yZVpVUm5VTVdpZHBielNqc3ZWOUZSNGNObUpoN0ZIVEQySXJQWjIxb183R3d3Mlk4Qk5LVW5vRlhDZWRIVkRnTTFyOUNuSGFpa3ZEU0VheHl0UjFJcFk1NkJkeERnUWplQnBYajJNZ1FJUEhZcmtEbzFKSUk1N3JFcDhsQWdhRlJCVU8?oc=5"
      }
     ],
     "metric_ids": [],
@@ -5996,7 +6361,10 @@
      {
       "doc_id": "nse-106875159",
       "passage_id": "nse-106875159#p3",
-      "quote": "In November, we recorded total vehicle sales of 105624 units, registering 14% growth."
+      "quote": "In November, we recorded total vehicle sales of 105624 units, registering 14% growth.",
+      "start": 1293,
+      "end": 1377,
+      "url": "https://nsearchives.nseindia.in/corporate/ferozebaria_01122026111643_SEIntimationDecember2026PR.pdf"
      }
     ],
     "metric_ids": [],
@@ -6013,7 +6381,10 @@
      {
       "doc_id": "news-551b71f4ced9",
       "passage_id": "news-551b71f4ced9#p1",
-      "quote": "Maruti overtakes M&M to become India's largest SUV seller in November"
+      "quote": "Maruti overtakes M&M to become India's largest SUV seller in November",
+      "start": 0,
+      "end": 69,
+      "url": "https://news.google.com/rss/articles/CBMi0wFBVV95cUxOV3ljT1lldk9rcGxBRHdreW5zMWVETXlnbXBXWjQyLWdrM1hoTU1NRDJhLWVQUUlzZkNKc211VkcxcXlGekNkaWlqSjBwQ3NFT3d5STJwRENQTmxZTzlBbWh2R0tJT2o4bV9JLXNORU0zZ1dQNV83TVU1SEw5SklTODF1NEh5RUNPdzREU0FMX1hNdmt4UExxRjBpT21yb0s1UWJDQnJ3QVpIQ2Z1WVVla2hyN1NvaEpVVTdsanNWT1NkSFdnVkNMd2hNLTFBeVRrcmYw0gHYAUFVX3lxTE1Hcmd3WkVQTDk2VHpSQU93cjh5TU8wVDZDaVNCbGRPaGl5T2MtdWdmU1JMdFdYTUFWTXY0WTRqUUVnUm9pc0lVbGlwRVpoaDVBaFdQX3ROcS0zaHgydDNlNUtORElhaGJFZXBseFhkSWdUQllWcDFWcW5HbFVVNWFQMUc1aGExSEFfZTh5RFV6aFFPQjVJaDZ3R1BNYzByMUs5eWZOWXctT0pNZzFqeGU1djByM19iOUNNa3FPZEU2TnRkOVVJTkxDb2c4aXVyX0pGZUd5QTkzbg?oc=5"
      }
     ],
     "metric_ids": [],
@@ -6030,7 +6401,10 @@
      {
       "doc_id": "news-7a75fedd11db",
       "passage_id": "news-7a75fedd11db#p1",
-      "quote": "M&M shares tank 4%, turn top Sensex loser after Nov auto sales disappoint"
+      "quote": "M&M shares tank 4%, turn top Sensex loser after Nov auto sales disappoint",
+      "start": 0,
+      "end": 73,
+      "url": "https://news.google.com/rss/articles/CBMi1AFBVV95cUxOVG9YOW9EQ1FiamJ0Ry1zRm9xT2lRZFUybkRLN2Y3SFZjcFdhUVNERUI4MzY0aE1mY2x1LUNyeVVfS1I0T0t5ek1Pb2tOT2NFS1ZDQVpwU092ZDNVQmFUczl3Y251cVd6XzJUWjdESDliNlB6ZFBiZTFNOGpRQm9oVGo3aG42ckFoazNNNE5OM2Zkc0Y5ZjhDVnFYNzB6b1BUZWVzakx1Smw1TEpmdmlaNzNrUHNTd29YZUlVSXQzY2h5bEhIZ0l4Qzd0WDNfTXppWG9FOdIB2gFBVV95cUxNazYyVWlFSTRybzNzVWtuMmFkQWFHOF9vbkRoc1lHVWVxYkljNy1SQjdsQ3dMc2o1ZERVU3pIVzFtcW1vREQ5bHJ5blZkekVHWGpyMXI1bkFDQjhRV25nelhsUTY5U3VQdXNhMGp6UWVtYkFnZTRSTlNvN29GaGFleUNyQ0RsaXVrUVdwRDU2WndjR1ZOOTMtT0N1Z2prTWJVVElhbXZLaHo5R1E1TmdEZkg4b0NJemZyQ3ZsUVBkYkRvdm56Ml92WmVRZ3J6VGpFV0J5MkdwbW90UQ?oc=5"
      }
     ],
     "metric_ids": [],
@@ -6047,7 +6421,10 @@
      {
       "doc_id": "rbi-64116",
       "passage_id": "rbi-64116#p1",
-      "quote": "the MPC voted to increase the policy repo rate under the liquidity adjustment facility (LAF) by 50 bps to 6.00 per cent."
+      "quote": "the MPC voted to increase the policy repo rate under the liquidity adjustment facility (LAF) by 50 bps to 6.00 per cent.",
+      "start": 447,
+      "end": 566,
+      "url": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64116"
      }
     ],
     "metric_ids": [],
@@ -6192,7 +6569,10 @@
      {
       "doc_id": "nse-106875251",
       "passage_id": "nse-106875251#p3",
-      "quote": "In November 2026, Maruti Suzuki India Limited sold a total of 235,478 units."
+      "quote": "In November 2026, Maruti Suzuki India Limited sold a total of 235,478 units.",
+      "start": 1166,
+      "end": 1241,
+      "url": "https://nsearchives.nseindia.in/corporate/MARUTI_01122026122054_STxIntimation_Sales_Nov2026.pdf"
      }
     ],
     "metric_ids": [],
@@ -6209,7 +6589,10 @@
      {
       "doc_id": "nse-106875251",
       "passage_id": "nse-106875251#p3",
-      "quote": "Total sales in the month include domestic sales of 192,021 units"
+      "quote": "Total sales in the month include domestic sales of 192,021 units",
+      "start": 1243,
+      "end": 1307,
+      "url": "https://nsearchives.nseindia.in/corporate/MARUTI_01122026122054_STxIntimation_Sales_Nov2026.pdf"
      }
     ],
     "metric_ids": [],
@@ -6226,7 +6609,10 @@
      {
       "doc_id": "news-3467fca11a45",
       "passage_id": "news-3467fca11a45#p1",
-      "quote": "exports fall 23%"
+      "quote": "exports fall 23%",
+      "start": 38,
+      "end": 54,
+      "url": "https://news.google.com/rss/articles/CBMi2AFBVV95cUxQUWJWaGxsWVNrMnVoUnVXU1NRMWNaellpelhfTndQY0lJUjRCV3RDMmo5d1FzQTFISVUxQmh4ZkpoOWctUm8tN2FxSmJiWHZNa0Y4dFk1Zy12T3d3SlpicUxzLW1ZbXJCSHNaYkFqeldwUGNHbGFLMnd4ZEZyeXFaZUlPcTlfTGJrSmExSHNfTkVlSkhUR0JfbFY2NzNabTIzLVNqdThyZ1AxbF9Wc2Q0MHRxLXpFZzlYeUJZU2RBUjJyaV8weGVsQTd2NmFQTGJ4cjF6enVudmXSAd4BQVVfeXFMUFdzaU9HblpSZFllYW1UREptWGkydXJvUWIxb0dMQmEzRXgwS3ZuaXNCV3lUS1lIbFprcXdGSjZYa0R5WElGRTlTNUFMTkRWRmRoVHY0UE5kNG1Qa3V1VlBkdktSV01xM1A5NzdTUExmSl9EWG95SXVlQlFYMFExbXAxYmtBRUlJTDBzeElETHY3UjdneVpPM1pUZ1RrTFB3aTFXaUd3Vjl4MTAtVktsemI0b3pVNXpVVnlUOUlMbm85LUhITnBUUnNDVU5PWVZPUWhRV1JVTGhMczZQcHdn?oc=5"
      }
     ],
     "metric_ids": [],
@@ -6243,7 +6629,10 @@
      {
       "doc_id": "rbi-64116",
       "passage_id": "rbi-64116#p1",
-      "quote": "the MPC voted to increase the policy repo rate under the liquidity adjustment facility (LAF) by 50 bps to 6.00 per cent."
+      "quote": "the MPC voted to increase the policy repo rate under the liquidity adjustment facility (LAF) by 50 bps to 6.00 per cent.",
+      "start": 447,
+      "end": 566,
+      "url": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64116"
      }
     ],
     "metric_ids": [],
@@ -6397,7 +6786,10 @@
      {
       "doc_id": "news-83c35d212ddd",
       "passage_id": "news-83c35d212ddd#p1",
-      "quote": "Max Healthcare plans Rs 12,682 cr expansion, targets 14,094 beds by FY32"
+      "quote": "Max Healthcare plans Rs 12,682 cr expansion, targets 14,094 beds by FY32",
+      "start": 0,
+      "end": 72,
+      "url": "https://news.google.com/rss/articles/CBMiyAFBVV95cUxPX2pmYWVrMTVtbmJSVTJjSFY5M3dvVGZadUxJWXZQU2RKQWZubXIwR1dnZmVydTJlRW8yOTNpcTFuampUdG1MME1EcGtEVjBGV21XdTl4NERuM1dqbzlEZXctYk84X1l0UHpUaUlvS1lMMlVTbHFicndEVU1SNnJnZUM5M01LUzlaUkZDUkp6aURodXlXMnNLSkJjN2lEZkxEanVBRnBveFZXVkdwUnpjYzlva1BwaU1XNUFoN2pxLWFFNVlmWkxCTdIBzwFBVV95cUxOX0xBakRDdnlYNHBUYXFXWEtXMXM1dGItMzJidDZudjgwdlZpOXpzbS1DRl9kckxtZUxzYmRTaHhpdWpObU1GUzNoQjBNeHBvTlZid1FuSldOaXE4ZVN4UGJPWFVsZmlSYlZsNXhFekFFODJjSktydThwSzBzQldMcW53ZjV6bklCZ2VyYi1uUDYyVGdiWGx3N1I5V1Z4SVEwb2NmaGo1d1AzcE1BZzRDLXh4WWNqLUpkMUd3b0huZEMtUHZJR09LZUs1ZWU0TEU?oc=5"
      }
     ],
     "metric_ids": [],
@@ -6414,7 +6806,10 @@
      {
       "doc_id": "nse-106875082",
       "passage_id": "nse-106875082#p2",
-      "quote": "Approved acquisition of leasehold rights over a ~8.12 acre institutional land parcel in Kanpur's Civil Lines area"
+      "quote": "Approved acquisition of leasehold rights over a ~8.12 acre institutional land parcel in Kanpur's Civil Lines area",
+      "start": 811,
+      "end": 924,
+      "url": "https://nsearchives.nseindia.in/corporate/MAXHEALTH_01122026095751_BM_Outcome.pdf"
      }
     ],
     "metric_ids": [],
@@ -6457,7 +6852,10 @@
      {
       "doc_id": "rbi-64116",
       "passage_id": "rbi-64116#p1",
-      "quote": "the MPC voted to increase the policy repo rate under the liquidity adjustment facility (LAF) by 50 bps to 6.00 per cent."
+      "quote": "the MPC voted to increase the policy repo rate under the liquidity adjustment facility (LAF) by 50 bps to 6.00 per cent.",
+      "start": 447,
+      "end": 566,
+      "url": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64116"
      }
     ],
     "metric_ids": [],
@@ -6585,7 +6983,10 @@
      {
       "doc_id": "nse-106872635",
       "passage_id": "nse-106872635#p3",
-      "quote": "The Company has received an Order from the Regional Office of Employees\u2019 Provident Fund Organization demanding an amount of Rs. 36,36,548/- which includes an amount of Rs. 20,09,516/- on account of damages/penalty"
+      "quote": "The Company has received an Order from the Regional Office of Employees\u2019 Provident Fund Organization demanding an amount of Rs. 36,36,548/- which includes an amount of Rs. 20,09,516/- on account of damages/penalty",
+      "start": 1311,
+      "end": 1524,
+      "url": "https://nsearchives.nseindia.in/corporate/NESTLEIND1_27112026133602_STXIntimationPFOrder27112026signed.pdf"
      }
     ],
     "metric_ids": [],
@@ -6615,7 +7016,10 @@
      {
       "doc_id": "rbi-64116",
       "passage_id": "rbi-64116#p1",
-      "quote": "the MPC voted to increase the policy repo rate under the liquidity adjustment facility (LAF) by 50 bps to 6.00 per cent."
+      "quote": "the MPC voted to increase the policy repo rate under the liquidity adjustment facility (LAF) by 50 bps to 6.00 per cent.",
+      "start": 447,
+      "end": 566,
+      "url": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64116"
      }
     ],
     "metric_ids": [],
@@ -6645,12 +7049,18 @@
      {
       "doc_id": "nse-106823888",
       "passage_id": "nse-106823888#p2",
-      "quote": "notify the following Senior Management nominations/changes pursuant to an internal re-organisation, with effect from 1st January 2027"
+      "quote": "notify the following Senior Management nominations/changes pursuant to an internal re-organisation, with effect from 1st January 2027",
+      "start": 543,
+      "end": 676,
+      "url": "https://nsearchives.nseindia.in/corporate/NESTLEIND1_21102026193438_CommunicationChangeinSMPssigned.pdf"
      },
      {
       "doc_id": "nse-106823888",
       "passage_id": "nse-106823888#p3",
-      "quote": "Ms. Mansi Khanna, currently Chief Operating Officer of Dr. Reddy's and Nestl\u00e9 Health Science Limited (a joint venture entity), has been nominated to join the Company as BEO \u2013 Chocolates and Confectionery"
+      "quote": "Ms. Mansi Khanna, currently Chief Operating Officer of Dr. Reddy's and Nestl\u00e9 Health Science Limited (a joint venture entity), has been nominated to join the Company as BEO \u2013 Chocolates and Confectionery",
+      "start": null,
+      "end": null,
+      "url": null
      }
     ],
     "metric_ids": [],
@@ -6773,7 +7183,10 @@
      {
       "doc_id": "nse-106877089",
       "passage_id": "nse-106877089#p2",
-      "quote": "NTPC Limited, India's largest integrated power utility, has signed a landmark Technical Services and Support Agreement with ESKOM Holdings SOC Ltd., South Africa's national power utility, on"
+      "quote": "NTPC Limited, India's largest integrated power utility, has signed a landmark Technical Services and Support Agreement with ESKOM Holdings SOC Ltd., South Africa's national power utility, on",
+      "start": 951,
+      "end": 1141,
+      "url": "https://nsearchives.nseindia.in/corporate/NTPC_02122026214025_02122026_Press_Release__1_.pdf"
      }
     ],
     "metric_ids": [],
@@ -6790,7 +7203,10 @@
      {
       "doc_id": "news-39c6785cd089",
       "passage_id": "news-39c6785cd089#p1",
-      "quote": "NTPC plans 4.8 GW new thermal capacity across four states to meet demand"
+      "quote": "NTPC plans 4.8 GW new thermal capacity across four states to meet demand",
+      "start": 0,
+      "end": 72,
+      "url": "https://news.google.com/rss/articles/CBMi2AFBVV95cUxOcUYzem9nZ0pRclpCb09OVUtBU0t0QVNITEJwRjRFcE51aTZKcERjTERlWVBEUk5xa1ExSXpjQ3h1S2xVSkhpUURCNDUzMUluakNDeEoyT2RrSGNfc3dRVklRYm5tTFgtbjR3cndKZXo0d0Z0R19ZSlRSUkIySWF6UkdpUlF2U1JRc2JWQjRUM2VENFBibFpVQS13MUNNazBmaEdBLVFRbVJOd3dmSmhjOW9HYmIwbGtveGlONmh4Y0dZemwwa2JmOG5RNE5ycFFWdFdDWFBGZzjSAd4BQVVfeXFMUHlqUGNNYy11OVJDOVBRSTRTcFpRV3Y4b2JvSXZZbnR1ZWZfbkZzUy0yTmVOb2RsQTE3RklaUDJiZW15VzRkTk9WOURHdGR2U1ZQRkhaa2pjWlg1a2VMNFNXcDlpWndxNVJMbHVtU1VxRlZGZFpwUXdwdGE1R2NrX3d2cm9CQ2J2SlJRYW1xeE52TkJyMmFXbWFSdlk1R0xkTi1MZzZ4ZWFGZWI0WG1aTDJLQlZuQTl6eHFORDNZT0lCTTZReXc3VmdBalNXRk1rWWI1eEdZbFBRSUVPdDBR?oc=5"
      }
     ],
     "metric_ids": [],
@@ -6807,7 +7223,10 @@
      {
       "doc_id": "rbi-64116",
       "passage_id": "rbi-64116#p1",
-      "quote": "the MPC voted to increase the policy repo rate under the liquidity adjustment facility (LAF) by 50 bps to 6.00 per cent."
+      "quote": "the MPC voted to increase the policy repo rate under the liquidity adjustment facility (LAF) by 50 bps to 6.00 per cent.",
+      "start": 447,
+      "end": 566,
+      "url": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64116"
      }
     ],
     "metric_ids": [],
@@ -6863,7 +7282,10 @@
      {
       "doc_id": "nse-106838053",
       "passage_id": "nse-106838053#p3",
-      "quote": "declared the First Interim Dividend at the rate of 30% (t3 per equity share) on the face value of ~10/- each"
+      "quote": "declared the First Interim Dividend at the rate of 30% (t3 per equity share) on the face value of ~10/- each",
+      "start": 1285,
+      "end": 1393,
+      "url": "https://nsearchives.nseindia.in/corporate/9425178051_31102026144738_QFRQ2FY27_Final.pdf"
      }
     ],
     "metric_ids": [],
@@ -6978,7 +7400,10 @@
      {
       "doc_id": "nse-106847849",
       "passage_id": "nse-106847849#p2",
-      "quote": "The Board of Directors has declared 1st Interim dividend at the rate \u20b98 per equity share of face value of \u20b95/- each i.e."
+      "quote": "The Board of Directors has declared 1st Interim dividend at the rate \u20b98 per equity share of face value of \u20b95/- each i.e.",
+      "start": 991,
+      "end": 1110,
+      "url": "https://nsearchives.nseindia.in/corporate/ONGC_05112026172811_FS30092026SD.pdf"
      }
     ],
     "metric_ids": [],
@@ -6995,7 +7420,10 @@
      {
       "doc_id": "nse-106847849",
       "passage_id": "nse-106847849#p3",
-      "quote": "The Board of Directors has approved the proposal for providing inter-corporate loan to ONGC Videsh Limited valid for 5 years for a value not exceeding \u20b910,000 Crore"
+      "quote": "The Board of Directors has approved the proposal for providing inter-corporate loan to ONGC Videsh Limited valid for 5 years for a value not exceeding \u20b910,000 Crore",
+      "start": 1454,
+      "end": 1618,
+      "url": "https://nsearchives.nseindia.in/corporate/ONGC_05112026172811_FS30092026SD.pdf"
      }
     ],
     "metric_ids": [],
@@ -7012,7 +7440,10 @@
      {
       "doc_id": "nse-106873554",
       "passage_id": "nse-106873554#p1",
-      "quote": "The Company has received Notice from Stock Exchanges, BSE Limited and National Stock Exchange of India Limited, both dated 27.11.2026 levying fine of \u20b912,43,720/- (including GST) each"
+      "quote": "The Company has received Notice from Stock Exchanges, BSE Limited and National Stock Exchange of India Limited, both dated 27.11.2026 levying fine of \u20b912,43,720/- (including GST) each",
+      "start": 268,
+      "end": 451,
+      "url": "https://nsearchives.nseindia.in/corporate/ONGC_28112026184531_fine28112026SD.pdf"
      }
     ],
     "metric_ids": [],
@@ -7055,7 +7486,10 @@
      {
       "doc_id": "rbi-64116",
       "passage_id": "rbi-64116#p1",
-      "quote": "the MPC voted to increase the policy repo rate under the liquidity adjustment facility (LAF) by 50 bps to 6.00 per cent."
+      "quote": "the MPC voted to increase the policy repo rate under the liquidity adjustment facility (LAF) by 50 bps to 6.00 per cent.",
+      "start": 447,
+      "end": 566,
+      "url": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64116"
      }
     ],
     "metric_ids": [],
@@ -7072,7 +7506,10 @@
      {
       "doc_id": "nse-106873546",
       "passage_id": "nse-106873546#p1",
-      "quote": "the appointment of Shri Bhaskar Chowdary Nettem (DIN: 10622394), Director (Production) as a Key Managerial Personnel of the Company with immediate effect."
+      "quote": "the appointment of Shri Bhaskar Chowdary Nettem (DIN: 10622394), Director (Production) as a Key Managerial Personnel of the Company with immediate effect.",
+      "start": 289,
+      "end": 442,
+      "url": "https://nsearchives.nseindia.in/corporate/ONGC_28112026183330_outcome28112026SD.pdf"
      }
     ],
     "metric_ids": [],
@@ -7180,7 +7617,10 @@
      {
       "doc_id": "nse-106874672",
       "passage_id": "nse-106874672#p2",
-      "quote": "Proposal for borrowing of funds of up to Rs. 45,000 Crore during the financial year (FY) 2026-27"
+      "quote": "Proposal for borrowing of funds of up to Rs. 45,000 Crore during the financial year (FY) 2026-27",
+      "start": 567,
+      "end": 663,
+      "url": "https://nsearchives.nseindia.in/corporate/POWERGRID1_30112026204617_Signed.pdf"
      }
     ],
     "metric_ids": [],
@@ -7197,7 +7637,10 @@
      {
       "doc_id": "nse-106874672",
       "passage_id": "nse-106874672#p2",
-      "quote": "Availing of unsecured ECB term loan facility of up to USD 600 million from Export Development Canada (EDC). iii. Availing of Unsecured ECB term loan facility of up to USD 200 million from Asian Development Bank (ADB)."
+      "quote": "Availing of unsecured ECB term loan facility of up to USD 600 million from Export Development Canada (EDC). iii. Availing of Unsecured ECB term loan facility of up to USD 200 million from Asian Development Bank (ADB).",
+      "start": 826,
+      "end": 1042,
+      "url": "https://nsearchives.nseindia.in/corporate/POWERGRID1_30112026204617_Signed.pdf"
      }
     ],
     "metric_ids": [],
@@ -7214,7 +7657,10 @@
      {
       "doc_id": "news-1f2b1ed06cfe",
       "passage_id": "news-1f2b1ed06cfe#p1",
-      "quote": "Tata Projects bags over \u20b94,000 cr order from Power Grid"
+      "quote": "Tata Projects bags over \u20b94,000 cr order from Power Grid",
+      "start": 0,
+      "end": 55,
+      "url": "https://news.google.com/rss/articles/CBMiwwFBVV95cUxNT3FLNVhmVG56eVRIRWhCUWk5eXZ3VjM4MGZVRHVKbFNKVUhDUFdPdVZYMGwzanRINFBDeE5tMlktTl8wX1RZUmRpOFJvRGdxcC1NNU5jSE5KR1VGUDVoQnJtUC1ZeDE3dWNsdXpHZDVhU0JvZnVvUDNwQm1raVhnc2xlYjdnT0I3Wlhia21MLWZUVzdEVm9ucS1fWTJEdjlkVTJOUUcxXzJ4Z3F4TFFiOFFPYWloRnpTRDRFSnZnV1RSOVHSAcMBQVVfeXFMTU9xSzVYZlRuenlUSEVoQlFpOXl2d1YzODBmVUR1SmxTSlVIQ1BXT3VWWDBsM2p0SDRQQ3hObTJZLU5fMF9UWVJkaThSb0RncXAtTTVOY0hOSkdVRlA1aEJybVAtWXgxN3VjbHV6R2Q1YVNCb2Z1b1AzcEJta2lYZ3NsZWI3Z09CN1pYYmttTC1mVFc3RFZvbnEtX1kyRHY5ZFUyTlFHMV8yeGdxeExRYjhRT2FpaEZ6U0Q0RUp2Z1dUUjlR?oc=5"
      }
     ],
     "metric_ids": [],
@@ -7231,7 +7677,10 @@
      {
       "doc_id": "rbi-64116",
       "passage_id": "rbi-64116#p1",
-      "quote": "the MPC voted to increase the policy repo rate under the liquidity adjustment facility (LAF) by 50 bps to 6.00 per cent."
+      "quote": "the MPC voted to increase the policy repo rate under the liquidity adjustment facility (LAF) by 50 bps to 6.00 per cent.",
+      "start": 447,
+      "end": 566,
+      "url": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64116"
      }
     ],
     "metric_ids": [],
@@ -7388,7 +7837,10 @@
      {
       "doc_id": "news-79e13c097010",
       "passage_id": "news-79e13c097010#p1",
-      "quote": "Reliance Industries shares fell on Wednesday, but Morgan Stanley, Goldman Sachs and Jefferies maintained Buy or Overweight ratings."
+      "quote": "Reliance Industries shares fell on Wednesday, but Morgan Stanley, Goldman Sachs and Jefferies maintained Buy or Overweight ratings.",
+      "start": 118,
+      "end": 248,
+      "url": "https://www.livemint.com/market/stock-market-news/reliance-industries-shares-why-morgan-stanley-goldman-sachs-jefferies-are-bullish-on-mukesh-ambani-led-ril-stock-11796809087011.html"
      }
     ],
     "metric_ids": [],
@@ -7405,7 +7857,10 @@
      {
       "doc_id": "news-79e13c097010",
       "passage_id": "news-79e13c097010#p1",
-      "quote": "competition and a slower retail recovery remain risks."
+      "quote": "competition and a slower retail recovery remain risks.",
+      "start": 303,
+      "end": 356,
+      "url": "https://www.livemint.com/market/stock-market-news/reliance-industries-shares-why-morgan-stanley-goldman-sachs-jefferies-are-bullish-on-mukesh-ambani-led-ril-stock-11796809087011.html"
      }
     ],
     "metric_ids": [],
@@ -7422,7 +7877,10 @@
      {
       "doc_id": "news-9975db753471",
       "passage_id": "news-9975db753471#p1",
-      "quote": "BNP Paribas India cuts RIL stock target price to Rs 1,800; maintains outperform"
+      "quote": "BNP Paribas India cuts RIL stock target price to Rs 1,800; maintains outperform",
+      "start": 0,
+      "end": 79,
+      "url": "https://news.google.com/rss/articles/CBMi3gFBVV95cUxNZ0U4ZWVLQ3BrNmJ6cl9qMGNJVXFPdGRsSUM5T1VseHFMRno3TzNxV2xqRi13LS1KUGRBcEZLYk5kTU1yU3ZheVFBbGtpaEhJSGpNX3Q5RV9WN2xDQzdDejBhMFVJM1JfVy1LMm9YZXhwR3dLdjVTZkFqSG4xbmw1ZThLMFB6blVFVGw0ZVlkLUtrZzU5Rlg0cjQ2VC02cG9Ra3d3Rzcxc0NPM0VsY0RYelNrNEZSQ0M0NFZDZ05yLXBNcWdEVnVYX3kwZmZqT2NqS2lubEwxb3dWbC1XR1HSAeMBQVVfeXFMTWk5TTRhLTVEVWhBUndGV1pDalYzaktWZlFhaExUT2ROaU13RkJfMnU3Z2JqdHFtbjdOWEZEQkw4cmFid1VmZ2xHZ0JqVEE3SjZveEVZSk9GVnl2RXl0VUVmWXFNNHVHNzZtdHhsVnRLbjEyNnMyMlpZTU8tS09UZ3JRTGVJQ0d1eW5mRW9kazRUOUpNaXdzUDRwZmRIVmVZRXRLbVVpUWg4cnBzS09nX3lIVmRzS1BUYXI3LXdadGUzQUdpQTZNanVwLW5VSVgzWU83SXdaQlFsU29HUnEtZFlESUk?oc=5"
      }
     ],
     "metric_ids": [],
@@ -7439,7 +7897,10 @@
      {
       "doc_id": "rbi-64116",
       "passage_id": "rbi-64116#p1",
-      "quote": "the MPC voted to increase the policy repo rate under the liquidity adjustment facility (LAF) by 50 bps to 6.00 per cent."
+      "quote": "the MPC voted to increase the policy repo rate under the liquidity adjustment facility (LAF) by 50 bps to 6.00 per cent.",
+      "start": 447,
+      "end": 566,
+      "url": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64116"
      }
     ],
     "metric_ids": [],
@@ -7594,7 +8055,10 @@
      {
       "doc_id": "nse-106830883",
       "passage_id": "nse-106830883#p3",
-      "quote": "Profit After Tax (PAT) stands at \u20b912.7 billion with 17% growth"
+      "quote": "Profit After Tax (PAT) stands at \u20b912.7 billion with 17% growth",
+      "start": 1619,
+      "end": 1681,
+      "url": "https://nsearchives.nseindia.in/corporate/SBILIFE_27102026185900_SEPR271026signed.pdf"
      }
     ],
     "metric_ids": [],
@@ -7611,7 +8075,10 @@
      {
       "doc_id": "nse-106830883",
       "passage_id": "nse-106830883#p3",
-      "quote": "Value of New Business (VoNB) stands at \u20b9 32.7 billion with growth of 19%"
+      "quote": "Value of New Business (VoNB) stands at \u20b9 32.7 billion with growth of 19%",
+      "start": 1439,
+      "end": 1511,
+      "url": "https://nsearchives.nseindia.in/corporate/SBILIFE_27102026185900_SEPR271026signed.pdf"
      }
     ],
     "metric_ids": [],
@@ -7628,7 +8095,10 @@
      {
       "doc_id": "nse-106830883",
       "passage_id": "nse-106830883#p2",
-      "quote": "Private Market leadership in Individual New Business Premium & Individual Rated Premium with\nmarket share of 25.2% & 22.6% respectively"
+      "quote": "Private Market leadership in Individual New Business Premium & Individual Rated Premium with\nmarket share of 25.2% & 22.6% respectively",
+      "start": null,
+      "end": null,
+      "url": null
      }
     ],
     "metric_ids": [],
@@ -7671,7 +8141,10 @@
      {
       "doc_id": "news-7e0e747300ec",
       "passage_id": "news-7e0e747300ec#p1",
-      "quote": "SBI Life was the top loser on the Nifty50, falling 1.37% to \u20b91,796"
+      "quote": "SBI Life was the top loser on the Nifty50, falling 1.37% to \u20b91,796",
+      "start": 84,
+      "end": 150,
+      "url": "https://www.thehindubusinessline.com/markets/sensex-up-301-points-at-84708-markets-eye-fed-policy-announcement/article71794124.ece"
      }
     ],
     "metric_ids": [],
@@ -7688,7 +8161,10 @@
      {
       "doc_id": "rbi-64116",
       "passage_id": "rbi-64116#p1",
-      "quote": "the MPC voted to increase the policy repo rate under the liquidity adjustment facility (LAF) by 50 bps to 6.00 per cent."
+      "quote": "the MPC voted to increase the policy repo rate under the liquidity adjustment facility (LAF) by 50 bps to 6.00 per cent.",
+      "start": 447,
+      "end": 566,
+      "url": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64116"
      }
     ],
     "metric_ids": [],
@@ -7705,7 +8181,10 @@
      {
       "doc_id": "news-159185b07d70",
       "passage_id": "news-159185b07d70#p1",
-      "quote": "HDFC MF, Abu Dhabi Investment, SBI Life buy Rs 258 crore stake in Shilpa Medicare"
+      "quote": "HDFC MF, Abu Dhabi Investment, SBI Life buy Rs 258 crore stake in Shilpa Medicare",
+      "start": 0,
+      "end": 81,
+      "url": "https://news.google.com/rss/articles/CBMijAJBVV95cUxQRW9GTEZMNWstSzVoakVlYWtPWjlRdWloYkdVTDJEX2FzUFFmVTRCNTVjV29paVV2aUdldjBNSDVBVG00c3NHeUdOc05JekdOVjFzQmRPY2l5cTRzTFZjWUtWYzR5cnZ5RGt3YjlJVi1GTUU5aFRTRjZMSXYzNmJrWlBHaDVPTlZFdi1tYjZrNEFkckRFQXR5XzE2VGVtLXhuQmN0X0hpb0pXc19pUUl2dEpSM055NHdVRkc0d1pvdkRaOUYxMFJXYTZCVkpfMGNZZnI4R3F3bzZwdWo2VHVrY3ptODVNeFhIeGpfbDl5ZF9tb2lldnc2bWhjU204ZDd2WHl2OHAxRmJoeW5F0gGSAkFVX3lxTFBlejFTM01HUjJ0UmpXT0twNTk2Y2NjcjdZeV84QWVDZEQ0UnhzeWZ5MUM0WnVlZlptVXNMUlZJNWk5NW9JbUJnYVkxcFoyTEJCakEtWEVOOG9tTGc4YzZDeTRlQkFQNDVMQmE5M1JHZEpLZURoS1VmU2QwTExHTF9oQUF1Qjc0NFhVSzhiUnM3Vng4RGRkZU0tNF82WUhPRlNMTmVCWFlOdjhENG0zUm9FZUphOWJYRkFLRGZGMVgtQ05maHRuOUh5T05BYnAzSENvQy1rd2pfbFN4dUUxVE1IN3Y2b3QtUUlNdVdPUFM1TkpqTGFjS2Vwd3pIaTk0TTJOb1otMWhrQjgtbms2NHBaY3c?oc=5"
      }
     ],
     "metric_ids": [],
@@ -7810,7 +8289,10 @@
      {
       "doc_id": "nse-106841605",
       "passage_id": "nse-106841605#p3",
-      "quote": "Net Profit for Q2FY27 stands at \u20b923,038 crores witnessing a growth of 14.28% YoY."
+      "quote": "Net Profit for Q2FY27 stands at \u20b923,038 crores witnessing a growth of 14.28% YoY.",
+      "start": 1167,
+      "end": 1247,
+      "url": "https://nsearchives.nseindia.in/corporate/SBIN_03112026135813_PressRelease.pdf"
      }
     ],
     "metric_ids": [],
@@ -7827,7 +8309,10 @@
      {
       "doc_id": "rbi-64116",
       "passage_id": "rbi-64116#p1",
-      "quote": "the MPC voted to increase the policy repo rate under the liquidity adjustment facility (LAF) by 50 bps to 6.00 per cent."
+      "quote": "the MPC voted to increase the policy repo rate under the liquidity adjustment facility (LAF) by 50 bps to 6.00 per cent.",
+      "start": 447,
+      "end": 566,
+      "url": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64116"
      }
     ],
     "metric_ids": [],
@@ -7857,7 +8342,10 @@
      {
       "doc_id": "nse-106841605",
       "passage_id": "nse-106841605#p3",
-      "quote": "Net Interest Income (NII) for Q2FY27 increased by 14.69% YoY."
+      "quote": "Net Interest Income (NII) for Q2FY27 increased by 14.69% YoY.",
+      "start": 1398,
+      "end": 1458,
+      "url": "https://nsearchives.nseindia.in/corporate/SBIN_03112026135813_PressRelease.pdf"
      }
     ],
     "metric_ids": [],
@@ -7887,7 +8375,10 @@
      {
       "doc_id": "nse-106841605",
       "passage_id": "nse-106841605#p3",
-      "quote": "Whole Bank NIM and Domestic NIM stood at 2.94% and 3.11%, respectively, in Q2FY27, improving by 8 bps and 11 bps, respectively, over Q1FY27."
+      "quote": "Whole Bank NIM and Domestic NIM stood at 2.94% and 3.11%, respectively, in Q2FY27, improving by 8 bps and 11 bps, respectively, over Q1FY27.",
+      "start": 1547,
+      "end": 1686,
+      "url": "https://nsearchives.nseindia.in/corporate/SBIN_03112026135813_PressRelease.pdf"
      }
     ],
     "metric_ids": [],
@@ -7917,7 +8408,10 @@
      {
       "doc_id": "news-63371eb7fbae",
       "passage_id": "news-63371eb7fbae#p1",
-      "quote": "SBI to set up Innovation & Advanced Capability Centre in Hyderabad"
+      "quote": "SBI to set up Innovation & Advanced Capability Centre in Hyderabad",
+      "start": 0,
+      "end": 66,
+      "url": "https://news.google.com/rss/articles/CBMi1gFBVV95cUxNYmV0aXRseEEtdzh5dTIwMWVTUE54R01wSGRVVWU0UWtfaTRKam1ZTzZQQVpKTmdJaU92Rm81VGVtWElxa0lhanM0d2RMbUdlWkNXUm9mNjZwX1p0c3phQURHRXVRTkx6NzhRZ2dQYWU4Mi1wS2lQa3BWSzR3dlJza2dZLTVRLTlLdUV2MUVlOVZZWlBnSkwtRDE5enlIVzF2SzJoWjJQbWFybFZfVGdHc2VIVG5ldFRTdU9jTmhVZy1UWGtJRHd1WjZ2RHhwRHZmMlRkcXJ30gHcAUFVX3lxTE9NbG9YZlhjbFA0ZFFab0ZpOUdrR0VuWF9TMnJHN2h0VkhYTzg5UkF3OVVGOENkNnY5ZHEwLVI1SjYxX1dyN0RFdVpBajE2YUxKR0k0MTQtVDZsWjlIR3h6WUVaMklBWmVTUnVpa1dPRXZQY0pFYVIwV1RxMDBqd3RWY0F5X0ZCcXNqUDJHR1g5TTlvanZOV092Y0lleGxxS016SGo4c2JrQkhhMXhSSERNX2tEUFBGR25sdUZ4U2JiSlZ2ck9BOVBwbGd0WEY0VlZtN2Q5cmtNRXYzNTk?oc=5"
      }
     ],
     "metric_ids": [],
@@ -8039,7 +8533,10 @@
      {
       "doc_id": "news-ee6ca3ebff07",
       "passage_id": "news-ee6ca3ebff07#p1",
-      "quote": "Shriram Finance turns picky on loans to new borrowers in drought-hit states to limit stress build-up"
+      "quote": "Shriram Finance turns picky on loans to new borrowers in drought-hit states to limit stress build-up",
+      "start": 0,
+      "end": 100,
+      "url": "https://news.google.com/rss/articles/CBMi0wFBVV95cUxPWFBxV2MwRjFvTXNybUV1YlhDRE91bnNNV2FwZnB6TXNfcG1Va0I5TGVCMUlwemNmMkU5R2dHcTVVeXA3aUJ1VFNFWGVLMXE5aVhHRjNxQlJXc3NLcUlyS3RtelFjNDBHaEc5QVVWeUIwWEtRNHpoY3pVaHdmclpmR2NoNXFINGFTY2M3TzBseU5mRUtGMWNaV2wtRmNQT2VXN05IUHpsTkdERU1TdTJMTzZHUkphTGpIeEpXS2cxMDhIS05HNWZiTVA3NDl6Z1FDWE9F0gHYAUFVX3lxTE95Z2VtQ2hEWFh4eFdCakJfR0NJZllpYTRqV3ZlemhkYUVJaXFBb0Myb1dEamlIeXJCVXBXMDc5ejVreWN2UTE3Nkxvc3dLc3N1NlFLTkttb1kzX1VlcEYzZ0JYT0loLTdHcUpyYWFLMDQ0UXRBdlJsY0FlWWhfLWRFV2VhWDlYamRKQm1yTmJoUTZEVkZycGNnTUJYZ21kVzVteTNmVzBnUkxhV2doamdyX1VHcGQxUnFEUjN1ME1tREdtUUE3OE1CVTBDYVVFdzg0X2VWcFRMRQ?oc=5"
      }
     ],
     "metric_ids": [],
@@ -8056,7 +8553,10 @@
      {
       "doc_id": "news-c7ec14d3d101",
       "passage_id": "news-c7ec14d3d101#p1",
-      "quote": "MSME loans pose bigger risk than gold loans amid pockets of stress, says Shriram Finance CEO"
+      "quote": "MSME loans pose bigger risk than gold loans amid pockets of stress, says Shriram Finance CEO",
+      "start": 0,
+      "end": 92,
+      "url": "https://news.google.com/rss/articles/CBMi-gFBVV95cUxQS3c4YlQxWlo4X0drOG1ZV21IRkZsZ2xERjhrcFJtUE5IWmRTdkN2dmtsUVoyUExUS3hIckp5c0tMTnhTZnhjaVdOdTZBVHRmamJMUUExWm9DeHZ3dnFCNVlmbm1PSXJyLUF1UnI5emJialJCTXBpRGx6NHB0MmEzdXY0RnlLNUxnV1R1QVZmc1ZiWnFNbnVVZEVhbFpuZGJ4NHd1dHRhOW1fTTVWNEQ3eHFwTGFhZkdmWjhZUnlRZFMtam9NVUJ2dURsWnRXeVBXbHNzdlAwQXdYcWN1SHFZYm5QY0MyZ2ZhMFRGSU81WGVPeVFCb1dOalF30gGAAkFVX3lxTE1Fck9fc1FGOXp2MVpzcTRRUXprMUxiUGhNZlYtelRLWndYNzRpMWk0RE5FWVg0MUtST3hDZF9aQ3d2YVk4blhOSldTZ0twT1M4ZWtRTGYwSVVQNVVTWUZnV3RSblBXMUtsbGRxXzhxTkNGVmFiYm5yRWVaaGRhMGxWNFRhYlYyZ0NqSXlHV0JWLUQzdlN6YzlodC1iQi1wa3ljNWZwWElqcmhSYThHVU9WWVVJaDNvWmFPZndwT2U5UmlFRUVRSG9DekF1R3E5ai1sVWFaZUF3Mm13eG9TV3VLRVowX0FJNFdUdGZ6eVNoMnNqaG84RGNhblhRam9qRGM?oc=5"
      }
     ],
     "metric_ids": [],
@@ -8073,7 +8573,10 @@
      {
       "doc_id": "nse-106826253",
       "passage_id": "nse-106826253#p1",
-      "quote": "Shriram Finance Limited has informed the Exchange that Board of Directors at its meeting held on October 23, 2026, declared Interim Dividend of Rs. 6.50 per equity share."
+      "quote": "Shriram Finance Limited has informed the Exchange that Board of Directors at its meeting held on October 23, 2026, declared Interim Dividend of Rs. 6.50 per equity share.",
+      "start": 0,
+      "end": 169,
+      "url": "https://nsearchives.nseindia.in/corporate/Mathew_23102026143607_OutcomeofBoardMeetingOct23.pdf"
      }
     ],
     "metric_ids": [],
@@ -8181,7 +8684,10 @@
      {
       "doc_id": "nse-106875511",
       "passage_id": "nse-106875511#p2",
-      "quote": "Mr. S. Damodharan, CEO \u2013 API Business & Head \u2013 R&D Gx, a Senior Management Personnel of the Company, ceased to be in the services of the Company at the close of business hours on 30 November 2026"
+      "quote": "Mr. S. Damodharan, CEO \u2013 API Business & Head \u2013 R&D Gx, a Senior Management Personnel of the Company, ceased to be in the services of the Company at the close of business hours on 30 November 2026",
+      "start": 696,
+      "end": 891,
+      "url": "https://nsearchives.nseindia.in/corporate/SUNSEC_01122026154550_SEIntimationforresignationofSMP.pdf"
      }
     ],
     "metric_ids": [],
@@ -8198,7 +8704,10 @@
      {
       "doc_id": "rbi-64116",
       "passage_id": "rbi-64116#p1",
-      "quote": "the MPC voted to increase the policy repo rate under the liquidity adjustment facility (LAF) by 50 bps to 6.00 per cent."
+      "quote": "the MPC voted to increase the policy repo rate under the liquidity adjustment facility (LAF) by 50 bps to 6.00 per cent.",
+      "start": 447,
+      "end": 566,
+      "url": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64116"
      }
     ],
     "metric_ids": [],
@@ -8367,7 +8876,10 @@
      {
       "doc_id": "news-dfe86af43e87",
       "passage_id": "news-dfe86af43e87#p1",
-      "quote": "Jefferies has recommended buy rating on Fortis Healthcare, Tata Consumer Products, Start Health, and UPL Ltd with an upside potential of 21 per cent."
+      "quote": "Jefferies has recommended buy rating on Fortis Healthcare, Tata Consumer Products, Start Health, and UPL Ltd with an upside potential of 21 per cent.",
+      "start": 136,
+      "end": 284,
+      "url": "https://www.livemint.com/market/stock-market-news/top-4-stocks-to-buy-up-to-21-upside-jefferies-picks-fortis-tata-consumer-star-health-upl-check-price-targets-11796804666113.html"
      }
     ],
     "metric_ids": [],
@@ -8384,7 +8896,10 @@
      {
       "doc_id": "news-70330b696a3f",
       "passage_id": "news-70330b696a3f#p1",
-      "quote": "Tata Consumer Products gets partial relief in Rs 790 cr of tax adjustments"
+      "quote": "Tata Consumer Products gets partial relief in Rs 790 cr of tax adjustments",
+      "start": 0,
+      "end": 74,
+      "url": "https://news.google.com/rss/articles/CBMi7AFBVV95cUxNakNMczdXRkxuMFE5V2RpR25wcm93cndhaHNUeU9pdURXR0xTdGRxbVFpSER0TGdVUUNWNGdTZ2dJeFpwX0FYNTZNYXd2dDNwMnlfTVNNSjlQUkJEY2pIYWxrODNabldSY0ZMbDJVY09BVDhyamxuaUFPWl90TU9wQ0txekdMbEhjdjFRaldrcGJRYUxTTE10X1B6MmlGSG5uR0RFNVljVkxlR29pRU5QV1VUMlp2RlVTRnVlaUZ5SE1MMWxIeHZVSUFqS3NjQlJ4Q3pwbEZKa2g5Y043M0thY2FHTnpkXzFseW1SaNIB8gFBVV95cUxPcTl5X25uMzQyWl9DVFdxWUQyaXpDUTFpbG93bE0zS1g5Vlphb1hhWnJnTkk3ZVFTRUZkX2JTX3NxbkNPb0J2Wk1nZlFYa08xQ3psVFFMNVJvS2hOaloya1V3OWFZSF9taEswMkRnbjl0dkZaLU9BM2MzNHhMcUxBRkRodkd4YnlCa2duVXlDMmF5c0luc2oxdUxyajhQSDdEZmxXWEg5cWdLa2k4a1ZzazlMVERRV2U4dkc5SVhvcFR1SnpKXzJpQmhpVmNzcmNnT25INXhRZTU1VGlCUlN0SUhKVzFyWmpFQUdLNzZhRXVaZw?oc=5"
      }
     ],
     "metric_ids": [],
@@ -8440,7 +8955,10 @@
      {
       "doc_id": "rbi-64116",
       "passage_id": "rbi-64116#p1",
-      "quote": "the MPC voted to increase the policy repo rate under the liquidity adjustment facility (LAF) by 50 bps to 6.00 per cent."
+      "quote": "the MPC voted to increase the policy repo rate under the liquidity adjustment facility (LAF) by 50 bps to 6.00 per cent.",
+      "start": 447,
+      "end": 566,
+      "url": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64116"
      }
     ],
     "metric_ids": [],
@@ -8558,7 +9076,10 @@
      {
       "doc_id": "news-7bd293a4cbf4",
       "passage_id": "news-7bd293a4cbf4",
-      "quote": "Tata Steel's \u20b916,775 crore open offer for APL Apollo to begin on Jan 15"
+      "quote": "Tata Steel's \u20b916,775 crore open offer for APL Apollo to begin on Jan 15",
+      "start": null,
+      "end": null,
+      "url": null
      }
     ],
     "metric_ids": [],
@@ -8575,7 +9096,10 @@
      {
       "doc_id": "news-3b2bb0fa5241",
       "passage_id": "news-3b2bb0fa5241",
-      "quote": "Revised APL Apollo deal to raise Tata Steel debt, boost presence: Moody's"
+      "quote": "Revised APL Apollo deal to raise Tata Steel debt, boost presence: Moody's",
+      "start": null,
+      "end": null,
+      "url": null
      }
     ],
     "metric_ids": [],
@@ -8592,7 +9116,10 @@
      {
       "doc_id": "news-5b6b6552200f",
       "passage_id": "news-5b6b6552200f",
-      "quote": "Steel For Homes Just Got Cheaper: JSW, Tata Steel Slash TMT Rates"
+      "quote": "Steel For Homes Just Got Cheaper: JSW, Tata Steel Slash TMT Rates",
+      "start": null,
+      "end": null,
+      "url": null
      }
     ],
     "metric_ids": [],
@@ -8609,7 +9136,10 @@
      {
       "doc_id": "nse-106877062",
       "passage_id": "nse-106877062#p1",
-      "quote": "Mr. Sandeep Bhattacharya, Vice President - Financial Control & Business Analytics and Senior Management Personnel of Tata Steel Limited (\u2018Company\u2019) has tendered his resignation from the services of the Company, w.e.f. close of business hours on"
+      "quote": "Mr. Sandeep Bhattacharya, Vice President - Financial Control & Business Analytics and Senior Management Personnel of Tata Steel Limited (\u2018Company\u2019) has tendered his resignation from the services of the Company, w.e.f. close of business hours on",
+      "start": 286,
+      "end": 530,
+      "url": "https://nsearchives.nseindia.in/corporate/NIDHIFADNAVIS_02122026202628_BSENSE.pdf"
      }
     ],
     "metric_ids": [],
@@ -8737,7 +9267,10 @@
      {
       "doc_id": "news-55f4a004180a",
       "passage_id": "news-55f4a004180a#p1",
-      "quote": "The IT services major has partnered with Mistral to build Physics AI solutions for automotive engineering, with potential applications across multiple industrial sectors."
+      "quote": "The IT services major has partnered with Mistral to build Physics AI solutions for automotive engineering, with potential applications across multiple industrial sectors.",
+      "start": 83,
+      "end": 252,
+      "url": "https://www.thehindubusinessline.com/markets/stock-markets/tcs-shares-rise-over-1-as-company-expands-ai-capabilities-through-mistral-tie-up/article71790372.ece"
      }
     ],
     "metric_ids": [],
@@ -8754,7 +9287,10 @@
      {
       "doc_id": "news-a19c29c0103a",
       "passage_id": "news-a19c29c0103a#p1",
-      "quote": "India's Top 50 brands grow 10% to cross Rs. 12.67 lakh crore in value; TCS retains No. 1 spot"
+      "quote": "India's Top 50 brands grow 10% to cross Rs. 12.67 lakh crore in value; TCS retains No. 1 spot",
+      "start": 0,
+      "end": 93,
+      "url": "https://news.google.com/rss/articles/CBMiggJBVV95cUxQS0dDLUJuUEp1Z1luYU1MM0lKcDUxZWw5TWF5OWR2TnBNYjhCbUFkeHNpUl9PVV9TR1FaTlktVTRXTTJNRU5sOG5lMl9rdnJuZldncTZXNm5DNklzMW5lNlFxVURnMjlHZy1yYm1icWpJMU1TQVFhWVhoOC1VWUlQeWxLYV9lbTJtWmNBNG5CRk52dmsyZGhSbkFja3h1MmhZVTllckRtYTI0dDFZNnpMTXAxaHpScHh6VUkteWJwU0tDR19DelVpZlNCcGlkMm1vZ0lQdGxtNDFtUFBWd3Q3Tk03ZEdYRkJEZ3JBOWFtSGkxV2tmbEtLT2g2OTlvQXdHanfSAYcCQVVfeXFMUFIxLVpwdXdCRjlXMDhRVkdQNDl4RzdGVXktMk1naGhZd2IycHlRYXBhdU9xWmN5SmJYNU1qSTdpZkZacmVDVFRfVEV0RnJkYllrdllCSzRtanE3cV9oWUtUZHgyTmlHYkR3UFVVTWlSZy12UVFmTVdNRkhKNTFmZWVWRlJzb3RDSzhRWTczS1dwUkREU285U2o3YTdLTlRmVURkQmxnb0ZhblNmWDF4T29oWVZWbVJ5U2ZlOUFOZ2xEdlN0OEZwZHR2OW94VUFYaTBrVW1hQnNSWm5UQjI3T1diOFNJSzBiMDFobmxfLWk2WTBXSEttZGRQbDR4aW9Kc1g0MzNvLUk?oc=5"
      }
     ],
     "metric_ids": [],
@@ -8797,7 +9333,10 @@
      {
       "doc_id": "rbi-64116",
       "passage_id": "rbi-64116#p1",
-      "quote": "the MPC voted to increase the policy repo rate under the liquidity adjustment facility (LAF) by 50 bps to 6.00 per cent."
+      "quote": "the MPC voted to increase the policy repo rate under the liquidity adjustment facility (LAF) by 50 bps to 6.00 per cent.",
+      "start": 447,
+      "end": 566,
+      "url": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64116"
      }
     ],
     "metric_ids": [],
@@ -8827,7 +9366,10 @@
      {
       "doc_id": "news-55f4a004180a",
       "passage_id": "news-55f4a004180a#p1",
-      "quote": "TCS shares rise over 1% as company expands AI capabilities through Mistral tie-up"
+      "quote": "TCS shares rise over 1% as company expands AI capabilities through Mistral tie-up",
+      "start": 0,
+      "end": 81,
+      "url": "https://www.thehindubusinessline.com/markets/stock-markets/tcs-shares-rise-over-1-as-company-expands-ai-capabilities-through-mistral-tie-up/article71790372.ece"
      }
     ],
     "metric_ids": [],
@@ -8931,7 +9473,10 @@
      {
       "doc_id": "news-82bfeb2ec43c",
       "passage_id": "news-82bfeb2ec43c#p1",
-      "quote": "Tech Mahindra, Coforge hit new highs"
+      "quote": "Tech Mahindra, Coforge hit new highs",
+      "start": 37,
+      "end": 73,
+      "url": "https://news.google.com/rss/articles/CBMi0wFBVV95cUxNNnRMNDJvdHozNHlhMDdUSWRFN1JxeDJ0UGJneGJIRU5Hd3RJYWdLejBKd3cxWXlBQkMwWGdoSFJ1eUpZMkdXTFpsa2RtUkdLdzQ5UGZwbTRESTFkczFWWmJlSnlnc1d0WjF5UnFobWRBcy1tcHEzV183RlljNDFGV2RicVlqZEx0SkdQV2F3dkNCbG9qNmEtemEyOW1Icmw0R29ZR3l2VE9aZkliSHdSR2FudEl3Z2hTN3dNMWtVM3ZXb0llQ1ZET2hOR0hsVHVhekpN0gHYAUFVX3lxTE9zZWpoUUxoQmd0TXM0eTdqcDBVSHJvSVh0dHB0VUZXUGtLejJwbzlrVjk1Y2xPNUFMNExCR2JCa25DYjhVWTlQOHRGd2xaN2d3SVdpNHVXMTI5NHZWakxKalk3VV9OV1dma1pmcFpJR2tLaXlDaU1QUThRUE9iWHpqV3o3alBUUmE3cXlJcXpxVmh6YVBObkxPUWc5aWJHU09YQmwtVzc2dXBRR3pIckNYQ1RVWDJZN0cxNnVFZmUwT05tV0F1d3dQRFhJN3YxMk5LWFJrY1lFUA?oc=5"
      }
     ],
     "metric_ids": [],
@@ -8961,7 +9506,10 @@
      {
       "doc_id": "news-d15dd5c7ae6e",
       "passage_id": "news-d15dd5c7ae6e#p1",
-      "quote": "HSBC sees 17% upside, JPM, Nomura cite AI-led pricing risks"
+      "quote": "HSBC sees 17% upside, JPM, Nomura cite AI-led pricing risks",
+      "start": 27,
+      "end": 86,
+      "url": "https://news.google.com/rss/articles/CBMi1AFBVV95cUxPVEpBbjl5cEtQQUROZkN1bV93b2N0SWpQbnhjNzMxYkVObGo1eWtDS3FqRjlUbzJrd3R6VE8yRi1ZRTZveTBmbG5vQ09pMGtyc1l5WVlocno2Y2xqTmNRNWRaQkVKS29IcWRuQUMyaDFwQ2xkS1cxblk1NFdtS0Q4SGx0Z2N2b0tOcWhqamxLQXd4MjdBQXRQdXZ1ZlVzandta0g2cjNrU1dtNjNhSmVRaXFnU2ttempwaFMyWExsbmlVT3R1VXNVOWlVdzBFVDFNQkV6a9IB2gFBVV95cUxOSEFFS0pLSGRqZ2lzWjZZLWlHSXBZbERCV2lPcG5fTW9rbFU1NVk5VmdnZ2tPZXVHT3g5LUlvSTdGa0ZiTlI3eW9IRjcxdV9HMi1tbEFEM0JCUEZTajlldW16WG9Cc3BBOE1vVm5UMzZKcFltMEpHY2ktV3ZWN2lIZDlHOTE0Sy1Cd3Z2YllxYWNVTHc1Z3NEVTRuZHozWm1RMEpHOFIwWjFYanBBX3VBOTBHZnhLQXZPb3lSbTBPenVoVGh5SENfZ0o1ZGZDdXhNTEhxWFljTndTdw?oc=5"
      }
     ],
     "metric_ids": [],
@@ -8978,7 +9526,10 @@
      {
       "doc_id": "news-fec97b92e696",
       "passage_id": "news-fec97b92e696#p1",
-      "quote": "Tech Mahindra launches FDE unit, plans to deploy over 2,000 AI specialists"
+      "quote": "Tech Mahindra launches FDE unit, plans to deploy over 2,000 AI specialists",
+      "start": 0,
+      "end": 74,
+      "url": "https://news.google.com/rss/articles/CBMi4gFBVV95cUxQOGV6SEUyRTJRODU0QU0tNGVvTGZVTl9HZFRlMW9PbVlJQ29KZFFLb0dycElCX2pVamxTWXJDaWZzSGRlZXJ3SG82TXNuenY3aXA4XzRNWlh3VU5fRHV2bVRaZVJuQnNOdFZhaW9XOGJFVURjMXRaVDgzLVQyN3RPaW9acmVYQlVvemFzRzludU5SZWUxeXp5SzhVMjUyYzdmeG5QY1h6TGV4ZnQtZHBjMTB6QjhINVdhcTRxWW1pdlBhclk2Qm1vOE5RRWZvRENwUGVoSXVIS3VSQjhBNmU4bE1R0gHnAUFVX3lxTE0td2pVWmlQX0FRaFpGSF9reDlRMXYzbmZfbmh1YkZhemM3TXJmVk80ZUJVU2xabWZZUHVSTnBHOTg5V09QZnBOTkFCRzhRWVRRU2xka3FoNlVxakwzeVVGNDNIQnFYSV85YWg5dnVHZWtyQURXVGNYZ0ZJV3Z2OUt3eTRBbnphM28wcElvRHFlMlpUNGdkZ21oclVWUDFwckc0VTdWcTJicU9iYzNZLUNLd2VUVU1ia2RsLW9XVHZNc0NZRDVtN3RnWk1fNEFYcEdSdGNNT1JGaFFKWGV6R2l6WlZEMjIzTQ?oc=5"
      }
     ],
     "metric_ids": [],
@@ -8995,7 +9546,10 @@
      {
       "doc_id": "news-3477b77365ed",
       "passage_id": "news-3477b77365ed#p1",
-      "quote": "Tech Mahindra to deploy Google\u2019s Gemini AI across 50,000 employees"
+      "quote": "Tech Mahindra to deploy Google\u2019s Gemini AI across 50,000 employees",
+      "start": 0,
+      "end": 66,
+      "url": "https://news.google.com/rss/articles/CBMixgFBVV95cUxOdjlpbXR0ZjZNQ3g5MDNTR3pwV0c0amoxRWFYQ3YtLTI3b0ZYbk90c1ljRFNGUldScUZEQmhwbGk0X2tGSm5aMF9IdHFZT0R2dEtUQ1ctU2J4Y09mZG1jVExHVjF4Ty0ybXZ0Uk9yR21mQnBYUXpJRjVRekxWS3BzcWJaSjFjVG9VVVhYMDZhdWNUMk5LYVhOYTBDSklRWXBVeHAzT1c4bTBsSHNRRUdsUTM5c2VBYURUVkNNV2Y3YU1adlZsS2fSAcwBQVVfeXFMTnhDcXRBNnRVaV9wWlR5U2pzbkJqMGJ6LWNldmdMWktKOHZBUXZYWGRyNF85SElvWG5FTzBFZlNQNDB6b0hISEwzQ29hbm51dWpaWkcwTDY3TTRIbnhPMUZlZkhYTGZDZ0xqNUdfdXpteVZvUTZ2WWE4X2QyRU16LW56WlMwblNiVGMtdDlEQWtHY0d1MnExUHRjaU85czhia05rY0ZwbVliMnR4NTNXc0xhOGUwaFpyVHhNUGZlQklDRld4MDM0N3dIRFFf?oc=5"
      }
     ],
     "metric_ids": [],
@@ -9012,7 +9566,10 @@
      {
       "doc_id": "nse-106878431",
       "passage_id": "nse-106878431#p2",
-      "quote": "The appointed date of merger is 1 January 2027"
+      "quote": "The appointed date of merger is 1 January 2027",
+      "start": 890,
+      "end": 936,
+      "url": "https://nsearchives.nseindia.in/corporate/Apekshakhemka_04122026102548_Stock_Exchange_Intimation-03122026F_S.pdf"
      }
     ],
     "metric_ids": [],
@@ -9042,7 +9599,10 @@
      {
       "doc_id": "rbi-64116",
       "passage_id": "rbi-64116#p1",
-      "quote": "the MPC voted to increase the policy repo rate under the liquidity adjustment facility (LAF) by 50 bps to 6.00 per cent."
+      "quote": "the MPC voted to increase the policy repo rate under the liquidity adjustment facility (LAF) by 50 bps to 6.00 per cent.",
+      "start": 447,
+      "end": 566,
+      "url": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64116"
      }
     ],
     "metric_ids": [],
@@ -9177,12 +9737,18 @@
      {
       "doc_id": "nse-106868969",
       "passage_id": "nse-106868969#p1",
-      "quote": "Titan Company Limited has informed the Exchange about Credit Rating"
+      "quote": "Titan Company Limited has informed the Exchange about Credit Rating",
+      "start": 0,
+      "end": 67,
+      "url": "https://nsearchives.nseindia.in/corporate/TITAN_23112026164341_SEcreditrating23112026.pdf"
      },
      {
       "doc_id": "nse-106868969",
       "passage_id": "nse-106868969#p2",
-      "quote": "[ICRA]AAA (Stable), reaffirmed"
+      "quote": "[ICRA]AAA (Stable), reaffirmed",
+      "start": 655,
+      "end": 685,
+      "url": "https://nsearchives.nseindia.in/corporate/TITAN_23112026164341_SEcreditrating23112026.pdf"
      }
     ],
     "metric_ids": [],
@@ -9199,7 +9765,10 @@
      {
       "doc_id": "nse-106847532",
       "passage_id": "nse-106847532#p3",
-      "quote": "Mr. Noel N. Tata (DIN: 00024713) will retire from the office of Vice Chairman and Director of the Company with effect from 12th November 2026."
+      "quote": "Mr. Noel N. Tata (DIN: 00024713) will retire from the office of Vice Chairman and Director of the Company with effect from 12th November 2026.",
+      "start": 1189,
+      "end": 1330,
+      "url": "https://nsearchives.nseindia.in/corporate/TITAN_05112026165028_SEoutcomeQ227.pdf"
      }
     ],
     "metric_ids": [],
@@ -9216,7 +9785,10 @@
      {
       "doc_id": "rbi-64116",
       "passage_id": "rbi-64116#p1",
-      "quote": "the MPC voted to increase the policy repo rate under the liquidity adjustment facility (LAF) by 50 bps to 6.00 per cent."
+      "quote": "the MPC voted to increase the policy repo rate under the liquidity adjustment facility (LAF) by 50 bps to 6.00 per cent.",
+      "start": 447,
+      "end": 566,
+      "url": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64116"
      }
     ],
     "metric_ids": [],
@@ -9317,7 +9889,10 @@
      {
       "doc_id": "nse-106858871",
       "passage_id": "nse-106858871#p5",
-      "quote": "Consolidated: In Q2 FY27, TMPVL delivered revenues of \u20b996.9K Cr (+34%), EBITDA margin of 6.2% (+630 bps YoY) and EBIT margin of 1.1% (+790 bps YoY)."
+      "quote": "Consolidated: In Q2 FY27, TMPVL delivered revenues of \u20b996.9K Cr (+34%), EBITDA margin of 6.2% (+630 bps YoY) and EBIT margin of 1.1% (+790 bps YoY).",
+      "start": 2206,
+      "end": 2353,
+      "url": "https://nsearchives.nseindia.in/corporate/TATAMOTORSSJS_13112026161123_NSEBSEOutcome.pdf"
      }
     ],
     "metric_ids": [],
@@ -9334,7 +9909,10 @@
      {
       "doc_id": "nse-106858871",
       "passage_id": "nse-106858871#p5",
-      "quote": "Consolidated PBT (bei) stood at \u20b90.4K Cr. Exceptional items of \u20b96.7K Cr for Q2 FY27 primarily comprised of provision towards employee"
+      "quote": "Consolidated PBT (bei) stood at \u20b90.4K Cr. Exceptional items of \u20b96.7K Cr for Q2 FY27 primarily comprised of provision towards employee",
+      "start": 2640,
+      "end": 2773,
+      "url": "https://nsearchives.nseindia.in/corporate/TATAMOTORSSJS_13112026161123_NSEBSEOutcome.pdf"
      }
     ],
     "metric_ids": [],
@@ -9351,7 +9929,10 @@
      {
       "doc_id": "nse-106875360",
       "passage_id": "nse-106875360#p3",
-      "quote": "Mumbai, December 1, 2026: Tata Motors Passenger Vehicles Ltd. today announced sales of 62,158 units in November 2026, registering a growth of 5% over November 2025."
+      "quote": "Mumbai, December 1, 2026: Tata Motors Passenger Vehicles Ltd. today announced sales of 62,158 units in November 2026, registering a growth of 5% over November 2025.",
+      "start": 1602,
+      "end": 1765,
+      "url": "https://nsearchives.nseindia.in/corporate/TATAMOTORSSJS_01122026125935_NSEBSEINTIMATION.pdf"
      }
     ],
     "metric_ids": [],
@@ -9394,7 +9975,10 @@
      {
       "doc_id": "nse-106872506",
       "passage_id": "nse-106872506#p1",
-      "quote": "revision in credit rating of Tata Motors Passenger Vehicles Limited (formerly Tata Motors Limited) and its wholly owned subsidiaries issued by S&P Global Ratings vide its rating rationale dated"
+      "quote": "revision in credit rating of Tata Motors Passenger Vehicles Limited (formerly Tata Motors Limited) and its wholly owned subsidiaries issued by S&P Global Ratings vide its rating rationale dated",
+      "start": 309,
+      "end": 502,
+      "url": "https://nsearchives.nseindia.in/corporate/TATAMOTORSSJS_27112026112024_NSEBSECreditRating.pdf"
      }
     ],
     "metric_ids": [],
@@ -9496,7 +10080,10 @@
      {
       "doc_id": "nse-106862412",
       "passage_id": "nse-106862412#p1",
-      "quote": "CARE Ratings Limited has re-affirmed the credit rating (with enhanced limits) on the\nCommercial Papers"
+      "quote": "CARE Ratings Limited has re-affirmed the credit rating (with enhanced limits) on the\nCommercial Papers",
+      "start": 288,
+      "end": 390,
+      "url": "https://nsearchives.nseindia.in/corporate/TRENT_16112026170133_BSENSECARERATING161120260signed.pdf"
      }
     ],
     "metric_ids": [],
@@ -9513,7 +10100,10 @@
      {
       "doc_id": "nse-106834466",
       "passage_id": "nse-106834466#p3",
-      "quote": "Revenue from operations#\n5,788\n23%"
+      "quote": "Revenue from operations#\n5,788\n23%",
+      "start": 1226,
+      "end": 1260,
+      "url": "https://nsearchives.nseindia.in/corporate/TRENT_29102026162053_PressReleaseOct2026.pdf"
      }
     ],
     "metric_ids": [],
@@ -9530,7 +10120,10 @@
      {
       "doc_id": "nse-106834466",
       "passage_id": "nse-106834466#p3",
-      "quote": "Operating EBITDA\n791\n37%"
+      "quote": "Operating EBITDA\n791\n37%",
+      "start": 1272,
+      "end": 1296,
+      "url": "https://nsearchives.nseindia.in/corporate/TRENT_29102026162053_PressReleaseOct2026.pdf"
      }
     ],
     "metric_ids": [],
@@ -9547,7 +10140,10 @@
      {
       "doc_id": "nse-106826976",
       "passage_id": "nse-106826976#p1",
-      "quote": "in relation to the proposed divestment of its entire shareholding (100%) in its wholly owned subsidiary, Netria Property Holdings Limited."
+      "quote": "in relation to the proposed divestment of its entire shareholding (100%) in its wholly owned subsidiary, Netria Property Holdings Limited.",
+      "start": 352,
+      "end": 489,
+      "url": "https://nsearchives.nseindia.in/corporate/TRENT_23102026194710_Reg30DivestmentofstepdownsubsidiaryofNahar.pdf"
      }
     ],
     "metric_ids": [],
@@ -9674,7 +10270,10 @@
      {
       "doc_id": "nse-106877869",
       "passage_id": "nse-106877869#p1",
-      "quote": "A material price movement (\u2018MPM\u2019) was observed in the Company\u2019s share price on Thursday, 3rd December, 2026. There was however no event / information in the mainstream media, including any impending announcement which could have triggered the MPM and the same appears to be purely market driven."
+      "quote": "A material price movement (\u2018MPM\u2019) was observed in the Company\u2019s share price on Thursday, 3rd December, 2026. There was however no event / information in the mainstream media, including any impending announcement which could have triggered the MPM and the same appears to be purely market driven.",
+      "start": 212,
+      "end": 506,
+      "url": "https://nsearchives.nseindia.in/corporate/ULTRACEMCO_03122026173833_SE03122026.pdf"
      }
     ],
     "metric_ids": [],
@@ -9691,7 +10290,10 @@
      {
       "doc_id": "nse-106864024",
       "passage_id": "nse-106864024#p3",
-      "quote": "Fitch Ratings has affirmed India-based UltraTech Cement Limited's Long-Term Foreign- and Local-Currency Issuer Default Ratings (IDRs) at 'BBB-'. The Outlook is Stable."
+      "quote": "Fitch Ratings has affirmed India-based UltraTech Cement Limited's Long-Term Foreign- and Local-Currency Issuer Default Ratings (IDRs) at 'BBB-'. The Outlook is Stable.",
+      "start": 1209,
+      "end": 1375,
+      "url": "https://nsearchives.nseindia.in/corporate/ULTRACEMCO1_17112026184410_Credit_Rating_SE_Letter.pdf"
      }
     ],
     "metric_ids": [],
@@ -9708,7 +10310,10 @@
      {
       "doc_id": "nse-106882737",
       "passage_id": "nse-106882737#p3",
-      "quote": "Order in Original passed confirming partial demand proposed in Show Cause Notice."
+      "quote": "Order in Original passed confirming partial demand proposed in Show Cause Notice.",
+      "start": 1540,
+      "end": 1620,
+      "url": "https://nsearchives.nseindia.in/corporate/ULTRACEMCO1_09122026171818_SE_Letter.pdf"
      }
     ],
     "metric_ids": [],
@@ -9725,7 +10330,10 @@
      {
       "doc_id": "news-87c2542c32e9",
       "passage_id": "news-87c2542c32e9#p1",
-      "quote": "UltraTech to Dalmia Bharat: CLSA sees upto 35% upside in 3 cement stocks after price hikes"
+      "quote": "UltraTech to Dalmia Bharat: CLSA sees upto 35% upside in 3 cement stocks after price hikes",
+      "start": 0,
+      "end": 90,
+      "url": "https://news.google.com/rss/articles/CBMi0wFBVV95cUxQekR2Nm1GZlp1dTFDRmVwNmloRnU0U1hOTnRIMDloZ2pLX3Fybjdvd2NWaExRMXBCMW9SMkQ3dVVsekkzbXJjNEJQQk5XMTdVZjRhRmhsT0liV0o3ak5ubGpZT2dhYjZSVXJDLUcwczBTZ19lSW9xWTh0U3ZfajU3eHppQ3dJZmR5eld5VGo5UndkaVBHbTNpdWVUemtobUJiaWQ1WGJwdGZKV1ZiaDVXTXhpYVM5Yml2a0lWWmFfaXZPVW9NR0tCazNCNVRWWVluZzhR0gHaAUFVX3lxTE94bjRmemNpZUZsUGFVemdpb3ZwMm1UM01XQmlzaTNrMS04Yi1URDlXWE5IRkNZNGI1OU9vR2hBX3BieFgwb1B2Z2pfekE4X2FBUEs4SE9nTnlYNk8ydmt2MGRhd19tOU5sNDZjUHVpZER4RFg2TVNIY2Z2TWxlS1ZCMTVibHluMWdWaUxVLWVGc3JGTkozTkZmQnZXUW51YTRxY0J1Qlk0ZUhuYTlXQ1hIRzJjUlN4cW9RMFM5YWlMdjAwWlg5cUEtdW1wdm52M3U3c08xUzZPME5R?oc=5"
      }
     ],
     "metric_ids": [],
@@ -9742,7 +10350,10 @@
      {
       "doc_id": "news-79664ccbd665",
       "passage_id": "news-79664ccbd665#p1",
-      "quote": "Ambuja Cements, UltraTech Cement, JK Cement Among Nirmal Bang's Top Cement Picks After Q2 Results; Check Target Prices"
+      "quote": "Ambuja Cements, UltraTech Cement, JK Cement Among Nirmal Bang's Top Cement Picks After Q2 Results; Check Target Prices",
+      "start": 0,
+      "end": 118,
+      "url": "https://news.google.com/rss/articles/CBMi-AFBVV95cUxPc2l3OFRFQ042cGVnY3BrWnJUN3lhaUR5cnRLRUNCdDFpbTJJMlNyc1lWTTdPeDRqUTZpc25ackl3Smt6c0dXTmxYNno5VHNjVDlZbnBaV25GTkw1RHZpaldhLTk0WlJ3cXJndFBicmhtVHM4U3JPWk5jVmJHUFFQRGU3b0VYMkhIc0V3NGJWYmhXMGxNQkRJbzFLb2JJMzRTYXhubjEwV2lkMXByM3VBYjFwN09HbmVoakl6X3QxMTNDSEYwb3FadjJuaExQeElWVEJrRGZzVlRqakVtU3hTd0FSSDgzUEViWlBfMVRvVE4tT1VXSVRoeQ?oc=5"
      }
     ],
     "metric_ids": [],
