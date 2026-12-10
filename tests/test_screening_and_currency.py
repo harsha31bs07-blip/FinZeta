@@ -221,3 +221,12 @@ def test_base64_checks_decoded_instructions_once():
 )
 def test_ordinary_news_wording_is_not_an_injection(text):
     assert guard.injection_reasons(text) == []
+
+
+def test_a_dollar_figure_does_not_match_a_rupee_amount_of_the_same_size():
+    quote = "Net profit was ₹200 crore."
+    doc = Document(doc_id="profit", company="S01", kind=Kind.RESULT, date=market().docs[0].date, text=quote)
+    store = Store([doc])
+    citation = Citation(doc_id=doc.doc_id, passage_id=store.by_doc[doc.doc_id][0], quote=quote)
+    claim = Claim(company="S01", text="Net profit was $2 billion.", citations=[citation])
+    assert not check_claim(claim, store, guard.screen([doc])).verified

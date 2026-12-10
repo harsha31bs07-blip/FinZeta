@@ -137,6 +137,7 @@ class Desk:
         self._revisions: dict[str, int] = {}
         self._attempt = 0
         self.pending_refreshes = 0
+        self._refreshing: set[str] = set()  # companies a background refresh is still working on
         self.weights = pd.Series(dtype=float)
         self._explanation_weights = pd.Series(dtype=float)
         self.portfolio: dict = {}
@@ -617,6 +618,7 @@ class Desk:
         if info["live"] is not None and not info["live"].get("error"):
             new = {d.doc_id: d for d in fetched if d.doc_id not in self.store.docs}
             info["live"]["new_official_items"] = len(new)
+            info["live"]["unread_attachments"] = sum("pdf_error" in d.meta for d in fetched)
             for d in new.values():
                 injections[d.doc_id] = guard.injection_reasons(d.title + "\n" + d.text)
             fresh = [d for d in new.values() if not injections[d.doc_id]]
@@ -681,8 +683,10 @@ class Desk:
             if record.company not in (None, company):
                 continue
             result = self.results.get(company)
-            if result and not result.error and result.evidence_key == key and self._current(result):
-                continue
+            if company in self._refreshing or (
+                result and not result.error and result.evidence_key == key and self._current(result)
+            ):
+                continue  # up to date, or a background refresh is already analysing it
             if any(d.doc_id == doc_id for d, _ in self._evidence(company)[0]):
                 pending.append(company)
         return pending
@@ -752,6 +756,10 @@ class Desk:
             return s.status.value, [f"verified against new official document {check['verified_by']}"]
         if s.status == DocStatus.UNVERIFIED and check["live"] and check["live"].get("error"):
             return s.status.value, ["source unreachable", *s.reasons]
+        if s.status == DocStatus.UNVERIFIED and check["live"] and check["live"].get("unread_attachments"):
+            n = check["live"]["unread_attachments"]
+            note = f"{n} filing attachment(s) could not be read, so the live check is incomplete"
+            return s.status.value, [note, *s.reasons]
         if doc.kind == Kind.SOCIAL and s.status == DocStatus.ACCEPTED:
             return "noted", ["social posts are sentiment only and never enter the evidence"]
         return s.status.value, s.reasons
@@ -843,10 +851,12 @@ class Desk:
         """Refresh the companies beyond LIVE_FULL in a background thread."""
         with self.lock:
             self.pending_refreshes += 1
+            self._refreshing.update(later)
             try:
                 threading.Thread(target=self._refresh, args=(later,), daemon=True).start()
             except Exception:
                 self.pending_refreshes -= 1
+                self._refreshing.difference_update(later)
                 raise
 
     def add_item(self, doc: Document, emit: Callable[[str], None] = print) -> dict:
@@ -937,6 +947,7 @@ class Desk:
         finally:
             with self.lock:
                 self.pending_refreshes -= 1
+                self._refreshing.difference_update(names)
 
     # ---------- outputs ----------
     def write_outputs(self, out: str | Path) -> None:

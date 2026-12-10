@@ -725,7 +725,7 @@ function renderFeedResult(r) {
     r.duplicate_of ? `Already in the feed as ${r.duplicate_of}: showing its earlier result; nothing changes.` : "";
   const outcome = duplicate ? "duplicate" : status === "unverified" && r.scenario ? "scenario only" : status;
   const hasIndic = Boolean(FEED_INDIC.hi[outcome]);
-  const english = duplicate || (v.already_reflected ? `Already reflected in ${record}.` : v.official_date
+  const english = r.error || duplicate || (v.already_reflected ? `Already reflected in ${record}.` : v.official_date
     ? `Verified · ${v.official_date} · ${v.official_title}` : `${status}${reasons.length ? ": " + reasons.join("; ") : ""}`);
   const diff = $("#diff");
   diff.innerHTML = verdict(r, v, status, reasons, duplicate) +

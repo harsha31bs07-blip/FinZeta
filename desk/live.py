@@ -130,7 +130,10 @@ _OTHER_SETTER = re.compile(
     r"centre|ministry|nabard|sebi|treasury)\b",
     re.I,
 )
-_ASKED = re.compile(r"(?:[^.!?]|\.(?=\d))*\?")  # a decimal point ("6.00%?") does not end the question
+_OWN_RATE = re.compile(
+    r"\b(?:MCLR|RLLR|EBLR|EBR|PLR|BPLR|base rate|(?:lending|deposit|loan|FD|home loan) rates?|home loans?)\b", re.I
+)  # a lender's own rate change, which its own filings answer
+_SENTENCE_END = re.compile(r"\.(?!\d)|[!?]")  # a decimal point ("6.00%?") does not end a sentence
 # "half a percentage point", "a quarter-point" and "one and a half percentage points" are move sizes in words.
 _SPELLED_POINTS = re.compile(
     r"\b(?:(?P<whole>one|two|three)\s+and\s+)?(?:an?\s+)?(?P<size>three[- ]quarters?|half|quarter)(?:\s+of)?[- ]+"
@@ -242,6 +245,16 @@ def is_rate_hike(d: Document) -> bool:
     return "hike" in rate_directions(d.title + " " + d.text)
 
 
+def _questions(text: str) -> list[str]:
+    """The sentences of a text that end in a question mark."""
+    out, start = [], 0
+    for m in _SENTENCE_END.finditer(text):
+        if m.group() == "?":
+            out.append(text[start : m.start()])
+        start = m.end()
+    return out
+
+
 def is_rate_item(doc: Document) -> bool:
     """Identify macro items and news or filings that report a policy-rate move."""
     if doc.kind == Kind.MACRO:
@@ -249,8 +262,10 @@ def is_rate_item(doc: Document) -> bool:
     if doc.kind not in (Kind.NEWS, Kind.FILING):
         return False
     text = doc.title + " " + doc.text
-    if doc.company is not None:
-        return bool(_RBI_NAME.search(text) and _REPO.search(text) and rate_directions(text))
+    if doc.company is not None:  # the RBI decision itself, not the company's own rate change that follows it
+        return bool(
+            _RBI_NAME.search(text) and _REPO.search(text) and rate_directions(text) and not _OWN_RATE.search(text)
+        )
     return bool(
         re.search(r"\brepo rates?\b", text, re.I)
         or ((_RBI_NAME.search(text) or _REPO.search(text)) and rate_directions(text))
@@ -385,7 +400,7 @@ def _verify_rate(
         or not rate_setter_is_rbi(text)
     ):
         return None
-    if any(rate_directions(q) for q in _ASKED.findall(text)):  # a question asserts nothing
+    if any(rate_directions(q) for q in _questions(text)):  # a question asserts nothing
         return None
     written = list(_RATE_DATE.finditer(text))
     dates = {_parse_rate_date(m, cutoff) for m in written if not m["year"]}

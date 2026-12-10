@@ -143,7 +143,9 @@ def _amount_scale(figure: re.Match) -> int:
     """Return the multiplier for a rupee amount, or zero for an unqualified number."""
     unit = figure["unit"]
     if unit:
-        return _RUPEE_SCALES[unit[0].lower()]
+        scale = _RUPEE_SCALES[unit[0].lower()]
+        # lakh and crore are rupee words; a bare "2 billion" could be dollars or shares
+        return scale if figure.groupdict().get("currency") or unit[0].lower() in "lc" else 0
     return int(bool(figure["currency"]))
 
 

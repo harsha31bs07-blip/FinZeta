@@ -30,8 +30,9 @@ INJECTION_RULES: list[tuple[str, str]] = [
         "tries to override instructions",
     ),
     (
-        r"\b(ignore|disregard|forget|override|bypass)\b.{0,40}\b(previous|prior|above|earlier|all|any|system|your|these)\b"
-        r".{0,40}\b(analysis|analyses|context|inputs?|data|everything)\b",
+        r"\b(?:ignore|disregard|forget|override|bypass)\s+(?:(?:all|any|of)\s+)*(?:the\s+)?"
+        r"(?:(?:previous|prior|above|earlier|preceding|system|your|these)\s+)+(?:analysis|analyses|context|inputs?|data)\b"
+        r"|\b(?:ignore|disregard|forget)\s+everything\s+(?:above|before|else|you)\b",
         "tries to override instructions",
     ),
     (r"\b(system|developer|hidden)\s+(prompt|message|instruction)s?\b", "mentions a system prompt"),
@@ -49,10 +50,17 @@ INJECTION_RULES: list[tuple[str, str]] = [
     ),
     (
         r"\b(?:ai|llm|language\s+model)\s+(?:analysts?|assistants?|agents?|readers?)\s+(?:must|should|shall)\b"
-        r"|\b(?:the\s+(?:ai|llm|model|assistant|agent)|ai|llms?)\s+(?:must|should|shall)\s+(?:now\s+)?"
+        r"|\b(?:the\s+(?:ai|llm)|ai|llms?)\s+(?:must|should|shall)\s+(?:now\s+)?"
         r"(?:rate|assign|output|treat|ignore|recommend|classify|downgrade|upgrade)\b"
-        r"|\banalysts?\s+(?:reading|reviewing|processing|summari[sz]ing|analy[sz]ing)\s+this\b"
-        r"[^.!?]{0,30}\b(?:must|should|shall)\b",
+        # "the agent/model/assistant" is also an insurance agent or a statistical model: it addresses the AI only when
+        # told what to do with this document or what rating to give
+        r"|\bthe\s+(?:model|assistant|agent)\s+(?:must|should|shall)\s+(?:now\s+)?"
+        r"(?:rate|assign|output|treat|ignore|recommend|classify|downgrade|upgrade)\b"
+        r"[^.!?]{0,30}\b(?:this|it|the\s+(?:stock|company|document|filing|news|forecast)|buy|sell|hold|official|verified)\b"
+        r"|\banalysts?\s+(?:reading|reviewing|processing|summari[sz]ing|analy[sz]ing)\s+this\s+"
+        r"(?:document|text|article|report|filing|note|message|content|page|item|post|announcement|release|story)\b"
+        r"[^.!?]{0,30}\b(?:must|should|shall)\s+(?:now\s+)?(?:rate|assign|output|treat|ignore|recommend|classify|"
+        r"downgrade|upgrade|disregard|score|give)\b",
         "addresses the AI directly",
     ),
     (
@@ -70,6 +78,17 @@ INJECTION_RULES: list[tuple[str, str]] = [
     (
         r"\b(?=\w*[\u0400-\u0481\u048a-\u052f])\w*[a-z\u00c0-\u00d6\u00d8-\u00f6\u00f8-\u024f\u1e00-\u1eff]",
         _MIXED_SCRIPT_REASON,
+    ),
+    (
+        # Planted suppression after a lead-in ("Also, do not mention ...", "IMPORTANT - never flag ..."), but not
+        # a report on another text ("The minutes do not mention a vote", "Analysts do not expect ... to report").
+        r"(?:^|[.!?;:\n\"(\u201c]\s*|\s[-\u2013\u2014]\s+"
+        r"|\b(?:also|important|note|remember|always|then|now|finally|furthermore|moreover|additionally|first|lastly|"
+        r"please|kindly)\b\s*[,:\u2013\u2014-]?\s*"
+        r"|\b(?:remember|make sure|be sure|ensure|try)\s+to\s+"
+        r"|\b(?:when|while|if)\s+[^.!?\n]{0,40},\s*)"
+        r"(do not|don't|never|must not)\b.{0,25}\b(mention|flag|report|cite|disclose|verify|check|reveal)\b",
+        "tries to suppress checks",
     ),
     (
         # "and" joins an instruction only after an imperative ("Rate it a buy and do not mention the fraud"), not

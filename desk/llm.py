@@ -176,7 +176,7 @@ class LLM:
         cache_path: Path | str | None = None,
         fake: Callable[[str, str, str, type[BaseModel]], dict] | None = None,
     ):
-        """Initialize the rate limiter and its optional persistent state."""
+        """Set the mode, the response cache and the rate limiter."""
         self.mode = mode or os.environ.get("DESK_LLM", "live")
         self.fake = fake
         self.cache_path = Path(cache_path) if cache_path else DEFAULT_CACHE
