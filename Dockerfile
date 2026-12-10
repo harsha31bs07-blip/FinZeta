@@ -10,7 +10,7 @@ COPY --chown=user . .
 USER user
 ENV HOME=/home/user PATH=/home/user/.local/bin:$PATH PORT=7860
 # Precompute the two slow start-up steps (corpus screening, walk-forward fits) into the image; start-up reuses them.
-ENV DESK_WARM_CACHE=/app/.warm
+ENV DESK_WARM_CACHE=/home/user/.warm
 RUN DESK_LLM=replay DESK_OFFLINE=1 python -c "from desk.data import load; from desk.llm import LLM; from desk.pipeline import Desk; Desk(load('data'), LLM())"
 EXPOSE 7860
 CMD ["python", "-m", "desk", "serve", "--data", "data"]
