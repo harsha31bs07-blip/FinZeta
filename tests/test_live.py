@@ -1,13 +1,14 @@
 """Verify-first for items typed into the live feed (what a judge does at the Market Shock round)."""
 
 import datetime as dt
+from dataclasses import replace
 
 import pytest
 
 from desk.live import is_rate_item, verify_official
 from desk.llm import LLM
 from desk.pipeline import Desk
-from desk.schemas import Document, Kind
+from desk.schemas import Citation, Claim, Document, Kind
 
 from .synthetic import fake_llm, market
 
@@ -81,8 +82,14 @@ def test_unverified_rate_hike_is_a_what_if_not_an_update(desk):
 
 
 def test_rate_hike_on_file_is_already_reflected(desk):
-    before = state(desk)
+    before, calls = state(desk), desk.llm.usage["calls"]
     out = desk.add_item(typed(desk, "T-HIKE", Kind.MACRO, "RBI raises repo rate by 50 bps to 6.00%."), emit=nothing)
+    ref = out["reflected"]
+    assert (ref["doc_id"], ref["direction"], ref["bps"], ref["rate"]) == ("RBI-1", "hike", 50.0, 6.0)
+    assert isinstance(ref["cited_by_count"], int) and 0 <= ref["cited_by_count"] <= ref["companies"] == len(
+        desk.results
+    )
+    assert len(ref["top"]) <= 5 and desk.llm.usage["calls"] == calls
     assert out["verification"]["verified_by"] == "RBI-1" and out["status"] == "already reflected"
     assert out["verification"]["quote"] == "The MPC voted to increase the policy repo rate by 50 bps to 6.00 per cent."
     assert out["reasons"] == ["already reflected in RBI-1"]
@@ -158,6 +165,28 @@ def test_headline_news_of_the_real_hike_is_already_reflected(desk):
     assert out["verification"]["unchecked"] == ["4-2"] and out["re_analysed"] == [] and out["what_if"] is None
     assert any(line.startswith("not checked against the record: 4-2") for line in lines)
     assert state(desk) == before
+
+
+def test_reflection_counts_only_verified_claims_that_cite_the_record(desk, monkeypatch):
+    claim = Claim(
+        claim_id="S03:X1",
+        company="S03",
+        text="Rates are up.",
+        citations=[Citation(doc_id="RBI-1", passage_id="RBI-1#p1", quote="The MPC voted")],
+        verified=True,
+    )
+
+    def only_s03(claims):
+        for company, r in list(desk.results.items()):
+            monkeypatch.setitem(desk.results, company, replace(r, claims=claims if company == "S03" else []))
+
+    only_s03([claim])
+    ref = desk._reflection("RBI-1")
+    assert ref["cited_by_count"] == 1 and [t["company"] for t in ref["top"]] == ["S03"]
+    assert ref["top"][0]["claim_id"] == "S03:X1" and ref["top"][0]["sector"] == "IT"
+    only_s03([claim.model_copy(update={"verified": False})])
+    assert desk._reflection("RBI-1")["cited_by_count"] == 0
+    assert desk._reflection("missing") is None
 
 
 def test_hike_record_does_not_verify_an_allegation_riding_along(desk):

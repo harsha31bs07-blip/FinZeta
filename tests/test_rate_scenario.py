@@ -70,6 +70,8 @@ def test_unverified_rate_moves_in_scenario_only(desk, direction, bp, sign):
     assert (s["direction"], s["bp"], s["events"]) == (direction, bp, 1)
     bank = next(c for c in s["companies"] if c["company"] == "S01")
     assert bank["before"] == 0.55 and sign * (bank["after"] - bank["before"]) > 0
+    assert bank["sector"] == "Banks" and sign * bank["sector_reaction"] > 0
+    assert all(c["sector"] == str(desk.m.sector[c["company"]]) for c in s["companies"])
     deltas = [abs(c["after"] - c["before"]) for c in s["companies"]]
     assert deltas == sorted(deltas, reverse=True)
     assert any(c["weight_before"] != c["weight_after"] for c in s["companies"])
@@ -150,7 +152,7 @@ def test_scenario_ui_uses_accessible_table_and_announcement():
     static = Path(__file__).resolve().parents[1] / "desk" / "static"
     js, html = ((static / name).read_text(encoding="utf-8") for name in ("app.js", "index.html"))
     block = js.split("function renderScenario(")[1].split('$("#feed-form").onsubmit')[0]
-    assert "Scenario only: not applied" in block and "The official portfolio waits for an official record." in block
+    assert "scenario only, not applied" in block and "The official portfolio waits for an official record." in block
     assert 'class="table-scroll" role="region" aria-labelledby="h-scenario" tabindex="0"' in block
     assert "<caption>" in block and 'scope="col"' in block and 'scope="row"' in block
     assert "toFixed(1)" in block and "s.events === 1" in block and "slice(0, 8)" in block

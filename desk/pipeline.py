@@ -375,6 +375,47 @@ class Desk:
                 dates.add(record.date)
         return portfolio.rate_sensitivity(self.close, self.m.sector, self.idx, sorted(dates))
 
+    def _reflection(self, doc_id: str) -> dict | None:
+        """Where a stored RBI decision already sits in the book: read-only, no analysis and no model call."""
+        record = self.store.docs.get(doc_id)
+        decision = repo_decision(record) if record else None
+        if decision is None:
+            return None
+        sector = self.m.sector
+        with self.lock:
+            cites = {}
+            for company, r in self.results.items():
+                claim = next((x for x in r.claims if x.verified and any(c.doc_id == doc_id for c in x.citations)), None)
+                if claim:
+                    cites[company] = claim
+            reaction = {c: self.rate_sens.get(str(sector.get(c, ""))) for c in cites}
+            top = sorted(cites, key=lambda c: (-abs(reaction[c] or 0.0), c))[:5]
+            stress = next(
+                (s for s in self.portfolio.get("stress", []) if s["scenario"] == f"RBI rate {decision.direction}"), None
+            )
+            return {
+                "doc_id": doc_id,
+                "date": decision.date.isoformat(),
+                "direction": decision.direction,
+                "bps": decision.bps,
+                "rate": decision.rate,
+                "cited_by_count": len(cites),
+                "companies": len(self.results),
+                "top": [
+                    {
+                        "company": c,
+                        "sector": str(sector.get(c, "")),
+                        "sector_reaction": reaction[c],
+                        "p_final": self.results[c].forecast.p_final,
+                        "weight": float(self.weights.get(c, 0.0)),
+                        "claim_id": cites[c].claim_id,
+                        "claim": cites[c].text,
+                    }
+                    for c in top
+                ],
+                "stress": stress,
+            }
+
     def _rate_scenario(
         self,
         direction: str,
@@ -398,9 +439,12 @@ class Desk:
         for company in p.index:
             w0, w1 = float(weights.get(company, 0.0)), float(scenario_weights.get(company, 0.0))
             if after[company] != p[company] or w0 != w1:
+                name = str(sector.get(company, ""))
                 movers.append(
                     {
                         "company": company,
+                        "sector": name,
+                        "sector_reaction": reaction.get(name),
                         "before": float(p[company]),
                         "after": float(after[company]),
                         "weight_before": w0,
@@ -696,6 +740,8 @@ class Desk:
             else None,
             **scenario_fields,
         }
+        if check.get("already_reflected"):
+            entry["reflected"] = self._reflection(check["verified_by"])
         if failures:
             entry["pending_note"] = (
                 f"Verified. New forecast pending: the research agents could not run ({', '.join(failures)})."

@@ -155,6 +155,14 @@ def test_generated_markup():
     assert 'tabindex="0" data-c' not in JS and "onkeydown" not in JS
 
 
+def test_result_panels_explain_themselves():
+    scenario = JS.split("function renderScenario", 1)[1].split('$("#feed-form").onsubmit', 1)[0]
+    assert "<details" in scenario and "How this is computed" in scenario and "If RBI confirms this" in scenario
+    assert "renderScenario(r.scenario, r.status, v)" in JS
+    reflected = JS.split("function renderReflected", 1)[1].split("function renderScenario", 1)[0]
+    assert "<caption" in reflected and 'scope="col"' in reflected and "renderReflected(r.reflected)" in JS
+
+
 def test_only_latest_company_request_updates_panel():
     company = JS.split("async function openCompany", 1)[1].split("async function showClaim", 1)[0]
     guard = "if (request !== companyRequest) return;"
