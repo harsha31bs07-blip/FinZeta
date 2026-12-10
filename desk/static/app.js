@@ -639,6 +639,7 @@ function verdict(r, v, status, reasons, duplicate) {
       <p class="stamp">${esc(stamp)}</p>
       ${duplicate && !r.duplicate ? `<p class="sub">${esc(duplicate)}</p>` : ""}
       <p class="why">${esc(detail)}</p>${signals}
+      ${v.unchecked?.length ? `<p class="sub">Not checked against the record: ${esc(v.unchecked.join("; "))}. The decision itself was.</p>` : ""}
       <p class="impact"><b>Book impact</b> · ${esc(impact)}</p>`;
 }
 

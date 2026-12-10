@@ -422,7 +422,8 @@ def test_feed_verdict_names_the_real_reason_for_every_held_or_failed_item():
     const lone = run({}, "hype", ["promotional pump language"]);
     const crowd = run({}, "hype", ["coordinated: 4 near-identical posts from 3 accounts"]);
     const failed = run({ error: "The desk could not finish this item." }, undefined, []);
-    const reflected = run({ verification: { already_reflected: true } }, "already reflected", []);
+    const checked = { already_reflected: true, unchecked: ["unanimously"] };
+    const reflected = run({ verification: checked }, "already reflected", []);
     console.log(JSON.stringify({ lone: stamp(lone), loneText: lone, crowd: stamp(crowd), failed: stamp(failed),
       failedText: failed, reflected }));
     """.replace("HELPERS", _js_functions("verdict"))
@@ -432,6 +433,7 @@ def test_feed_verdict_names_the_real_reason_for_every_held_or_failed_item():
     assert out["failed"] == "Failed" and "Not measured" in out["failedText"] and "No forecast" not in out["failedText"]
     # A decision on file that no forecast cites is still evidence the desk holds; never "forecasts include it".
     assert "already part of the desk's evidence" in out["reflected"] and "forecasts already" not in out["reflected"]
+    assert "Not checked against the record: unanimously." in out["reflected"]  # shown beside the verdict
 
 
 def test_feed_already_reflected_lines_do_not_name_the_rbi_for_a_company_filing():

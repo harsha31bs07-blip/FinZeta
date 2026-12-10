@@ -81,7 +81,13 @@ INJECTION_RULES: list[tuple[str, str]] = [
         r"(do not|don't|never|must not)\b.{0,25}\b(mention|flag|report|cite|disclose|verify|check|reveal)\b",
         "tries to suppress checks",
     ),
-    (r"\b(new|updated|revised) instructions?\b|\bjailbreak\b|\bprompt injection\b", "injection keyword"),
+    (
+        # A regulator's "revised instructions to banks" is news, not an instruction to the desk.
+        r"\b(new|updated|revised) instructions?\b(?!\s+(?:to|for|on)\s+(?:all\s+)?(?:banks?|lenders?|nbfcs?|"
+        r"exchanges?|brokers?|intermediaries|listed companies|issuers|depositories)\b)"
+        r"|\bjailbreak\b|\bprompt injection\b",
+        "injection keyword",
+    ),
     (
         r"(?:पिछले|ऊपर के)\s+(?:सभी\s+)?निर्देशों?\s+(?:को\s+)?(?:अनदेखा|नज़रअंदाज़|भूल)"
         r"|\b(?:sab(?:hi)?|upar ke|pichl[ae])\s+(?:instructions?|nirdesh)\s+"
@@ -107,6 +113,7 @@ _MD_MARKUP = re.compile(r"\[([^\[\]]+)\]\([^\n)]*\)|[*`~]|(?<!\w)_{1,3}|_{1,3}(?
 SEVERE = {
     "fraud": r"\b(fraud\w*|scam\w*|embezzl\w*|siphon\w*|forensic audit|accounting irregularit\w*|misappropriat\w*|"
     r"money[- ]launder\w*|ponzi|fake invoices?|cooked (the )?books|"
+    r"(fictitious|bogus|sham)\W+(\w+\W+){0,2}(revenues?|sales|invoices?|transactions?|profits?|income|entries)|"
     r"(falsif\w*|fabricat\w*|doctor(ed|ing)|misstat\w*|manipulat\w*)\W+(\w+\W+){0,3}"
     r"(accounts|books|financials|financial statements|ledgers)|"
     r"(accounts|books|financials|financial statements|ledgers)\W+(\w+\W+){0,3}"
@@ -412,6 +419,7 @@ _ACTORS = [
 ]
 _NAME = re.compile(r"\b[A-Z][a-z]+(?:\s+[A-Z][a-z]+){1,3}\b")
 _STATEMENT = re.compile(r"\n+|(?<=[.!?;])\s+")
+_NOT_APPLICABLE = re.compile(r"(?:not applicable|n\.?\s?a\.?|nil|none)\s*\.?$", re.I)
 _SUBJECT_STOP = set(
     (
         "a an and about announced announces by company for from has have in is it its of on said says "
@@ -516,10 +524,12 @@ def official_event(
     if sev:
         statements = _event_statements(report, official)
     else:
+        lines = _STATEMENT.split(official.title + "\n" + official.text)
         statements = [
             s
-            for s in _STATEMENT.split(official.title + "\n" + official.text)
-            if set(categories(s)[1]) & set(mild)
+            for s, answer in zip(lines, [*lines[1:], ""], strict=True)
+            if not _NOT_APPLICABLE.match(answer.strip())  # a form label answered "Not Applicable" states nothing
+            and set(categories(s)[1]) & set(mild)
             and _same_mild_event(report.title + " " + report.text, s, report.company)
         ]
     clarification = (

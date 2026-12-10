@@ -28,7 +28,7 @@ _DIRECTIONS = {
 # What a news headline says when it drops the word "repo rate": "hikes rates", "raises key lending rate",
 # "hikes repo", "a 50 bp rate hike", "a 50 bps hike".
 _TARGET = r"(?:(?:the|its)\s+)?(?:(?:key|benchmark|lending|main|short-term|policy|interest)\s+){0,2}(?:rates?|repo)\b"
-_REPO_TARGET = r"(?:(?:the|its)\s+)?(?:policy\s+)?repo(?:\s+rates?)?\b"
+_REPO_TARGET = r"(?:(?:the|its)\s+)?(?:(?:benchmark|key|policy)\s+){0,2}repo(?:\s+rates?)?\b"
 _REPO_UP = rf"{_REPO_TARGET}\s+(?:(?:goes|moves)\s+)?up\b"
 _REPO_DOWN = rf"{_REPO_TARGET}\s+(?:(?:goes|moves)\s+)?down\b"
 _SHORTHAND = {
@@ -50,7 +50,9 @@ _FROM = re.compile(rf"\bfrom\s+(?P<value>{_NUM.pattern})\s*{_RATE_PERCENT}", re.
 # "by 0.5%" or "by 0.5 percentage points" is the size of a move (50 bps), not a rate level.
 _POINTS = re.compile(rf"\bby\s+(?P<value>{_NUM.pattern})\s*(?:{_RATE_PERCENT}|percentage points?\b|pp\b)", re.I)
 _NON_DECISION = re.compile(
-    r"\b(?:if|not|never|might|could|would|should|may|expected to|likely to|plans? to|set to|propos\w*)\b", re.I
+    r"\b(?:if|not|never|might|could|would|should|may|expected to|likely to|plans? to|set to|propos\w*"
+    r"|false|untrue|fake|hoax|den(?:y|ies|ied)|refut\w*|next (?:week|month|meeting|policy)|upcoming)\b",
+    re.I,
 )
 _MONTH = (
     r"Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?"
@@ -129,12 +131,17 @@ _OTHER_SETTER = re.compile(
     re.I,
 )
 _ASKED = re.compile(r"(?:[^.!?]|\.(?=\d))*\?")  # a decimal point ("6.00%?") does not end the question
-# "half a percentage point", "a quarter-point" and "three quarters of a point" are move sizes in words.
+# "half a percentage point", "a quarter-point" and "one and a half percentage points" are move sizes in words.
 _SPELLED_POINTS = re.compile(
-    r"\b(?P<size>three[- ]quarters?|half|quarter)(?:\s+of)?[- ]+(?:an?\s+)?(?:percentage[- ]+)?points?\b", re.I
+    r"\b(?:(?P<whole>one|two|three)\s+and\s+)?(?:an?\s+)?(?P<size>three[- ]quarters?|half|quarter)(?:\s+of)?[- ]+"
+    r"(?:an?\s+)?(?:percentage[- ]+)?points?\b",
+    re.I,
 )
-# "Repo rate raised by SBI": the passive agent after the move names who made it.
-_PASSIVE_AGENT = re.compile(r"\s+by\s+(?:the\s+)?(?P<who>[^\d\s,.;!?][^,.;!?]{0,40})", re.I)
+# "Repo rate raised by SBI" or "raised by 50 bps to 6% by SBI": a passive agent in the clause names who moved.
+_PASSIVE_AGENT = re.compile(r"\bby\s+(?:the\s+)?(?P<who>[^\d\s,.;!?][^,.;!?]{0,40})", re.I)
+_CLAUSE_END = re.compile(r"[;!?]|\.(?!\d)")
+_MONTHS = "jan feb mar apr may jun jul aug sep oct nov dec".split()
+_IN_MONTH = re.compile(rf"\b(?:in|during)\s+(?P<month>{_MONTH})\b(?!\.?\s*\d{{1,2}}\b)", re.I)
 # "to 50 bps" or "at 50 bps" is a level of half a percent, not the size of a move ("by 50 bps").
 _LEVEL_BPS = re.compile(rf"\b(?:to|at)\s+{_NUM.pattern}\s*{BPS}", re.I)
 
@@ -197,8 +204,14 @@ def rate_directions(text: str) -> set[str]:
 
 def spell_points(text: str) -> str:
     """Write move sizes given in words ("half a percentage point") as basis points ("50 bps")."""
-    sizes = {"half": "50", "quarter": "25"}
-    return _SPELLED_POINTS.sub(lambda m: f"{sizes.get(m['size'].lower(), '75')} bps", text)
+    wholes = {None: 0, "one": 100, "two": 200, "three": 300}
+    sizes = {"half": 50, "quarter": 25}
+
+    def bps(m: re.Match) -> str:
+        """The basis points a spelled size stands for."""
+        return f"{wholes[m['whole'] and m['whole'].lower()] + sizes.get(m['size'].lower(), 75)} bps"
+
+    return _SPELLED_POINTS.sub(bps, text)
 
 
 def _other_setter(who: str) -> bool:
@@ -212,14 +225,13 @@ def rate_setter_is_rbi(text: str) -> bool:
     for grammar in (_DIRECTIONS, _SHORTHAND):
         for rx in grammar.values():
             for m in rx.finditer(text):
-                agent = _PASSIVE_AGENT.match(text, m.end())
-                if agent and _other_setter(agent["who"]):
-                    seen = True
-                    continue
                 span = text[max(0, m.start() - 30) : m.end()]
                 others = [*_OTHER_SETTER.finditer(span), *_OTHER_BANK.finditer(span)]
                 last = max(others, key=lambda o: o.end(), default=None)
-                if last is None or _RBI_NAME.search(span[last.end() :]):
+                if _RBI_NAME.search(span[last.end() :] if last else span):
+                    return True  # the RBI is the one moving ("RBI hikes ..., followed by SBI")
+                clause = _CLAUSE_END.split(text[m.end() :], maxsplit=1)[0]
+                if last is None and not any(_other_setter(a["who"]) for a in _PASSIVE_AGENT.finditer(clause)):
                     return True
                 seen = True
     return not seen
@@ -330,6 +342,7 @@ def _rate_figures(text: str, record: Document, decision: RepoDecision, prior: fl
         rest = _TALLY.sub("", rest)
     unchecked += _YEAR.findall(rest)
     rest = _YEAR.sub("", rest)
+    unchecked += re.findall(r"\bunanimous\w*", figures)  # the vote is not checked against the record
     if _NUM.search(rest) or any(move != decision.bps for move in moves):
         return None
     if any(_rate_number(m["value"]) != (decision.bps if m["bps"] else decision.rate) for m in _VALUE.finditer(figures)):
@@ -364,7 +377,13 @@ def _verify_rate(
         if _verbatim_excerpt(text, record, decision):
             return OfficialMatch(record, decision.quote)
     text = spell_points(text)
-    if _OTHER_BANK.search(text) or set(guard.categories(text)[0]) - {"regulator"}:
+    regulator = [m.group() for m in guard._SEVERE["regulator"].finditer(text)]
+    if (
+        _OTHER_BANK.search(text)
+        or set(guard.categories(text)[0]) - {"regulator"}
+        or any(not r.startswith("rbi") for r in regulator)  # only the RBI's own notice or order rides along
+        or not rate_setter_is_rbi(text)
+    ):
         return None
     if any(rate_directions(q) for q in _ASKED.findall(text)):  # a question asserts nothing
         return None
@@ -378,12 +397,15 @@ def _verify_rate(
     if stated and year and stated.year != year:
         return None
     tolerance = int(bool(written) and all(m["relative"] for m in written))
+    months = {_MONTHS.index(m["month"][:3].lower()) + 1 for m in _IN_MONTH.finditer(text)}  # "in November"
     figures = _FILING_PREFIX.sub("", _RATE_DATE.sub("", text).strip(" ,.:"))
     figures = re.sub(r"^\d{1,2}\.\s+", "", figures)
     near_miss = nearby_match = None
     for i, (record, decision) in enumerate(decisions):
         distance = abs((decision.date - stated).days) if stated else None
-        date_matches = distance <= tolerance if distance is not None else decision.date.year == year if year else i == 0
+        date_matches = (
+            distance <= tolerance if distance is not None else decision.date.year == year if year else i == 0
+        ) and (not months or decision.date.month in months)
         if not date_matches and (i != 0 or not include_date_miss):
             continue
         prior = next((d.rate for _, d in decisions[i + 1 :] if d.date < decision.date), None)
