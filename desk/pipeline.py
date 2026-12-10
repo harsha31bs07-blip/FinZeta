@@ -57,6 +57,17 @@ def _rate_move(doc: Document) -> tuple[str, float | None] | None:
     return directions.pop(), bp if bp is not None and math.isfinite(bp) else None
 
 
+def _failure_reason(e: Exception) -> str:
+    """A short, user-safe reason for a failed analysis (never the raw exception text)."""
+    if isinstance(e, ReplayMissError):
+        return "Replay answer missing"
+    if "429" in str(e) or "RESOURCE_EXHAUSTED" in str(e):
+        return "Model quota exhausted"
+    if "GEMINI_API_KEY is not set" in str(e):
+        return "No model key configured"
+    return type(e).__name__
+
+
 class DeskForecast(Forecast):
     """A forecast plus the cap on the agents' adjustment and the reason for it."""
 
@@ -257,15 +268,14 @@ class Desk:
             emit(f"{company}: judge {j.lean} ({adj:+.2f} logit) -> {p_final:.0%}")
             res = CompanyResult(company, key, claims, fc, dropped_text=dropped, explanation_inputs=explanation_inputs)
         except Exception as e:
-            reason = type(e).__name__
-            if isinstance(e, ReplayMissError):
-                reason = "Replay answer missing"
-            elif "429" in str(e) or "RESOURCE_EXHAUSTED" in str(e):
-                reason = "Model quota exhausted"
-            elif "GEMINI_API_KEY is not set" in str(e):
-                reason = "No model key configured"
-            error = f"{reason} at {dt.datetime.now(dt.timezone.utc).isoformat(timespec='seconds')}"
+            error = f"{_failure_reason(e)} at {dt.datetime.now(dt.timezone.utc).isoformat(timespec='seconds')}"
             res = CompanyResult(company, key, claims, fc, error=error)
+        return self._store_result(company, res, revision, attempt, emit)
+
+    def _store_result(
+        self, company: str, res: CompanyResult, revision: int, attempt: int, emit: Callable[[str], None]
+    ) -> CompanyResult | None:
+        """Keep an analysis unless newer evidence or attempt overtook it; a failure keeps the old forecast."""
         with self.lock:
             prev = self.results.get(company)
             latest = self._revisions.get(company, 0)
