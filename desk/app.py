@@ -122,6 +122,7 @@ def _desk_state(d: Desk) -> dict:
         "feed_log": d.feed_log[-20:],
         "usage": d.llm.usage.copy(),
         "companies": d.companies,
+        "names": d.m.names,
     }
 
 
@@ -284,6 +285,7 @@ def _read_saved(path: Path, companies: list[str] | None) -> tuple[dict, dict[str
         "feed_log": [],
         "usage": meta["llm_usage"],
         "companies": names,
+        "names": {},
     }, results
 
 

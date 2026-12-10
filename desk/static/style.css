@@ -192,7 +192,7 @@ th[aria-sort] { color: var(--ink); }
 .challenge { color: var(--muted); font-style: italic; margin-top: 6px; }
 .cite { font: 600 12px var(--mono); color: var(--proof); background: var(--proof-bg); border: 1px solid transparent; border-radius: 4px; padding: 2px 6px; min-width: 24px; min-height: 24px; cursor: pointer; }
 .cite:hover { text-decoration: underline; border-color: var(--proof); }
-.open { font: 700 15px var(--sans); color: var(--ink); background: none; border: 0; padding: 2px 0; min-height: 24px; text-align: left; text-decoration: underline; text-decoration-color: var(--marigold); text-decoration-thickness: 2px; text-underline-offset: 3px; cursor: pointer; }
+.open { display: inline-flex; flex-direction: column; align-items: flex-start; font: 700 15px var(--sans); color: var(--ink); background: none; border: 0; padding: 2px 0; min-height: 24px; text-align: left; text-decoration: underline; text-decoration-color: var(--marigold); text-decoration-thickness: 2px; text-underline-offset: 3px; cursor: pointer; }
 .claims { list-style: none; padding: 0; margin: 0; }
 .claims li { padding: 6px 0; border-bottom: 1px dashed var(--line); font-size: 14px; }
 .claims li.dropped-claim { color: var(--muted); }
@@ -279,3 +279,6 @@ footer p { margin: 0 0 6px; }
   .explain:not([open]) { display: none; } .table-scroll { overflow: visible; }
 }
 .sections li.push { margin-left: auto; }
+
+.open .sym { text-decoration: underline; text-decoration-color: var(--marigold); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.open .co-name { font: 400 12.5px var(--sans); color: var(--muted); text-decoration: none; max-width: 26ch; line-height: 1.25; }

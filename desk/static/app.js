@@ -129,12 +129,15 @@ async function load() {
   return message;
 }
 
+// Full company name for a code; the code itself when the desk sent none.
+const nm = (c) => (STATE && STATE.names && STATE.names[c]) || c;
+
 function forecastRow(f) {
   const move = ((f.p - f.p_base) * 100).toFixed(1);
   return `
     <tr data-c="${esc(f.company)}"${f.adj ? "" : ' class="kept"'}>
       <th scope="row"><button type="button" class="star" data-watch="${esc(f.company)}" aria-pressed="${WATCH.has(f.company)}" aria-label="Watch ${esc(f.company)}"></button>
-        <button type="button" class="open" aria-label="Open research for ${esc(f.company)}">${esc(f.company)}</button>
+        <button type="button" class="open" aria-label="Open research for ${esc(nm(f.company))} (${esc(f.company)})"><span class="sym">${esc(f.company)}</span><span class="co-name">${esc(nm(f.company))}</span></button>
         ${f.error ? `<span class="pill warn" title="${esc(f.error_detail)}">Re-run failed</span>` : ""}</th>
       <td class="hide-sm">${esc(f.sector)}</td>
       <td><span class="prob">${bar(f.p)} <b>${pct(f.p)}</b></span></td>
@@ -152,7 +155,7 @@ const isDefaultView = () => !VIEW.q.trim() && !VIEW.sector && !VIEW.moved && !VI
 function viewRows(all) {
   const q = VIEW.q.trim().toLowerCase(), key = SORT_KEYS[VIEW.sort];
   return all
-    .filter((f) => !q || f.company.toLowerCase().includes(q) || (f.sector || "").toLowerCase().includes(q))
+    .filter((f) => !q || f.company.toLowerCase().includes(q) || nm(f.company).toLowerCase().includes(q) || (f.sector || "").toLowerCase().includes(q))
     .filter((f) => (!VIEW.sector || f.sector === VIEW.sector) && (!VIEW.moved || f.adj) && (!VIEW.watch || WATCH.has(f.company)))
     .sort((a, b) => {
       const x = key(a), y = key(b);
@@ -261,8 +264,8 @@ function toggleWatch(company) {
 function downloadCsv() {
   if (!STATE) return;
   const cell = (v) => `"${String(v ?? "").replaceAll('"', '""')}"`;
-  const head = ["company", "sector", "desk_probability", "model_probability", "agents_change_points", "paper_weight", "why_moved", "as_of"];
-  const lines = [...STATE.forecasts].sort((a, b) => b.p - a.p).map((f) => [f.company, f.sector, f.p.toFixed(4), f.p_base.toFixed(4),
+  const head = ["company", "name", "sector", "desk_probability", "model_probability", "agents_change_points", "paper_weight", "why_moved", "as_of"];
+  const lines = [...STATE.forecasts].sort((a, b) => b.p - a.p).map((f) => [f.company, nm(f.company), f.sector, f.p.toFixed(4), f.p_base.toFixed(4),
     ((f.p - f.p_base) * 100).toFixed(1), (f.weight || 0).toFixed(4), f.adjustment_reason || "", STATE.as_of].map(cell).join(","));
   const url = URL.createObjectURL(new Blob([[head.join(","), ...lines].join("\r\n")], { type: "text/csv;charset=utf-8" }));
   const a = Object.assign(document.createElement("a"), { href: url, download: `finzeta-forecasts-${STATE.as_of}.csv` });
@@ -490,7 +493,7 @@ function scorecardHtml(d, c) {
     : cap > 0 ? ["warn", "Moderate", f.adjustment_reason || "Minor or news-only support."]
       : ["", "None", "No verified evidence could move the statistical estimate."];
   const tile = (cls, k, v, dsc) => `<li class="${cls}"><span class="k">${k}</span><span class="v">${v}</span><span class="d">${esc(dsc)}</span></li>`;
-  return `<ul class="scorecard" aria-label="Scorecard for ${esc(c)}">
+  return `<ul class="scorecard" aria-label="Scorecard for ${esc(nm(c))}">
     ${tile(f.p_final > f.p_base ? "ok" : f.p_final < f.p_base ? "bad" : "", "After the debate",
       f.p_final === f.p_base ? "Unchanged" : points(f.p_final - f.p_base), `The price model said ${pct(f.p_base)}; the desk says ${pct(f.p_final)}.`)}
     ${tile(evidence[0], "Evidence strength", evidence[1], evidence[2])}
@@ -551,7 +554,7 @@ function companyHtml(d, c) {
   const f = d.forecast, e = d.explanation || {};
   const verified = d.claims.filter((x) => x.verified), dropped = d.claims.filter((x) => !x.verified);
   return `
-      <div class="card-head"><h2 id="h-company" tabindex="-1">Company ${esc(c)} <span class="sub">${esc(f.sector)}</span></h2>
+      <div class="card-head"><h2 id="h-company" tabindex="-1">${esc(nm(c))} <span class="sub">${esc(c)} · ${esc(f.sector)}</span></h2>
         <span class="sub">statistical model ${pct(f.p_base)} → desk ${pct(f.p_final)} (${f.p_final === f.p_base ? "unchanged" : points(f.p_final - f.p_base)} after the debate)
         </span>
         <span class="company-actions"><button type="button" class="star" data-watch="${esc(c)}" aria-pressed="${WATCH.has(c)}" aria-label="Watch ${esc(c)}"></button>

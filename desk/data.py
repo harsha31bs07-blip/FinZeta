@@ -28,6 +28,17 @@ class Market:
     docs: list[Document]
 
     @property
+    def names(self) -> dict[str, str]:
+        """Full company name of each code, the code itself when the file has none."""
+        if "name" not in self.companies:
+            return {c: c for c in self.companies["company"]}
+        return (
+            self.companies.set_index("company")["name"]
+            .fillna(self.companies.set_index("company").index.to_series())
+            .to_dict()
+        )
+
+    @property
     def sector(self) -> pd.Series:
         """Sector of each company, 'Unknown' when it is missing."""
         return self.companies.set_index("company")["sector"].fillna("Unknown")
