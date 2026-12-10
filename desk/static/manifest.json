@@ -1,0 +1,10 @@
+{
+  "name": "FinZeta: an AI research desk that shows its proof",
+  "short_name": "FinZeta",
+  "description": "AI research on 50 NSE stocks. Every claim opens its source; every new item is checked before an agent reads it.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f5ecd8",
+  "theme_color": "#7b1e2b",
+  "icons": [{ "src": "/static/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

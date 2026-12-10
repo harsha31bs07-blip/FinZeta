@@ -513,3 +513,58 @@ def test_empty_source_is_sent_as_visitor(page):
     source = next(a for t, a in page.tags if t == "input" and a.get("name") == "source")
     assert source.get("value") == "" and source.get("placeholder")
     assert 'source: f.source.value.trim() || "visitor"' in JS
+
+
+DARK = dict(
+    re.findall(r"--([\w-]+):\s*(#[0-9a-fA-F]{6})", CSS.split(':root[data-theme="dark"]', 1)[1].split("}", 1)[0])
+)
+
+
+@pytest.mark.parametrize(("fg", "bg"), [*TEXT_PAIRS, ("khata-ink", "khata"), ("ink", "mark")])
+def test_night_ledger_text_contrast(fg, bg):
+    assert _ratio(DARK[fg], DARK[bg]) >= 4.5
+
+
+def test_day_ledger_masthead_and_highlight_contrast():
+    assert _ratio(ROOT["khata-ink"], ROOT["khata"]) >= 4.5 and _ratio(ROOT["ink"], ROOT["mark"]) >= 4.5
+
+
+def test_both_dark_blocks_match():
+    media = CSS.split("@media (prefers-color-scheme: dark)", 1)[1].split("}\n}", 1)[0]
+    assert dict(re.findall(r"--([\w-]+):\s*(#[0-9a-fA-F]{6})", media)) == DARK
+
+
+def test_motion_is_decorative_and_optional():
+    assert "@keyframes stamp" in CSS and "@keyframes highlight" in CSS
+    assert "REDUCED_MOTION.matches" in JS.split("function tally", 1)[1].split("\n}", 1)[0]
+
+
+def test_display_settings_and_watchlist_stay_in_the_browser(page):
+    radios = [a for t, a in page.tags if t == "input" and a.get("type") == "radio"]
+    assert {a["name"] for a in radios} == {"theme", "text"} and len(radios) == 6
+    assert 'localStorage.getItem("finzeta.display")' in HTML  # applied before paint
+    assert "fetch(" not in JS.split("function writeStore", 1)[1].split("\n}", 1)[0]
+    assert "saved only in this browser" in HTML
+
+
+def test_table_tools_are_labelled_and_sortable(page):
+    ids = {a.get("id"): t for t, a in page.tags}
+    assert ids.get("fc-search") == "input" and ids.get("fc-sector") == "select"
+    sorted_cols = [a for t, a in page.tags if t == "th" and a.get("aria-sort")]
+    assert [a["aria-sort"] for a in sorted_cols] == ["descending"]
+    assert 'th.setAttribute("aria-sort"' in JS and 'aria-pressed="${WATCH.has(f.company)}"' in JS
+
+
+def test_company_links_are_shareable():
+    assert 'history.pushState(null, "", `#c=${encodeURIComponent(c)}`)' in JS
+    assert 'window.addEventListener("popstate", syncFromUrl)' in JS and "is not one of them" in JS
+    assert "load().catch(" in JS and "data-retry-load" in JS and "data-retry-company" in JS
+
+
+def test_head_has_icon_manifest_and_previews(page):
+    links = {a.get("rel"): a.get("href") for t, a in page.tags if t == "link"}
+    assert links["icon"] == "/static/icon.svg" and links["manifest"] == "/static/manifest.json"
+    manifest = json.loads((STATIC / "manifest.json").read_text(encoding="utf-8"))
+    assert (STATIC / "icon.svg").exists() and manifest["short_name"]
+    metas = {a.get("name") or a.get("property") for t, a in page.tags if t == "meta"}
+    assert {"description", "theme-color", "og:title", "og:description"} <= metas

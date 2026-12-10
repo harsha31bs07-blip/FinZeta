@@ -9,6 +9,56 @@ let STATE = null, CURRENT = null;
 let companyRequest = 0, sourceRequest = 0, companySelection;
 let announcementTimer, refreshTimer;
 const REDUCED_MOTION = window.matchMedia("(prefers-reduced-motion: reduce)");
+const PHONE = window.matchMedia("(max-width: 640px)");
+
+// Preferences live only in this browser; private modes that refuse storage keep them for the visit.
+function readStore(key, fallback) {
+  try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; }
+}
+function writeStore(key, value) {
+  try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* storage refused: keep it for this visit */ }
+}
+
+// Display settings: theme and text size, applied to <html> (the inline script in <head> applies them before paint).
+const DISPLAY = readStore("finzeta.display", {});
+function applyDisplay() {
+  const root = document.documentElement;
+  if (DISPLAY.theme === "light" || DISPLAY.theme === "dark") root.dataset.theme = DISPLAY.theme; else delete root.dataset.theme;
+  if (DISPLAY.text === "large" || DISPLAY.text === "larger") root.dataset.text = DISPLAY.text; else delete root.dataset.text;
+}
+(function bindDisplaySettings() {
+  const btn = $("#settings-btn"), panel = $("#settings-panel");
+  if (!btn || !panel) return;
+  const toggle = (show) => { panel.hidden = !show; btn.setAttribute("aria-expanded", String(show)); };
+  panel.querySelectorAll('input[name="theme"]').forEach((r) => { r.checked = r.value === (DISPLAY.theme || "system"); });
+  panel.querySelectorAll('input[name="text"]').forEach((r) => { r.checked = r.value === (DISPLAY.text || "normal"); });
+  panel.addEventListener("change", (e) => {
+    DISPLAY[e.target.name] = e.target.value;
+    writeStore("finzeta.display", DISPLAY);
+    applyDisplay();
+  });
+  btn.onclick = () => toggle(panel.hidden);
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !panel.hidden) { toggle(false); btn.focus(); }
+  });
+  document.addEventListener("click", (e) => {
+    if (!panel.hidden && !panel.contains(e.target) && e.target !== btn) toggle(false);
+  });
+})();
+
+// Count a ledger figure up to its value once (skipped when the reader prefers reduced motion).
+function tally(el, value) {
+  if (!el || el.dataset.value === String(value)) return;
+  el.dataset.value = String(value);
+  if (REDUCED_MOTION.matches || !Number.isFinite(value) || value < 2) { el.textContent = String(value); return; }
+  const start = performance.now(), ms = 700;
+  const step = (now) => {
+    const t = Math.min(1, (now - start) / ms);
+    el.textContent = String(Math.round(value * (1 - (1 - t) ** 3)));
+    if (t < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
 
 // Polite screen-reader message; cleared first so a repeated message is read again.
 function announce(msg) {
@@ -59,6 +109,13 @@ async function load() {
     `<b>${STATE.usage.calls}</b> model calls, ${STATE.usage.cache_hits} cached, $${STATE.usage.usd.toFixed(3)}`]
     .map((x) => `<span>${x}</span>`).join("");
   $("#target").textContent = `Event: ${STATE.target}`;
+  tally($('[data-tally="companies"]'), STATE.forecasts.length);
+  tally($('[data-tally="moved"]'), moved);
+  tally($('[data-tally="refused"]'), STATE.blocked.length);
+  const sectors = $("#fc-sector");
+  if (sectors && sectors.options.length === 1) {
+    [...new Set(STATE.forecasts.map((f) => f.sector).filter(Boolean))].sort().forEach((s) => sectors.add(new Option(s, s)));
+  }
   const sel = $("#company-select");
   const companies = new Set(Array.from(sel.options, (o) => o.value));
   STATE.companies.filter((c) => !companies.has(c)).forEach((c) => sel.add(new Option(c, c)));
@@ -76,12 +133,31 @@ function forecastRow(f) {
   const move = ((f.p - f.p_base) * 100).toFixed(1);
   return `
     <tr data-c="${esc(f.company)}"${f.adj ? "" : ' class="kept"'}>
-      <th scope="row"><button type="button" class="open" aria-label="Open research for ${esc(f.company)}">${esc(f.company)}</button>
+      <th scope="row"><button type="button" class="star" data-watch="${esc(f.company)}" aria-pressed="${WATCH.has(f.company)}" aria-label="Watch ${esc(f.company)}"></button>
+        <button type="button" class="open" aria-label="Open research for ${esc(f.company)}">${esc(f.company)}</button>
         ${f.error ? `<span class="pill warn" title="${esc(f.error_detail)}">Re-run failed</span>` : ""}</th>
       <td class="hide-sm">${esc(f.sector)}</td>
       <td><span class="prob">${bar(f.p)} <b>${pct(f.p)}</b></span></td>
       <td>${f.adj ? `<span data-adjustment class="pill ${f.adj > 0 ? "ok" : "bad"}"><span aria-hidden="true">${f.adj > 0 ? "▲" : "▼"}</span><span class="sr-only">agents ${f.adj > 0 ? "raised" : "lowered"} by</span> ${move.replace("-", "−")} pts</span>${f.adjustment_reason ? `<span class="why-moved hide-sm">${esc(f.adjustment_reason)}</span>` : ""}` : `<span class="pill" title="The desk kept the statistical estimate">model only</span>`}</td>
       <td class="num">${f.weight ? pct(f.weight) : "<span class='sub'>not held</span>"}</td></tr>`;
+}
+
+// The reader's view of the forecasts table: search, sector, filters and sort. The default is the grouped view.
+const WATCH = new Set(readStore("finzeta.watchlist", []));
+const VIEW = { q: "", sector: "", moved: false, watch: false, sort: "p", dir: -1 };
+const SORT_KEYS = { company: (f) => f.company, p: (f) => f.p, adj: (f) => f.p - f.p_base, weight: (f) => f.weight || 0 };
+const SORT_NAMES = { company: "company", p: "chance to beat the index", adj: "the agents' change", weight: "paper weight" };
+const isDefaultView = () => !VIEW.q.trim() && !VIEW.sector && !VIEW.moved && !VIEW.watch && VIEW.sort === "p" && VIEW.dir === -1;
+
+function viewRows(all) {
+  const q = VIEW.q.trim().toLowerCase(), key = SORT_KEYS[VIEW.sort];
+  return all
+    .filter((f) => !q || f.company.toLowerCase().includes(q) || (f.sector || "").toLowerCase().includes(q))
+    .filter((f) => (!VIEW.sector || f.sector === VIEW.sector) && (!VIEW.moved || f.adj) && (!VIEW.watch || WATCH.has(f.company)))
+    .sort((a, b) => {
+      const x = key(a), y = key(b);
+      return (x < y ? -1 : x > y ? 1 : 0) * VIEW.dir || b.p - a.p;
+    });
 }
 
 function renderForecasts() {
@@ -90,7 +166,16 @@ function renderForecasts() {
   const table = $("#forecasts");
   const open = table.querySelector("[data-kept-toggle]")?.getAttribute("aria-expanded") === "true";
   table.querySelectorAll("tbody").forEach((b) => b.remove());
-  table.insertAdjacentHTML("beforeend", `<tbody>${changed.map(forecastRow).join("")}</tbody>` + (kept.length ? `
+  $("#fc-watch-count").textContent = WATCH.size ? `(${WATCH.size})` : "";
+  if (!isDefaultView()) {
+    const shown = viewRows(rows);
+    table.insertAdjacentHTML("beforeend", `<tbody>${shown.map(forecastRow).join("") ||
+      `<tr><td colspan="5">No company matches. <button type="button" data-clear-view>Show all forecasts</button></td></tr>`}</tbody>`);
+    $("#fc-count").textContent = `Showing ${shown.length} of ${rows.length} companies, sorted by ${SORT_NAMES[VIEW.sort]}.`;
+  } else {
+    $("#fc-count").textContent = "";
+  }
+  if (isDefaultView()) table.insertAdjacentHTML("beforeend", `<tbody>${changed.map(forecastRow).join("")}</tbody>` + (kept.length ? `
     <tbody><tr class="group"><td colspan="5"><button type="button" data-kept-toggle aria-expanded="${open}" aria-controls="kept-rows">
       ${kept.length} forecasts kept at the statistical estimate</button>
       <span class="sub">${changed.length ? "The agents had no verified evidence strong enough to move these." : ""}</span></td></tr></tbody>
@@ -102,7 +187,11 @@ function renderForecasts() {
     $("#kept-rows").hidden = !show;
   };
   // One delegated handler: a click anywhere on a row, or Enter/Space on its button, opens the company once.
+  // The star toggles the watchlist instead; the empty-result button resets the view.
   table.onclick = (e) => {
+    const star = e.target.closest("[data-watch]");
+    if (star) { toggleWatch(star.dataset.watch); return; }
+    if (e.target.closest("[data-clear-view]")) { resetView(); return; }
     const tr = e.target.closest("tr[data-c]");
     if (tr) companySelection = openCompany(tr.dataset.c);
   };
@@ -115,6 +204,71 @@ function renderForecasts() {
   table.querySelectorAll("[data-adjustment]").forEach((badge) => {
     badge.title = moved.get(badge.closest("tr").dataset.c)?.adjustment_reason || "";
   });
+}
+
+let viewAnnounce;
+function rerenderView(message) {
+  if (!STATE) return;
+  renderForecasts();
+  clearTimeout(viewAnnounce);
+  viewAnnounce = setTimeout(() => announce(message || $("#fc-count").textContent || "Showing all forecasts."), 450);
+}
+
+function resetView() {
+  Object.assign(VIEW, { q: "", sector: "", moved: false, watch: false, sort: "p", dir: -1 });
+  $("#fc-search").value = ""; $("#fc-sector").value = ""; $("#fc-moved").checked = false; $("#fc-watch").checked = false;
+  syncSortHeaders();
+  rerenderView("Showing all forecasts.");
+  $("#fc-search").focus();
+}
+
+function syncSortHeaders() {
+  document.querySelectorAll("#forecasts thead .sort").forEach((b) => {
+    const th = b.closest("th");
+    if (b.dataset.sort === VIEW.sort) th.setAttribute("aria-sort", VIEW.dir > 0 ? "ascending" : "descending");
+    else th.removeAttribute("aria-sort");
+  });
+}
+
+function toggleWatch(company) {
+  if (WATCH.has(company)) WATCH.delete(company); else WATCH.add(company);
+  writeStore("finzeta.watchlist", [...WATCH]);
+  const on = WATCH.has(company);
+  document.querySelectorAll(`[data-watch="${CSS.escape(company)}"]`).forEach((b) => b.setAttribute("aria-pressed", String(on)));
+  $("#fc-watch-count").textContent = WATCH.size ? `(${WATCH.size})` : "";
+  announce(on ? `${company} added to your watchlist.` : `${company} removed from your watchlist.`);
+  if (VIEW.watch) { renderForecasts(); $("#fc-watch").focus(); }
+}
+
+(function bindTableTools() {
+  const search = $("#fc-search");
+  if (!search) return;
+  search.addEventListener("input", () => { VIEW.q = search.value; rerenderView(); });
+  $("#fc-sector").addEventListener("change", (e) => { VIEW.sector = e.target.value; rerenderView(); });
+  $("#fc-moved").addEventListener("change", (e) => { VIEW.moved = e.target.checked; rerenderView(); });
+  $("#fc-watch").addEventListener("change", (e) => { VIEW.watch = e.target.checked; rerenderView(); });
+  document.querySelectorAll("#forecasts thead .sort").forEach((b) => (b.onclick = () => {
+    const key = b.dataset.sort;
+    VIEW.dir = VIEW.sort === key ? -VIEW.dir : key === "company" ? 1 : -1;
+    VIEW.sort = key;
+    syncSortHeaders();
+    rerenderView(`Sorted by ${SORT_NAMES[key]}, ${VIEW.dir > 0 ? "ascending" : "descending"}.`);
+  }));
+  $("#download-csv").onclick = downloadCsv;
+})();
+
+// The forecasts as a CSV file, built in the browser from the page's own data.
+function downloadCsv() {
+  if (!STATE) return;
+  const cell = (v) => `"${String(v ?? "").replaceAll('"', '""')}"`;
+  const head = ["company", "sector", "desk_probability", "model_probability", "agents_change_points", "paper_weight", "why_moved", "as_of"];
+  const lines = [...STATE.forecasts].sort((a, b) => b.p - a.p).map((f) => [f.company, f.sector, f.p.toFixed(4), f.p_base.toFixed(4),
+    ((f.p - f.p_base) * 100).toFixed(1), (f.weight || 0).toFixed(4), f.adjustment_reason || "", STATE.as_of].map(cell).join(","));
+  const url = URL.createObjectURL(new Blob([[head.join(","), ...lines].join("\r\n")], { type: "text/csv;charset=utf-8" }));
+  const a = Object.assign(document.createElement("a"), { href: url, download: `finzeta-forecasts-${STATE.as_of}.csv` });
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  announce("Forecasts downloaded as a CSV file.");
 }
 
 // Why most rows look alike, computed from the page's own data so it cannot drift from the numbers.
@@ -261,7 +415,7 @@ const INDIC = {
   ta: { name: "தமிழ்", tag: "ta-IN", heading: "தமிழில் சுருக்கம்", listen: "கேளுங்கள்", listenLabel: "தமிழில் கேளுங்கள்", feedListenLabel: "தமிழில் முடிவைக் கேளுங்கள்", summary: tamilSummary },
   kn: { name: "ಕನ್ನಡ", tag: "kn-IN", heading: "ಕನ್ನಡದಲ್ಲಿ ಸಾರಾಂಶ", listen: "ಕೇಳಿ", listenLabel: "ಕನ್ನಡದಲ್ಲಿ ಕೇಳಿ", feedListenLabel: "ಕನ್ನಡದಲ್ಲಿ ಫಲಿತಾಂಶ ಕೇಳಿ", summary: kannadaSummary },
 };
-let INDIC_LANG = "hi";
+let INDIC_LANG = readStore("finzeta.lang", "hi");
 
 function indicSwitchHtml() {
   return `<span class="lang-switch" role="group" aria-label="Summary language">${Object.entries(INDIC).map(([code, L]) =>
@@ -273,15 +427,78 @@ function bindIndicSwitch(root, show) {
   const buttons = [...root.querySelectorAll("[data-lang]")];
   const pick = (code) => {
     INDIC_LANG = code;
+    writeStore("finzeta.lang", code);
     buttons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.lang === code)));
     show(INDIC[code], code);
   };
   buttons.forEach((b) => (b.onclick = () => pick(b.dataset.lang)));
-  pick(INDIC_LANG);
+  pick(INDIC[INDIC_LANG] ? INDIC_LANG : "hi");
 }
 
 // A trigger or objection the judge left empty is filled by the desk from its own numbers; say so.
 const computedNote = (f, field) => (f.computed || []).includes(field) ? ' <span class="sub">(computed by the desk, not written by the judge)</span>' : "";
+
+// Shareable links: #c=TRENT opens that company; Back and Forward follow what the reader opened and closed.
+function linkedCompany() {
+  const m = location.hash.match(/^#c=([^&]+)$/);
+  if (!m) return null;
+  try { return decodeURIComponent(m[1]); } catch { return null; }
+}
+
+function closeCompany(c, { push = true } = {}) {
+  const sec = $("#company");
+  sec.hidden = true;
+  document.title = "FinZeta · an AI research desk that shows its proof";
+  if (push && linkedCompany()) history.pushState(null, "", `${location.pathname}${location.search}`);
+  const row = c && $(`#forecasts tr[data-c="${CSS.escape(c)}"]`);
+  (row && !row.closest("tbody").hidden ? row.querySelector(".open") : $("#h-forecasts")).focus();
+}
+
+function syncFromUrl() {
+  if (!STATE) return;
+  const wanted = linkedCompany(), sec = $("#company");
+  if (!wanted) {
+    if (!sec.hidden && !location.hash) closeCompany(CURRENT?.forecast?.company, { push: false });
+    return;
+  }
+  const c = STATE.companies.find((x) => x.toUpperCase() === wanted.toUpperCase());
+  if (c) {
+    if (sec.hidden || CURRENT?.forecast?.company !== c) companySelection = openCompany(c);
+    return;
+  }
+  CURRENT = null;
+  sec.hidden = false;
+  sec.innerHTML = `<div class="card-head"><h2 id="h-company" tabindex="-1">No company called ${esc(wanted)}</h2></div>
+    <p>This snapshot covers 50 NSE companies and ${esc(wanted)} is not one of them. Choose a company from the forecasts.</p>
+    <p><button type="button" data-close-company>Back to forecasts</button></p>`;
+  sec.querySelector("[data-close-company]").onclick = () => closeCompany(null);
+  sec.querySelector("#h-company").focus();
+}
+window.addEventListener("popstate", syncFromUrl);
+$("#company").addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && !$("#company").hidden) closeCompany(CURRENT?.forecast?.company);
+});
+
+// A Tickertape-style scorecard: four plain answers before the detail.
+function scorecardHtml(d, c) {
+  const f = d.forecast, row = (STATE?.forecasts || []).find((x) => x.company === c);
+  const stances = { up: 0, down: 0, neutral: 0 };
+  (f.views || []).forEach((v) => { stances[v.stance] = (stances[v.stance] || 0) + 1; });
+  const lean = stances.up > stances.down ? "ok" : stances.down > stances.up ? "bad" : "";
+  const cap = f.adjustment_cap || 0;
+  const evidence = cap >= 0.3 ? ["ok", "Strong", "A material claim from an official (tier-1) document."]
+    : cap > 0 ? ["warn", "Moderate", f.adjustment_reason || "Minor or news-only support."]
+      : ["", "None", "No verified evidence could move the statistical estimate."];
+  const tile = (cls, k, v, dsc) => `<li class="${cls}"><span class="k">${k}</span><span class="v">${v}</span><span class="d">${esc(dsc)}</span></li>`;
+  return `<ul class="scorecard" aria-label="Scorecard for ${esc(c)}">
+    ${tile(f.p_final > f.p_base ? "ok" : f.p_final < f.p_base ? "bad" : "", "After the debate",
+      f.p_final === f.p_base ? "Unchanged" : points(f.p_final - f.p_base), `The price model said ${pct(f.p_base)}; the desk says ${pct(f.p_final)}.`)}
+    ${tile(evidence[0], "Evidence strength", evidence[1], evidence[2])}
+    ${tile(lean, "Agents' debate", `${stances.up} up · ${stances.down} down · ${stances.neutral} neutral`, "Three AI analysts argued over the cited evidence.")}
+    ${tile(row?.weight ? "ok" : "", "Paper portfolio", row?.weight ? `${pct(row.weight)} held` : "Not held",
+      row?.weight ? "Its share of the pretend portfolio." : "The book holds a stock only above 52%.")}
+  </ul>`;
+}
 
 async function openCompany(c, { focus = true } = {}) {
   const request = ++companyRequest;
@@ -305,6 +522,8 @@ async function openCompany(c, { focus = true } = {}) {
     if (focus) {
       sec.scrollIntoView({ behavior: REDUCED_MOTION.matches ? "auto" : "smooth", block: "start" });
       sec.querySelector("#h-company").focus({ preventScroll: true });
+      if (linkedCompany() !== c) history.pushState(null, "", `#c=${encodeURIComponent(c)}`);
+      document.title = `${c} · FinZeta`;
     } else if (preserveFocus) {
       const replacement = claimSelector && sec.querySelectorAll(claimSelector)[claimIndex];
       (replacement || sec.querySelector("#h-company")).focus({ preventScroll: true });
@@ -318,8 +537,11 @@ async function openCompany(c, { focus = true } = {}) {
     }
     CURRENT = null;
     sec.hidden = false;
-    sec.innerHTML = `<div class="card-head"><h2 id="h-company" tabindex="-1">Company</h2></div><p class="error" role="alert"></p>`;
+    sec.innerHTML = `<div class="card-head"><h2 id="h-company" tabindex="-1">Company</h2></div><p class="error" role="alert"></p>
+      <p><button type="button" class="retry" data-retry-company>Try again</button> <button type="button" data-close-company>Close</button></p>`;
     showError("#company .error", `Could not open company ${c}: ${err.message}`);
+    sec.querySelector("[data-retry-company]").onclick = () => { companySelection = openCompany(c); };
+    sec.querySelector("[data-close-company]").onclick = () => closeCompany(c);
     sec.scrollIntoView({ behavior: REDUCED_MOTION.matches ? "auto" : "smooth", block: "start" });
   }
 }
@@ -331,7 +553,11 @@ function companyHtml(d, c) {
   return `
       <div class="card-head"><h2 id="h-company" tabindex="-1">Company ${esc(c)} <span class="sub">${esc(f.sector)}</span></h2>
         <span class="sub">statistical model ${pct(f.p_base)} → desk ${pct(f.p_final)} (${f.p_final === f.p_base ? "unchanged" : points(f.p_final - f.p_base)} after the debate)
+        </span>
+        <span class="company-actions"><button type="button" class="star" data-watch="${esc(c)}" aria-pressed="${WATCH.has(c)}" aria-label="Watch ${esc(c)}"></button>
+        <button type="button" class="close-panel" data-copy-link>Copy link</button>
         <button type="button" class="close-panel" data-close-company aria-label="Close research for ${esc(c)}">Close</button></span></div>
+      ${scorecardHtml(d, c)}
       <div class="lead">
         <div><div class="big">${pct(f.p_final)}</div><div class="sub">chance to do better than the NIFTY 50 over the next ${esc(f.horizon_days)} trading days. Both can fall: this is not a chance of profit.</div></div>
         <div class="lead-text"><h3>${withCites(e.headline)}</h3><p>${withCites(e.plain || f.thesis)}</p>
@@ -341,9 +567,10 @@ function companyHtml(d, c) {
           <span class="sub" id="speak-note"></span></p>
         <div id="indic">${indicSwitchHtml()}<div id="indic-text"><h3></h3><p></p></div></div></div></div>
       <h3>The debate</h3>
+      <details class="block"${PHONE.matches ? "" : " open"}><summary>The three agents' arguments</summary>
       <div class="views">${f.views.map((v) => `<div class="view"><div class="who">${esc(v.agent)}
         <span class="pill ${v.stance === "up" ? "ok" : v.stance === "down" ? "bad" : ""}">${esc(v.stance)}</span></div>
-        <p>${withCites(v.argument)}</p>${v.challenge ? `<div class="challenge">Challenge ${withCites(v.challenge)}</div>` : ""}</div>`).join("")}</div>
+        <p>${withCites(v.argument)}</p>${v.challenge ? `<div class="challenge">Challenge ${withCites(v.challenge)}</div>` : ""}</div>`).join("")}</div></details>
       <h3>Judge</h3><p>${withCites(f.thesis)}</p>
       <dl class="kv"><dt>Strongest objection</dt><dd>${withCites(f.strongest_objection) || "<span class='sub'>No objection backed by a verified claim.</span>"}${computedNote(f, "strongest_objection")}</dd>
         <dt>What would change the call</dt><dd>${withCites(f.what_would_change) || "<span class='sub'>No trigger backed by a verified claim.</span>"}${computedNote(f, "what_would_change")}</dd>
@@ -353,18 +580,26 @@ function companyHtml(d, c) {
         <p><b>Adjustment cap</b>: how far the AI judge may move the statistical model's estimate. Strong evidence from an official document (a <b>tier-1</b> source: exchange filing, results, earnings call or RBI release) allows a larger move; news (tier 2) and social posts (tier 3) allow less.</p></details>
       ${d.dropped_text.length ? `<p class="sub">${d.dropped_text.length} agent sentences removed by the citation check</p>` : ""}
       <h3 class="mt">Claims (${verified.length} verified, ${dropped.length} dropped)</h3>
+      <details class="block"${PHONE.matches ? "" : " open"}><summary>Every claim and its source</summary>
       <ul class="claims">${verified.map((x) => `<li>${withCites(`[${x.claim_id}]`)} ${esc(asPercent(x.text, metricValues([x.claim_id])))}</li>`).join("")}
-        ${dropped.map((x) => `<li class="dropped-claim">unverified · ${esc(x.failure)}</li>`).join("")}</ul>`;
+        ${dropped.map((x) => `<li class="dropped-claim">unverified · ${esc(x.failure)}</li>`).join("")}</ul></details>`;
 }
 
 // Wire the panel's citation buttons, Close button and Listen buttons (speech only ever starts on a click).
 function bindCompany(sec, d, c) {
   const f = d.forecast, e = d.explanation || {};
   sec.querySelectorAll(".cite").forEach((b) => (b.onclick = () => showClaim(b.dataset.claim)));
-  sec.querySelector("[data-close-company]").onclick = () => {
-    sec.hidden = true;
-    const row = $(`#forecasts tr[data-c="${CSS.escape(c)}"]`);
-    (row && !row.closest("tbody").hidden ? row.querySelector(".open") : $("#h-forecasts")).focus();
+  sec.querySelector("[data-close-company]").onclick = () => closeCompany(c);
+  sec.querySelector("[data-watch]").onclick = (e) => toggleWatch(e.currentTarget.dataset.watch);
+  sec.querySelector("[data-copy-link]").onclick = async (e) => {
+    const link = `${location.origin}${location.pathname}#c=${encodeURIComponent(c)}`;
+    try {
+      await navigator.clipboard.writeText(link);
+      e.currentTarget.textContent = "Link copied";
+      announce(`Link to ${c} copied.`);
+    } catch {
+      announce("Could not copy. The link to this company is in the address bar.");
+    }
   };
   const note = sec.querySelector("#speak-note");
   sec.querySelector('[data-speak="en"]').onclick = () => speak(`${spoken(e.headline)}. ${spoken(e.plain || f.thesis)}`, "en-IN", note);
@@ -767,12 +1002,19 @@ function bindFeedSpeech(diff, english, outcome) {
   });
 }
 
-load().catch((e) => {
+function startupFailed(e) {
   const sec = $("#forecasts").closest("section");
   sec.setAttribute("aria-busy", "false");
-  $("#forecasts tbody").innerHTML = `<tr><td colspan="5">Could not load forecasts.</td></tr>`;
+  $("#forecasts tbody").innerHTML = `<tr><td colspan="5">Could not load forecasts. The free server may still be waking up.
+    <button type="button" class="retry" data-retry-load>Try again</button></td></tr>`;
   showError("#page-error", `Could not load the desk: ${e.message}`);
-});
+  $("[data-retry-load]").onclick = () => {
+    showError("#page-error", "");
+    $("#forecasts tbody").innerHTML = `<tr><td colspan="5">Loading forecasts…</td></tr>`;
+    load().then(syncFromUrl).catch(startupFailed);
+  };
+}
+load().catch((e) => { startupFailed(e); }).then(() => syncFromUrl());
 
 function refreshState() {
   load().catch((e) => showError("#page-error", `Could not refresh the desk: ${e.message}`));

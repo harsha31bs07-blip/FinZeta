@@ -4,6 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>FinZeta · an AI research desk that shows its proof</title>
+<meta name="description" content="FinZeta: AI research on 50 NSE stocks that shows its proof. Every claim opens its source, and every new item is checked before an agent reads it.">
+<meta name="theme-color" content="#7b1e2b">
+<meta property="og:type" content="website">
+<meta property="og:title" content="FinZeta · an AI research desk that shows its proof">
+<meta property="og:description" content="Forecasts for 50 NSE stocks with every claim linked to its source. Rumours, fake fraud claims and poisoned documents are refused before any agent reads them.">
+<meta property="og:url" content="https://finzeta.onrender.com/">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+<link rel="manifest" href="/static/manifest.json">
+<script>try{const s=JSON.parse(localStorage.getItem("finzeta.display")||"{}");if(s.theme==="light"||s.theme==="dark")document.documentElement.dataset.theme=s.theme;if(s.text==="large"||s.text==="larger")document.documentElement.dataset.text=s.text}catch(e){}</script>
 <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
@@ -11,9 +21,12 @@
 <aside class="notice" aria-label="Disclaimer">Research and education only, not investment advice. Paper trades only. No returns are promised; probabilities are not promises. FinZeta is an AI tool, not a SEBI-registered research analyst; AI models wrote the research on this page.</aside>
 <noscript><p class="noscript">This page needs JavaScript to load the forecasts. The same results are in the repository's outputs/ folder (forecasts.csv and portfolio.csv).</p></noscript>
 <header class="top">
-  <div>
+  <div class="brand">
+    <svg class="seal" viewBox="0 0 52 52" aria-hidden="true" focusable="false"><circle cx="26" cy="26" r="24" fill="none" stroke="#e2a017" stroke-width="2.5"/><circle cx="26" cy="26" r="19" fill="none" stroke="#e2a017" stroke-width="1" stroke-dasharray="2 3"/><path d="M16.5 27l6.5 6.5 13-15" fill="none" stroke="#fbeed6" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <div>
     <h1>FinZeta</h1>
     <p class="tag">AI research on NSE stocks. Every claim opens its source, and every new item is checked before an agent reads it.</p>
+    </div>
   </div>
   <p class="meta" id="meta"></p>
   <p class="error" id="page-error" role="alert"></p>
@@ -26,7 +39,19 @@
     <li><a href="#h-feed">Market Shock desk</a></li>
     <li><a href="#h-portfolio">Paper portfolio</a></li>
     <li><a href="#h-calib">Honesty check</a></li>
-    <li><button type="button" data-open-about>About and method</button></li>
+    <li class="push"><button type="button" data-open-about>About and method</button></li>
+    <li><button type="button" id="settings-btn" aria-expanded="false" aria-controls="settings-panel">Display</button>
+      <div class="settings-panel" id="settings-panel" hidden>
+        <fieldset><legend>Theme</legend>
+          <label><input type="radio" name="theme" value="system"> Match my device</label>
+          <label><input type="radio" name="theme" value="light"> Day ledger</label>
+          <label><input type="radio" name="theme" value="dark"> Night ledger</label></fieldset>
+        <fieldset><legend>Text size</legend>
+          <label><input type="radio" name="text" value="normal"> Standard</label>
+          <label><input type="radio" name="text" value="large"> Large</label>
+          <label><input type="radio" name="text" value="larger"> Larger</label></fieldset>
+        <p class="sub">Saved only in this browser.</p>
+      </div></li>
   </ul>
 </nav>
 <div id="announce" class="sr-only" role="status"></div>
@@ -34,6 +59,12 @@
 <main class="grid" id="main">
   <section class="card full intro" aria-labelledby="h-intro">
     <h2 id="h-intro" tabindex="-1">What FinZeta does</h2>
+    <dl class="tally" aria-label="The desk's ledger so far">
+      <div><dt>Companies covered</dt><dd data-tally="companies">50</dd></div>
+      <div class="ok"><dt>Forecasts moved by verified evidence</dt><dd data-tally="moved">–</dd></div>
+      <div class="bad"><dt>Items refused before any agent read them</dt><dd data-tally="refused">–</dd></div>
+      <div><dt>Claims that open their source</dt><dd class="word">every one</dd></div>
+    </dl>
     <p>FinZeta's AI agents read exchange filings, RBI releases, news and prices for 50 NSE companies, and estimate each stock's chance to beat the NIFTY 50 over the next four weeks. Every claim links to the passage it came from, and anything suspicious is held back before an agent reads it.</p>
     <ol class="steps">
       <li>Browse the forecasts below, highest chance first.</li>
@@ -45,7 +76,8 @@
   </section>
   <section class="card full" id="company" aria-labelledby="h-company" hidden></section>
   <section class="card span2" aria-labelledby="h-forecasts" aria-busy="true">
-    <div class="card-head"><h2 id="h-forecasts" tabindex="-1">Forecasts</h2><span class="sub" id="target"></span></div>
+    <div class="card-head"><h2 id="h-forecasts" tabindex="-1">Forecasts</h2><span class="sub" id="target"></span>
+      <button type="button" id="download-csv" class="linklike">Download forecasts (CSV)</button></div>
     <p id="forecast-plain"></p>
     <details class="explain">
       <summary>What does this mean?</summary>
@@ -57,12 +89,20 @@
       <summary>Show the detail</summary>
       <p class="sub" id="forecast-note"></p>
     </details>
+    <div class="table-tools" role="group" aria-label="Find and filter forecasts">
+      <label>Find a company or sector <input type="search" id="fc-search" autocomplete="off" spellcheck="false" placeholder="e.g. TCS or bank"></label>
+      <label>Sector <select id="fc-sector"><option value="">All sectors</option></select></label>
+      <label class="check"><input type="checkbox" id="fc-moved"> Only forecasts the agents changed</label>
+      <label class="check"><input type="checkbox" id="fc-watch"> Only my watchlist <span id="fc-watch-count" class="count"></span></label>
+    </div>
+    <p class="sub" id="fc-count"></p>
     <div class="table-scroll" role="region" aria-labelledby="h-forecasts" tabindex="0">
     <table class="table" id="forecasts">
-      <caption class="sr-only">Forecast for each company, highest chance first. Each company name is a button that opens its research.</caption>
+      <caption class="sr-only">Forecast for each company, highest chance first unless you sort it. Each company name is a button that opens its research; the star adds it to your watchlist.</caption>
       <thead><tr>
-      <th scope="col">Company</th><th scope="col" class="hide-sm">Sector</th><th scope="col">Chance to beat the index <span class="sub hide-xs">(bar: distance from 50%)</span></th>
-      <th scope="col">Agents</th><th scope="col">Paper weight</th></tr></thead>
+      <th scope="col"><button type="button" class="sort" data-sort="company">Company</button></th><th scope="col" class="hide-sm">Sector</th>
+      <th scope="col" aria-sort="descending"><button type="button" class="sort" data-sort="p">Chance to beat the index</button> <span class="sub hide-xs">(bar: distance from 50%)</span></th>
+      <th scope="col"><button type="button" class="sort" data-sort="adj">Agents</button></th><th scope="col"><button type="button" class="sort" data-sort="weight">Paper weight</button></th></tr></thead>
       <tbody><tr><td colspan="5">Loading forecasts…</td></tr></tbody></table>
     </div>
   </section>
@@ -158,6 +198,7 @@
   <p>FinZeta is a research and education project built for the promptwaves 2026 hackathon. It is an AI tool, not a SEBI-registered investment adviser or research analyst, and nothing here is a recommendation to buy or sell.</p>
   <h3>Your data</h3>
   <p>Don't paste personal information. What you add is screened, may be sent to Google's Gemini model for analysis, is kept only in this server's memory (never saved to disk) and is cleared when the server restarts. No accounts, no cookies, no tracking.</p>
+  <p>Your watchlist and display settings are saved only in this browser (local storage) and are never sent to the server.</p>
   <h3>Sources</h3>
   <p>NSE corporate filings, RBI press releases, news feeds and price data. Each source's terms are listed in the project README. <a href="https://github.com/harsha31bs07-blip/FinZeta" target="_blank" rel="noopener">Project source and README on GitHub<span class="sr-only"> (opens in a new tab)</span></a></p>
 </dialog>
