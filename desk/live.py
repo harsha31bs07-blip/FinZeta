@@ -24,17 +24,41 @@ _DIRECTIONS = {
     key: re.compile(rf"(?:\b{verb}\b[^.!?;]{{0,60}}\b{_RATE}\b|\b{_RATE}\b[^.!?;]{{0,60}}\b{verb}\b)", re.I)
     for key, verb in (("hike", _UP), ("cut", _DOWN), ("hold", _HOLD))
 }
+# What a news headline says when it drops the word "repo": "hikes rates", "a 50 bp rate hike".
+_SHORTHAND = {
+    "hike": re.compile(rf"\b{_UP}\s+(?:the\s+)?rates?\b|\brates?\s+(?:hike|rise|increase)s?\b", re.I),
+    "cut": re.compile(rf"\b{_DOWN}\s+(?:the\s+)?rates?\b|\brates?\s+(?:cut|reduction|decrease)s?\b", re.I),
+}
 _NUM = re.compile(r"(?<!\w)[+−-]?\d+(?:\.\d+)?")
 _VALUE = re.compile(rf"(?P<value>{_NUM.pattern})\s*(?:(?P<bps>{BPS})|{PERCENT})", re.I)
+# "by 0.5%" or "by 0.5 percentage points" is the size of a move (50 bps), not a rate level.
+_POINTS = re.compile(rf"\bby\s+(?P<value>{_NUM.pattern})\s*(?:{PERCENT}|percentage points?\b|pp\b)", re.I)
 _NON_DECISION = re.compile(r"\b(?:if|not|never|might|could|would|should|may)\b", re.I)
 _MONTH = (
     r"Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?"
     r"|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?"
 )
-_DATE = re.compile(
-    rf"\b(?:\d{{4}}-\d{{2}}-\d{{2}}|\d{{1,2}}[/-]\d{{1,2}}[/-]\d{{4}}|"
+_DATE_FORMS = (
+    rf"\d{{4}}-\d{{2}}-\d{{2}}|\d{{1,2}}[/-]\d{{1,2}}[/-]\d{{4}}|"
     rf"\d{{1,2}}(?:st|nd|rd|th)?\s+(?:{_MONTH})\s+\d{{4}}|"
-    rf"(?:{_MONTH})\s+\d{{1,2}}(?:st|nd|rd|th)?,?\s+\d{{4}}|today|yesterday|tomorrow)\b",
+    rf"(?:{_MONTH})\s+\d{{1,2}}(?:st|nd|rd|th)?,?\s+\d{{4}}|today|yesterday|tomorrow"
+)
+_DATE = re.compile(rf"\b(?:{_DATE_FORMS})\b", re.I)
+# A rate decision may be dated without its year ("December 4", "4th Dec"). Filings keep the stricter forms.
+_RATE_DATE = re.compile(
+    rf"\b(?:{_DATE_FORMS}|\d{{1,2}}(?:st|nd|rd|th)?\s+(?:{_MONTH})|(?:{_MONTH})\s+\d{{1,2}}(?:st|nd|rd|th)?)\b",
+    re.I,
+)
+# Vote splits ("4-2") and stand-alone years ("since 2023") say nothing about the decision itself: they are
+# left unchecked and reported, instead of blocking the match as an unexplained number.
+_VOTE_WORD = re.compile(r"\b(?:vot\w*|majority|split|dissent\w*|members?)\b", re.I)
+_TALLY = re.compile(r"(?<![\w.])\d{1,2}\s*[-:]\s*\d{1,2}(?!\w|\.\d)")
+_YEAR = re.compile(r"(?<![\w.])(?:19|20)\d{2}(?!\w|\.\d)")
+_RBI_NAME = re.compile(r"\b(?:RBI|Reserve Bank(?: of India)?|MPC|Monetary Policy Committee)\b", re.I)
+_RBI_OR_REPO = re.compile(rf"{_RBI_NAME.pattern}|\brepo\b", re.I)
+_OTHER_BANK = re.compile(
+    r"\b(?:Fed|FOMC|Federal Reserve|ECB|European Central Bank|Bank of England|BoE|BoJ|Bank of Japan|PBoC"
+    r"|People's Bank of China|Bank of Canada|RBA|RBNZ|SNB)\b",
     re.I,
 )
 _FILING_PREFIX = re.compile(
@@ -51,6 +75,7 @@ class OfficialMatch:
     doc: Document
     quote: str
     historical: bool = False
+    unchecked: tuple[str, ...] = ()
 
 
 def live_deadline() -> float:
@@ -92,17 +117,26 @@ def fetch_official(
     return result.result(timeout=max(0, deadline - time.monotonic()))
 
 
+def rate_directions(text: str) -> set[str]:
+    """The policy-rate moves a text states: the strict grammar, else the headline shorthand."""
+    found = {key for key, rx in _DIRECTIONS.items() if rx.search(text)}
+    return found or {key for key, rx in _SHORTHAND.items() if rx.search(text)}
+
+
 def is_rate_hike(d: Document) -> bool:
     """True when the document reports a policy rate hike."""
-    return bool(_DIRECTIONS["hike"].search(d.title + " " + d.text))
+    return "hike" in rate_directions(d.title + " " + d.text)
 
 
 def is_rate_item(doc: Document) -> bool:
-    """True for a macro item or for market-wide news about the repo rate."""
-    return doc.kind == Kind.MACRO or (
+    """True for a macro item, or for market-wide news about the repo rate or an RBI rate move."""
+    if doc.kind == Kind.MACRO:
+        return True
+    text = doc.title + " " + doc.text
+    return (
         doc.kind == Kind.NEWS
         and doc.company is None
-        and bool(re.search(r"\brepo rates?\b", doc.title + " " + doc.text, re.I))
+        and bool(re.search(r"\brepo rates?\b", text, re.I) or (_RBI_OR_REPO.search(text) and rate_directions(text)))
     )
 
 
@@ -114,6 +148,12 @@ def _parse_date(text: str, as_of: dt.date) -> dt.date | None:
     for fmt in ("%Y-%m-%d", "%d-%m-%Y", "%d %B %Y", "%d %b %Y", "%B %d %Y", "%b %d %Y"):
         try:
             return dt.datetime.strptime(text, fmt).date()
+        except ValueError:
+            continue
+    for fmt in ("%d %B %Y", "%d %b %Y", "%B %d %Y", "%b %d %Y"):  # no year written: the latest such day not after as_of
+        try:
+            day = dt.datetime.strptime(f"{text} {as_of.year}", fmt).date()
+            return day if day <= as_of else day.replace(year=as_of.year - 1)
         except ValueError:
             continue
     return None
@@ -158,18 +198,32 @@ def verify_official(doc: Document, pool: list[Document], as_of: dt.date | None =
             cutoff = max(as_of, received.astimezone(india).date())
     official = [c for c in official_docs(doc, pool) if c.date <= cutoff]
     text = guard.normalize(doc.title + " " + doc.text)
-    dates = {_parse_date(m.group(), cutoff) for m in _DATE.finditer(text)}
+    rate_item = is_rate_item(doc)
+    date_rx = _RATE_DATE if rate_item else _DATE
+    dates = {_parse_date(m.group(), cutoff) for m in date_rx.finditer(text)}
     ambiguous_date = None in dates or len(dates) > 1
     stated = next(iter(dates)) if len(dates) == 1 else doc.date if doc.date != as_of else None
-    if is_rate_item(doc):
+    if rate_item:
         # A rate record can confirm a rate decision, never an allegation riding along with it.
+        raw = doc.title + " " + doc.text
         if ambiguous_date or set(guard.categories(text)[0]) - {"regulator"}:
             return None
-        figures = _DATE.sub("", text)
-        direction = [key for key, rx in _DIRECTIONS.items() if rx.search(figures)]
-        if len(direction) != 1 or _NON_DECISION.search(figures) or _NUM.search(_VALUE.sub("", figures)):
+        if _OTHER_BANK.search(raw) and not _RBI_NAME.search(raw):
+            return None  # another central bank's move is not the RBI's decision
+        figures = date_rx.sub("", text)
+        direction = sorted(rate_directions(figures))
+        moves = [(round(float(m["value"].replace("−", "-")) * 100, 6), True) for m in _POINTS.finditer(figures)]
+        figures = _POINTS.sub("", figures)
+        rest = _VALUE.sub("", figures)
+        unchecked = []
+        if _VOTE_WORD.search(rest):
+            unchecked += _TALLY.findall(rest)
+            rest = _TALLY.sub("", rest)
+        unchecked += _YEAR.findall(rest)
+        rest = _YEAR.sub("", rest)
+        if len(direction) != 1 or _NON_DECISION.search(figures) or _NUM.search(rest):
             return None
-        values = [(float(m["value"].replace("−", "-")), bool(m["bps"])) for m in _VALUE.finditer(figures)]
+        values = moves + [(float(m["value"].replace("−", "-")), bool(m["bps"])) for m in _VALUE.finditer(figures)]
         decisions = [(c, decision) for c in official if (decision := repo_decision(c))]
         if stated is None:
             decisions = sorted(decisions, key=lambda pair: pair[1].date, reverse=True)[:1]
@@ -180,7 +234,7 @@ def verify_official(doc: Document, pool: list[Document], as_of: dt.date | None =
             )
         for c, d in decisions:
             if direction[0] == d.direction and all(value == (d.bps if bps else d.rate) for value, bps in values):
-                return OfficialMatch(c, d.quote)
+                return OfficialMatch(c, d.quote, unchecked=tuple(unchecked))
         return None
 
     assertions = {_filing_key(s) for s in guard._STATEMENT.split(doc.text)} - {""}

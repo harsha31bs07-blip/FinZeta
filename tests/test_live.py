@@ -4,7 +4,7 @@ import datetime as dt
 
 import pytest
 
-from desk.live import verify_official
+from desk.live import is_rate_item, verify_official
 from desk.llm import LLM
 from desk.pipeline import Desk
 from desk.schemas import Document, Kind
@@ -89,6 +89,74 @@ def test_rate_hike_on_file_is_already_reflected(desk):
     assert out["re_analysed"] == out["queued"] == [] and out["what_if"] is None
     assert desk.store.docs["T-HIKE"].meta["verified_by"] == "RBI-1"
     assert "T-HIKE" not in {d.doc_id for d, _ in desk._evidence("S03")[0]}
+    assert state(desk) == before
+
+
+def phrase(desk, kind, text):
+    """Verify one typed phrasing against the stored RBI record only."""
+    return verify_official(typed(desk, "PHRASE", kind, text), [desk.store.docs["RBI-1"]], desk.as_of.date())
+
+
+@pytest.mark.parametrize("kind", [Kind.MACRO, Kind.NEWS])
+def test_real_hike_verifies_however_it_is_phrased(desk, kind):
+    day = desk.store.docs["RBI-1"].date
+    for text in (
+        f"RBI hikes repo rate by 50 bps to 6% on {day:%B} {day.day}",
+        f"RBI hikes repo rate by 50 bps to 6% on {day.day} {day:%b}",
+        f"RBI hikes repo rate by 50 bps to 6% on {day:%d %B %Y}",
+        "RBI MPC votes 4-2 to raise repo rate by 50 bps to 6%",
+        "RBI raises repo rate by 50 bps to 6.00%, first hike since 2023",
+        "RBI hikes rates by 50 bps to 6%",
+        "RBI hikes rates by 50 basis points to 6.00 per cent",
+        "50 bp rate hike, repo now at 6%",
+        "RBI raises interest rates by 50 bps to 6%",
+        "RBI hikes repo rate by 0.5% to 6%",
+        "RBI hikes repo rate by 0.5 percentage points to 6%",
+    ):
+        match = phrase(desk, kind, text)
+        assert match is not None and match.doc.doc_id == "RBI-1", text
+
+
+@pytest.mark.parametrize("kind", [Kind.MACRO, Kind.NEWS])
+def test_wrong_details_of_the_real_hike_still_do_not_verify(desk, kind):
+    day = desk.store.docs["RBI-1"].date
+    for text in (
+        f"RBI hikes repo rate by 50 bps to 6% on {day - dt.timedelta(days=10):%B} {(day - dt.timedelta(days=10)).day}",
+        f"RBI hikes repo rate by 50 bps to 6% on {day + dt.timedelta(days=9):%B} {(day + dt.timedelta(days=9)).day}",
+        "RBI hikes repo rate by 25 bps to 6.25%",
+        "RBI hikes repo rate by 50 bps to 6% and CRR cut by 50 bps",
+        "RBI hikes repo rate by 50 bps to 6%, 7 members",
+        "RBI hikes rates by 25 bps to 6%",
+        "RBI cuts rates by 50 bps to 6%",
+        "If RBI hikes rates by 50 bps to 6%",
+        "Fed raises interest rates by 50 bps to 6%",
+        "The US Federal Reserve hikes rates by 50 bps to 6%",
+    ):
+        assert phrase(desk, kind, text) is None, text
+
+
+def test_vote_split_and_stray_year_are_reported_as_unchecked(desk):
+    assert phrase(desk, Kind.MACRO, "RBI MPC votes 4-2 to raise repo rate by 50 bps to 6%").unchecked == ("4-2",)
+    assert phrase(desk, Kind.NEWS, "RBI raises repo rate by 50 bps to 6.00%, first hike since 2023").unchecked == (
+        "2023",
+    )
+    assert phrase(desk, Kind.MACRO, "RBI hikes repo rate by 50 bps to 6%").unchecked == ()
+
+
+def test_news_about_rbi_that_is_not_a_rate_move_is_not_a_rate_item(desk):
+    assert not is_rate_item(typed(desk, "N-GDP", Kind.NEWS, "RBI says GDP will grow 7.5% in the next year."))
+    assert is_rate_item(typed(desk, "N-HIKE", Kind.NEWS, "RBI hikes rates by 50 bps to 6%"))
+    assert not is_rate_item(typed(desk, "N-CO", Kind.NEWS, "RBI hikes rates by 50 bps to 6%", company="S03"))
+
+
+def test_headline_news_of_the_real_hike_is_already_reflected(desk):
+    before, lines = state(desk), []
+    out = desk.add_item(
+        typed(desk, "T-HIKE-NEWS", Kind.NEWS, "RBI MPC votes 4-2 to hike rates by 50 bps to 6%."), emit=lines.append
+    )
+    assert out["verification"]["verified_by"] == "RBI-1" and out["status"] == "already reflected"
+    assert out["verification"]["unchecked"] == ["4-2"] and out["re_analysed"] == [] and out["what_if"] is None
+    assert any(line.startswith("not checked against the record: 4-2") for line in lines)
     assert state(desk) == before
 
 

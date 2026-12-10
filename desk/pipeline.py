@@ -8,7 +8,6 @@ import json
 import logging
 import math
 import os
-import re
 import threading
 import uuid
 from collections.abc import Callable
@@ -21,13 +20,13 @@ import pandas as pd
 from . import agents, guard, portfolio, quant
 from .data import Market
 from .live import (
-    _DIRECTIONS,
     _VALUE,
     fetch_official,
     is_rate_hike,
     is_rate_item,
     live_deadline,
     official_docs,
+    rate_directions,
     verify_official,
 )
 from .llm import FAST_MODEL, LLM, STRONG_MODEL, ReplayMissError
@@ -49,9 +48,7 @@ log = logging.getLogger(__name__)
 def _rate_move(doc: Document) -> tuple[str, float | None] | None:
     """Identify an unambiguous hike or cut using the verification grammar, also allowing shorthand."""
     text = guard.normalize(doc.title + " " + doc.text)
-    directions = {key for key, pattern in _DIRECTIONS.items() if pattern.search(text)}
-    if not directions:
-        directions = set(re.findall(r"\brates?\s+(hike|cut)s?\b", text))
+    directions = rate_directions(text)
     if len(directions) != 1 or "hold" in directions:
         return None
     sizes = {abs(float(m["value"].replace("−", "-"))) for m in _VALUE.finditer(text) if m["bps"]}
@@ -513,6 +510,8 @@ class Desk:
         if match is not None:
             record = match.doc
             info.update(quote=match.quote, official_url=record.meta.get("url"))
+            if match.unchecked:
+                info["unchecked"] = list(match.unchecked)
             if match.historical:
                 info["historical_doc"] = record.doc_id
                 return doc, []
@@ -606,6 +605,8 @@ class Desk:
         elif check["verified_by"]:
             reasons = [f"verified against new official document {check['verified_by']}"]
         emit(f"screen: {status}" + (f" - {'; '.join(reasons)}" if reasons else ""))
+        if check.get("unchecked"):
+            emit(f"not checked against the record: {', '.join(check['unchecked'])} (the decision itself was)")
         flipped = [k for k, st in old.items() if screening[k].status != st]
         for k in flipped:
             emit(f"re-screened {k}: {old[k].value} -> {screening[k].status.value}")
