@@ -53,7 +53,11 @@ async function load() {
   const previous = STATE;
   STATE = await api("/api/state");
   COMPANY_PRESETS.forEach((b) => { b.disabled = !STATE.forecasts.length; });
-  $("#meta").innerHTML = `Data as of <b>${esc(STATE.as_of)}</b><br>${STATE.usage.calls} model calls · ${STATE.usage.cache_hits} cached · $${STATE.usage.usd.toFixed(3)}`;
+  const moved = STATE.forecasts.filter((f) => f.adj).length;
+  $("#meta").innerHTML = [`Data to <b>${esc(STATE.as_of)}</b>`, `<b>${STATE.forecasts.length}</b> NSE stocks`,
+    `<b>${moved}</b> forecasts moved by the agents`, `<b>${STATE.blocked.length}</b> items refused`,
+    `<b>${STATE.usage.calls}</b> model calls, ${STATE.usage.cache_hits} cached, $${STATE.usage.usd.toFixed(3)}`]
+    .map((x) => `<span>${x}</span>`).join("");
   $("#target").textContent = `Event: ${STATE.target}`;
   const sel = $("#company-select");
   const companies = new Set(Array.from(sel.options, (o) => o.value));
@@ -222,7 +226,8 @@ async function openCompany(c, { focus = true } = {}) {
     sec.hidden = false;
     sec.innerHTML = `
       <div class="card-head"><h2 id="h-company" tabindex="-1">Company ${esc(c)} <span class="sub">${esc(f.sector)}</span></h2>
-        <span class="sub">statistical model ${pct(f.p_base)} → desk ${pct(f.p_final)} (${f.p_final === f.p_base ? "unchanged" : points(f.p_final - f.p_base)} after the debate)</span></div>
+        <span class="sub">statistical model ${pct(f.p_base)} → desk ${pct(f.p_final)} (${f.p_final === f.p_base ? "unchanged" : points(f.p_final - f.p_base)} after the debate)
+        <button type="button" class="close-panel" data-close-company aria-label="Close research for ${esc(c)}">Close</button></span></div>
       <div class="lead">
         <div><div class="big">${pct(f.p_final)}</div><div class="sub">chance to do better than the NIFTY 50 over the next ${esc(f.horizon_days)} trading days. Both can fall: this is not a chance of profit.</div></div>
         <div class="lead-text"><h3>${withCites(e.headline)}</h3><p>${withCites(e.plain || f.thesis)}</p>
@@ -245,6 +250,11 @@ async function openCompany(c, { focus = true } = {}) {
       <ul class="claims">${verified.map((x) => `<li>${withCites(`[${x.claim_id}]`)} ${esc(asPercent(x.text, metricValues([x.claim_id])))}</li>`).join("")}
         ${dropped.map((x) => `<li class="dropped-claim">unverified · ${esc(x.failure)}</li>`).join("")}</ul>`;
     sec.querySelectorAll(".cite").forEach((b) => (b.onclick = () => showClaim(b.dataset.claim)));
+    sec.querySelector("[data-close-company]").onclick = () => {
+      sec.hidden = true;
+      const row = $(`#forecasts tr[data-c="${CSS.escape(c)}"]`);
+      (row && !row.closest("tbody").hidden ? row.querySelector(".open") : $("#h-forecasts")).focus();
+    };
     const note = sec.querySelector("#speak-note");
     sec.querySelector('[data-speak="en"]').onclick = () => speak(`${spoken(e.headline)}. ${spoken(e.plain || f.thesis)}`, "en-IN", note);
     sec.querySelector('[data-speak="hi"]').onclick = () => speak(hindiSummary(f, c), "hi-IN", note);
@@ -344,7 +354,7 @@ function renderPortfolio() {
   $("#portfolio").innerHTML = `<div class="split"><div>
     <p><span class="pill ${p.checks.ok ? "ok" : "bad"}">${p.checks.ok ? "all limits met" : "limit breached"}</span> cash ${pct(p.cash)}</p>
     ${p.brake ? `<p class="sub">Drawdown brake · ${(p.brake.drawdown * 100).toFixed(2)}% drawdown · ${pct(p.brake.exposure_scale)} exposure scale${p.backtest?.period_end ? ` · as of the ${esc(p.backtest.period_end)} backtest close, carried forward` : ""}</p>` : ""}
-    <table class="table"><caption class="sr-only">Paper positions</caption><thead><tr><th scope="col">Company</th><th scope="col">Sector</th><th scope="col">Weight</th><th scope="col">Chance</th></tr></thead><tbody>${p.positions.map((x) => `<tr><td>${esc(x.company)}</td><td>${esc(x.sector)}</td><td class="num">${pct(x.weight)}</td><td class="num">${pct(x.p_final)}</td></tr>`).join("")}</tbody></table>
+    <table class="table"><caption class="sr-only">Paper positions</caption><thead><tr><th scope="col">Company</th><th scope="col" class="hide-sm">Sector</th><th scope="col">Weight</th><th scope="col">Chance</th></tr></thead><tbody>${p.positions.map((x) => `<tr><td>${esc(x.company)}</td><td class="hide-sm">${esc(x.sector)}</td><td class="num">${pct(x.weight)}</td><td class="num">${pct(x.p_final)}</td></tr>`).join("")}</tbody></table>
     </div><div>
     <h3>Stress tests</h3>
     <table class="table"><caption class="sr-only">Stress tests on the paper book</caption><thead><tr><th scope="col">Scenario</th><th scope="col">Book</th><th scope="col">Basis</th></tr></thead><tbody>

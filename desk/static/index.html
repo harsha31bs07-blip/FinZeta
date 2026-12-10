@@ -13,9 +13,9 @@
 <header class="top">
   <div>
     <h1>FinZeta</h1>
-    <p class="tag">An AI research desk that is right, sourced and hard to fool. Every claim links to its proof.</p>
+    <p class="tag">AI research on NSE stocks. Every claim opens its source, and every new item is checked before an agent reads it.</p>
   </div>
-  <div class="meta" id="meta"></div>
+  <p class="meta" id="meta"></p>
   <p class="error" id="page-error" role="alert"></p>
 </header>
 <div id="announce" class="sr-only" role="status"></div>
@@ -67,13 +67,13 @@
   </section>
   <section class="card full" id="company" aria-labelledby="h-company" hidden></section>
   <section class="card span2" aria-labelledby="h-forecasts" aria-busy="true">
-    <div class="card-head"><h2 id="h-forecasts">Forecasts</h2><span class="sub" id="target"></span></div>
+    <div class="card-head"><h2 id="h-forecasts" tabindex="-1">Forecasts</h2><span class="sub" id="target"></span></div>
     <p class="sub" id="forecast-note"></p>
     <div class="table-scroll" role="region" aria-labelledby="h-forecasts" tabindex="0">
     <table class="table" id="forecasts">
       <caption class="sr-only">Forecast for each company, highest chance first. Each company name is a button that opens its research.</caption>
       <thead><tr>
-      <th scope="col">Company</th><th scope="col" class="hide-sm">Sector</th><th scope="col">Chance to beat the index <span class="sub">(bar: distance from 50%)</span></th>
+      <th scope="col">Company</th><th scope="col" class="hide-sm">Sector</th><th scope="col">Chance to beat the index <span class="sub hide-xs">(bar: distance from 50%)</span></th>
       <th scope="col">Agents</th><th scope="col">Paper weight</th></tr></thead>
       <tbody><tr><td colspan="5">Loading forecasts…</td></tr></tbody></table>
     </div>
