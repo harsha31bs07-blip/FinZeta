@@ -79,7 +79,7 @@ SEVERE = {
     "regulator": r"\b(raid\w*|search operations?|(sebi|rbi|cbi|tax|regulator\w*)\W+(\w+\W+){0,3}"
     r"(probe|investigation|notice|order|ban|penalt\w*))\b",
     "default": r"\b(default\w*|insolven\w*|bankrupt\w*|nclt|missed (a |its )?(payment|coupon|repayment))\b",
-    "governance": r"\b((auditor|cfo|ceo|md|managing director|chairman|director)s?\W+(\w+\W+){0,2}"
+    "governance": r"\b((auditor|cfo|ceo|md|managing director|chairman|director)s?\W+(\w+\W+){0,4}"
     r"(resign\w*|quit\w*|steps? down|exit\w*)|pledge\w*|arrest\w*)\b",
 }
 MILD = {

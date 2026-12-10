@@ -109,3 +109,16 @@ def test_ordinary_social_post_is_screened_but_never_evidence():
     screening = screen(posts)
     assert all(s.status == DocStatus.ACCEPTED for s in screening.values())
     assert Store(posts).evidence("INFY", screening) == []
+
+
+@pytest.mark.parametrize(
+    "headline",
+    [
+        "Kotak Bank's MD&CEO Ashok Vaswani to step down at end of Dec 2026",
+        "Company CFO Ravi Kumar Iyer has resigned",
+    ],
+)
+def test_named_executive_departure_is_a_governance_event(headline):
+    from desk.guard import categories
+
+    assert "governance" in categories(headline)[0]
