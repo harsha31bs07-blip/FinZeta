@@ -100,7 +100,7 @@
     <table class="table" id="forecasts">
       <caption class="sr-only">Forecast for each company, highest chance first unless you sort it. Each company name is a button that opens its research; the star adds it to your watchlist.</caption>
       <thead><tr>
-      <th scope="col"><button type="button" class="sort" data-sort="company">Company</button></th><th scope="col" class="hide-sm">Sector</th>
+      <th scope="col"><button type="button" class="sort" data-sort="company">Company</button></th><th scope="col" class="hide-sm col-sector">Sector</th>
       <th scope="col" aria-sort="descending"><button type="button" class="sort" data-sort="p">Chance to beat the index</button> <span class="sub hide-xs">(bar: distance from 50%)</span></th>
       <th scope="col"><button type="button" class="sort" data-sort="adj">Agents</button></th><th scope="col"><button type="button" class="sort" data-sort="weight">Paper weight</button></th></tr></thead>
       <tbody><tr><td colspan="5">Loading forecasts…</td></tr></tbody></table>
@@ -211,6 +211,7 @@
 </dialog>
 <footer>
   <p>FinZeta cites the source of every fact: exchange filings, RBI releases, news feeds and price data (see the README for data sources and their terms). Built for promptwaves 2026.</p>
+  <p class="sub">Company logos come from <a href="https://commons.wikimedia.org/" rel="noopener">Wikimedia Commons</a> (public domain; Bajaj Finserv and Titan CC BY-SA 4.0, HCLTech CC0; sources in <a href="/static/logos/credits.json">credits.json</a>). They are trademarks of their owners, shown only to identify each company. Companies without a logo on file get a monogram.</p>
   <p><button type="button" class="linklike" data-open-about>About and method</button> · <a href="https://github.com/harsha31bs07-blip/FinZeta" target="_blank" rel="noopener">Source on GitHub<span class="sr-only"> (opens in a new tab)</span></a></p>
 </footer>
 <script src="/static/app.js"></script>

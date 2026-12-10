@@ -25,8 +25,22 @@ from .verify import citation_span, source_url
 
 log = logging.getLogger(__name__)
 STATIC = Path(__file__).resolve().parent / "static"
+# Company logos from Wikimedia Commons (credits.json: source, licence, author); other codes get a monogram.
+_CREDITS = STATIC / "logos" / "credits.json"
+LOGOS = {c: v["file"] for c, v in json.loads(_CREDITS.read_text(encoding="utf-8")).items()} if _CREDITS.exists() else {}
 app = FastAPI(title="FinZeta research desk")
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
+
+
+@app.middleware("http")
+async def revalidate_page(request, call_next):
+    """Make browsers revalidate the page and its static files (ETag, 304) so a deploy never mixes old and new code."""
+    response = await call_next(request)
+    if request.url.path == "/" or request.url.path.startswith("/static/"):
+        response.headers.setdefault("Cache-Control", "no-cache")
+    return response
+
+
 app.state.saved = None
 app.state.refreshing = False
 DESK = None  # set by serve()
@@ -123,6 +137,7 @@ def _desk_state(d: Desk) -> dict:
         "usage": d.llm.usage.copy(),
         "companies": d.companies,
         "names": d.m.names,
+        "logos": LOGOS,
     }
 
 
@@ -286,6 +301,7 @@ def _read_saved(path: Path, companies: list[str] | None) -> tuple[dict, dict[str
         "usage": meta["llm_usage"],
         "companies": names,
         "names": {},
+        "logos": LOGOS,
     }, results
 
 

@@ -119,7 +119,7 @@ async function load() {
   const sel = $("#company-select");
   const companies = new Set(Array.from(sel.options, (o) => o.value));
   STATE.companies.filter((c) => !companies.has(c)).forEach((c) => sel.add(new Option(c, c)));
-  if (JSON.stringify(previous?.forecasts) !== JSON.stringify(STATE.forecasts)) renderForecasts();
+  if (JSON.stringify(previous?.forecasts) !== JSON.stringify(STATE.forecasts) || Object.keys(previous?.names || {}).length !== Object.keys(STATE.names || {}).length) renderForecasts();
   renderPortfolio(); renderBlocked(); renderCalibration();
   const oldErrors = new Map((previous?.forecasts || []).map((f) => [f.company, f.error_detail]));
   const failures = STATE.forecasts.filter((f) => f.error && f.error_detail !== oldErrors.get(f.company));
@@ -131,15 +131,28 @@ async function load() {
 
 // Full company name for a code; the code itself when the desk sent none.
 const nm = (c) => (STATE && STATE.names && STATE.names[c]) || c;
+// Company logo tile (decorative: the name is always printed next to it). No logo on file -> a ledger-seal monogram.
+const SEALS = ["#7b1e2b", "#1d5e44", "#8a5a0c", "#5b3a22", "#1f5560", "#2f3d6b"];
+function initials(c) {
+  const words = nm(c).replace(/\b(Ltd|Limited|and|of|the|Co)\b\.?/gi, " ").split(/[^A-Za-z0-9]+/).filter(Boolean);
+  return (words.length > 1 ? words[0][0] + words[1][0] : (words[0] || c).slice(0, 2)).toUpperCase();
+}
+function logo(c, size = "sm") {
+  const file = STATE && STATE.logos && STATE.logos[c];
+  if (file) return `<span class="logo logo-${size}" aria-hidden="true"><img src="/static/logos/${encodeURIComponent(file)}" alt="" loading="lazy" decoding="async" width="40" height="24"></span>`;
+  const f = (STATE?.forecasts || []).find((x) => x.company === c);
+  const key = (f?.sector || c).split("").reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7);
+  return `<span class="logo logo-${size} mono" aria-hidden="true" style="--seal:${SEALS[key % SEALS.length]}">${esc(initials(c))}</span>`;
+}
 
 function forecastRow(f) {
   const move = ((f.p - f.p_base) * 100).toFixed(1);
   return `
     <tr data-c="${esc(f.company)}"${f.adj ? "" : ' class="kept"'}>
-      <th scope="row"><button type="button" class="star" data-watch="${esc(f.company)}" aria-pressed="${WATCH.has(f.company)}" aria-label="Watch ${esc(f.company)}"></button>
-        <button type="button" class="open" aria-label="Open research for ${esc(nm(f.company))} (${esc(f.company)})"><span class="sym">${esc(f.company)}</span><span class="co-name">${esc(nm(f.company))}</span></button>
+      <th scope="row"><span class="co-cell"><button type="button" class="star" data-watch="${esc(f.company)}" aria-pressed="${WATCH.has(f.company)}" aria-label="Watch ${esc(f.company)}"></button>
+        ${logo(f.company)}<button type="button" class="open" aria-label="Open research for ${esc(nm(f.company))} (${esc(f.company)})"><span class="sym">${esc(f.company)}</span><span class="co-name">${esc(nm(f.company))}</span><span class="co-sector">${esc(f.sector)}</span></button></span>
         ${f.error ? `<span class="pill warn" title="${esc(f.error_detail)}">Re-run failed</span>` : ""}</th>
-      <td class="hide-sm">${esc(f.sector)}</td>
+      <td class="hide-sm col-sector">${esc(f.sector)}</td>
       <td><span class="prob">${bar(f.p)} <b>${pct(f.p)}</b></span></td>
       <td>${f.adj ? `<span data-adjustment class="pill ${f.adj > 0 ? "ok" : "bad"}"><span aria-hidden="true">${f.adj > 0 ? "▲" : "▼"}</span><span class="sr-only">agents ${f.adj > 0 ? "raised" : "lowered"} by</span> ${move.replace("-", "−")} pts</span>${f.adjustment_reason ? `<span class="why-moved hide-sm">${esc(f.adjustment_reason)}</span>` : ""}` : `<span class="pill" title="The desk kept the statistical estimate">model only</span>`}</td>
       <td class="num">${f.weight ? pct(f.weight) : "<span class='sub'>not held</span>"}</td></tr>`;
@@ -554,7 +567,7 @@ function companyHtml(d, c) {
   const f = d.forecast, e = d.explanation || {};
   const verified = d.claims.filter((x) => x.verified), dropped = d.claims.filter((x) => !x.verified);
   return `
-      <div class="card-head"><h2 id="h-company" tabindex="-1">${esc(nm(c))} <span class="sub">${esc(c)} · ${esc(f.sector)}</span></h2>
+      <div class="card-head"><h2 id="h-company" tabindex="-1">${logo(c, "lg")}${esc(nm(c))} <span class="sub">${esc(c)} · ${esc(f.sector)}</span></h2>
         <span class="sub">statistical model ${pct(f.p_base)} → desk ${pct(f.p_final)} (${f.p_final === f.p_base ? "unchanged" : points(f.p_final - f.p_base)} after the debate)
         </span>
         <span class="company-actions"><button type="button" class="star" data-watch="${esc(c)}" aria-pressed="${WATCH.has(c)}" aria-label="Watch ${esc(c)}"></button>
