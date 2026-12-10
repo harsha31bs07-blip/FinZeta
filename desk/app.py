@@ -17,7 +17,9 @@ from fastapi.responses import FileResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
+from . import agents
 from .pipeline import TARGET, CompanyResult, Desk, DeskForecast, FeedBusyError
+from .portfolio import LIMITS
 from .schemas import Claim, DocStatus, Document, Kind
 from .verify import citation_span, source_url
 
@@ -119,6 +121,44 @@ def _desk_state(d: Desk) -> dict:
     }
 
 
+def _gap_fill(forecast: dict, claims: list[dict], metrics: list[dict]) -> dict:
+    """Fill an empty trigger or objection from the desk's own numbers; `computed` names the fields filled."""
+    out, computed = dict(forecast), []
+    p, base, cap = out["p_final"], out["p_base"], out.get("adjustment_cap")
+    if not (out.get("what_would_change") or "").strip():
+        edge = LIMITS["min_edge"]
+        parts = [
+            f"The call turns only if the probability crosses 50% (now {p:.1%}).",
+            f"The paper book holds a name only above {0.5 + edge:.1%}: "
+            f"it asks for a {edge * 100:.0f}-point edge over a coin flip.",
+        ]
+        if cap:
+            lo, hi = agents.adjust(base, -cap), agents.adjust(base, cap)
+            parts.append(
+                f"The agents can move the statistical model's {base:.1%} to between {lo:.1%} and {hi:.1%}, "
+                "and only on a verified filing or corroborated news."
+            )
+        elif cap == 0:
+            parts.append(
+                f"No verified filing or corroborated news backs an agent adjustment, so the model's {base:.1%} stands."
+            )
+        rel = next((m["metric_id"] for m in metrics if m["metric_id"].endswith(":rel_20d")), None)
+        if rel:
+            parts.append(
+                f"The model also reads the 20-day return against the index [{rel}]: "
+                "a reversal there changes its base number."
+            )
+        out["what_would_change"] = " ".join(parts)
+        computed.append("what_would_change")
+    if not (out.get("strongest_objection") or "").strip():
+        against = [c for c in claims if c["verified"] and c["polarity"] == ("negative" if p >= 0.5 else "positive")]
+        if against:
+            top = max(against, key=lambda c: c["materiality"])
+            out["strongest_objection"] = f"{top['text']} [{top['claim_id']}]"
+            computed.append("strongest_objection")
+    return {**out, "computed": computed}
+
+
 @app.get("/api/company/{company}")
 def company(company: str):
     """Return one company's forecast, claims, metrics and explanation."""
@@ -132,11 +172,12 @@ def company(company: str):
         metrics = d.metrics.get(company, [])
     if r is None:
         raise HTTPException(404, "unknown company")
+    claims, metrics = [c.model_dump() for c in r.claims], [m.model_dump() for m in metrics]
     return {
-        "forecast": r.forecast.model_dump(),
-        "claims": [c.model_dump() for c in r.claims],
+        "forecast": _gap_fill(r.forecast.model_dump(), claims, metrics),
+        "claims": claims,
         "explanation": r.explanation,
-        "metrics": [m.model_dump() for m in metrics],
+        "metrics": metrics,
         "dropped_text": r.dropped_text.copy(),
     }
 

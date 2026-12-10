@@ -102,6 +102,9 @@ function withCites(text) {
   }).join("");
 }
 
+// A trigger or objection the judge left empty is filled by the desk from its own numbers; say so.
+const computedNote = (f, field) => (f.computed || []).includes(field) ? ' <span class="sub">(computed by the desk, not written by the judge)</span>' : "";
+
 async function openCompany(c, { focus = true } = {}) {
   const request = ++companyRequest;
   const sec = $("#company");
@@ -131,8 +134,8 @@ async function openCompany(c, { focus = true } = {}) {
         <span class="pill ${v.stance === "up" ? "ok" : v.stance === "down" ? "bad" : ""}">${esc(v.stance)}</span></div>
         <p>${withCites(v.argument)}</p>${v.challenge ? `<div class="challenge">Challenge ${withCites(v.challenge)}</div>` : ""}</div>`).join("")}</div>
       <h3>Judge</h3><p>${withCites(f.thesis)}</p>
-      <dl class="kv"><dt>Strongest objection</dt><dd>${withCites(f.strongest_objection) || "<span class='sub'>No objection backed by a verified claim.</span>"}</dd>
-        <dt>What would change the call</dt><dd>${withCites(f.what_would_change) || "<span class='sub'>No trigger backed by a verified claim.</span>"}</dd>
+      <dl class="kv"><dt>Strongest objection</dt><dd>${withCites(f.strongest_objection) || "<span class='sub'>No objection backed by a verified claim.</span>"}${computedNote(f, "strongest_objection")}</dd>
+        <dt>What would change the call</dt><dd>${withCites(f.what_would_change) || "<span class='sub'>No trigger backed by a verified claim.</span>"}${computedNote(f, "what_would_change")}</dd>
         <dt>Decisive evidence</dt><dd>${withCites(f.decisive_claim_ids.map((id) => `[${id}]`).join(" ")) || "None"}</dd>
         <dt>Adjustment cap</dt><dd>the agents may move the model by at most ${capPoints(f.p_base, f.adjustment_cap).toFixed(1)} points up or ${(-capPoints(f.p_base, -f.adjustment_cap)).toFixed(1)} points down here (${f.adjustment_cap.toFixed(2)} on the log-odds scale) · ${esc(f.adjustment_reason)}</dd></dl>
       ${d.dropped_text.length ? `<p class="sub">${d.dropped_text.length} agent sentences removed by the citation check</p>` : ""}

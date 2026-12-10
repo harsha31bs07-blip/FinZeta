@@ -1,4 +1,7 @@
+import json
+import re
 import time
+from pathlib import Path
 from threading import Event
 from urllib.parse import quote
 
@@ -6,6 +9,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from desk import app as webapp
+from desk.agents import _ADVICE
 from desk.llm import LLM
 from desk.pipeline import Desk
 
@@ -29,6 +33,33 @@ def test_state_and_company(client):
     p = client.get("/api/passage/" + quote(pid, safe="")).json()
     assert p["doc"]["doc_id"] == pid.split("#")[0]
     assert client.get("/").status_code == 200
+
+
+def test_empty_trigger_and_objection_get_a_computed_fallback(monkeypatch):
+    outputs = Path(__file__).resolve().parents[1] / "outputs"
+    monkeypatch.setattr(webapp, "DESK", None)
+    monkeypatch.setattr(webapp.app.state, "saved", webapp._read_saved(outputs, None))
+    saved = TestClient(webapp.app)
+    stored = {
+        row["forecast"]["company"]: row["forecast"]
+        for row in json.loads((outputs / "forecasts.json").read_text("utf-8"))
+    }
+    assert len(stored) == 50
+    for company, original in stored.items():
+        body = saved.get(f"/api/company/{company}").json()
+        f = body["forecast"]
+        known = {c["claim_id"] for c in body["claims"] if c["verified"]} | {m["metric_id"] for m in body["metrics"]}
+        assert f["what_would_change"].strip(), company
+        for field in ("what_would_change", "strongest_objection"):
+            if original[field].strip():
+                assert f[field] == original[field] and field not in f["computed"]
+                continue
+            assert not _ADVICE.search(f[field]), company
+            assert (field in f["computed"]) == bool(f[field].strip())
+            for ref in re.findall(r"\[([^\]]+)\]", f[field]):
+                assert set(re.split(r"[\s,]+", ref)) <= known, (company, ref)
+    one = saved.get("/api/company/ADANIENT").json()["forecast"]
+    assert "48.5%" in one["what_would_change"] and "52.0%" in one["what_would_change"]
 
 
 def test_live_feed_poisoned_item(client):
