@@ -232,3 +232,19 @@ def test_two_limiters_share_model_slots_and_cooldown(monkeypatch, tmp_path):
     monkeypatch.setattr(second, "client", lambda: client)
     assert second._call(model, "system", "prompt", Answer, 0.2)[0] == {"ok": True}
     assert attempts[1] - attempts[0] == 30
+
+
+def test_warm_cache_reuses_start_up_results(tmp_path, monkeypatch):
+    from desk.pipeline import _warm
+
+    calls = []
+
+    def double(x):
+        calls.append(x)
+        return x * 2
+
+    monkeypatch.setenv("DESK_WARM_CACHE", str(tmp_path))
+    assert _warm(double, 3) == 6 and _warm(double, 3) == 6
+    assert calls == [3]
+    monkeypatch.delenv("DESK_WARM_CACHE")
+    assert _warm(double, 3) == 6 and calls == [3, 3]

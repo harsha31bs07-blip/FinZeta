@@ -7,6 +7,7 @@ import hashlib
 import json
 import logging
 import math
+import os
 import re
 import threading
 import uuid
@@ -65,6 +66,16 @@ class DeskForecast(Forecast):
     adjustment_reason: str = "No judge decision available"
 
 
+def _warm(fn: Callable, *args):
+    """Reuse a start-up result computed at image build time for identical inputs (`DESK_WARM_CACHE`, a folder)."""
+    root = os.environ.get("DESK_WARM_CACHE")
+    if not root:
+        return fn(*args)
+    from joblib import Memory
+
+    return Memory(root, verbose=0).cache(fn)(*args)
+
+
 @dataclass
 class CompanyResult:
     """Everything the desk produced for one company, keyed by the evidence it used."""
@@ -92,7 +103,7 @@ class Desk:
     def __init__(self, market: Market, llm: LLM, horizon: int = HORIZON, rounds: int = 2, workers: int = 4):
         self.m, self.llm, self.h, self.rounds, self.workers = market, llm, horizon, rounds, workers
         self.store = Store(market.docs)
-        self.screening = guard.screen(market.docs)
+        self.screening = _warm(guard.screen, market.docs)
         self.lock = threading.RLock()
         self.results: dict[str, CompanyResult] = {}
         self._revisions: dict[str, int] = {}
@@ -118,7 +129,7 @@ class Desk:
         self.idx = quant.index_series(close, self.m.index)
         self.panel = quant.feature_panel(close, vol, self.idx)
         self.labels = quant.labels(close, self.idx, self.h)
-        self.oos = quant.walk_forward(self.panel, self.labels, self.h)
+        self.oos = _warm(quant.walk_forward, self.panel, self.labels, self.h)
         self.calibration = quant.fit_shrink(self.oos)
         self.base = quant.base_forecasts(self.panel, self.labels, self.h, self.calibration["k"])
         self.as_of = self.base.attrs["as_of"]
