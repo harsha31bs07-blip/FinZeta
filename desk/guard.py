@@ -508,4 +508,6 @@ def corroborated(
         if len(indep) >= MIN_INDEPENDENT_ORIGINS:
             return True, f"reported by {len(indep)} independent news origins"
         return False, f"unverified {'/'.join(mild)} report: {len(indep)} independent news origins, no official filing"
-    return False, f"unverified {'/'.join(mild)} claim from social media"
+    if d.kind == Kind.SOCIAL:
+        return False, f"unverified {'/'.join(mild)} claim from social media"
+    return False, f"unverified {'/'.join(mild)} claim: no official filing or independent reports confirm it"

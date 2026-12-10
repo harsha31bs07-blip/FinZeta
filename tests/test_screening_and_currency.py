@@ -54,11 +54,15 @@ def test_social_duplicates_preserve_coordination_without_adding_evidence(account
     )
     post = post.model_copy(update={account_field: "A"})
 
-    assert desk.add_item(post)["status"] == "accepted"
+    first = desk.add_item(post)
+    assert first["status"] == "noted" and first["reasons"] == [
+        "social posts are sentiment only and never enter the evidence"
+    ]
+    assert desk.screening[post.doc_id].status == DocStatus.ACCEPTED
     same = post.model_copy(update={"doc_id": "SOCIAL-A-AGAIN", account_field: " a "})
     assert desk.add_item(same) == {"doc_id": post.doc_id, "duplicate": True, "changes": []}
     assert {company: desk._evidence(company) for company in desk.companies} == before
-    for account, status in [("B", "accepted"), ("C", "hype")]:
+    for account, status in [("B", "noted"), ("C", "hype")]:
         other = post.model_copy(update={"doc_id": f"SOCIAL-{account}", account_field: account})
         assert desk.add_item(other)["status"] == status
     for account in "ABC":
@@ -67,6 +71,23 @@ def test_social_duplicates_preserve_coordination_without_adding_evidence(account
         assert verdict.reasons == ["coordinated: 3 near-identical posts from 3 accounts"]
     assert {company: desk._evidence(company) for company in desk.companies} == before
     assert desk.llm.usage["calls"] == calls
+
+
+@pytest.mark.parametrize(("kind", "blame"), [(Kind.FILING, False), (Kind.SOCIAL, True)])
+def test_unproven_deal_claim_is_blamed_on_social_media_only_for_social_posts(kind, blame):
+    desk = Desk(market(), LLM(fake=fake_llm))
+    post = Document(
+        doc_id="T-BUYBACK",
+        date=desk.as_of.date(),
+        company="S03",
+        kind=kind,
+        source="Forum" if blame else "exchange",
+        text="S03 announces a buyback and a bonus issue.",
+        meta={"added_live": True},
+    )
+    out = desk.add_item(post)
+    assert out["status"] == "unverified" and len(out["reasons"]) == 1
+    assert ("social media" in out["reasons"][0]) is blame
 
 
 @pytest.mark.parametrize(

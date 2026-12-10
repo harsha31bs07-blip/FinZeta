@@ -648,6 +648,8 @@ class Desk:
             status, reasons = "already reflected", [f"already reflected in {check['verified_by']}"]
         elif check["verified_by"]:
             reasons = [f"verified against new official document {check['verified_by']}"]
+        elif doc.kind == Kind.SOCIAL and s.status == DocStatus.ACCEPTED:
+            status, reasons = "noted", ["social posts are sentiment only and never enter the evidence"]
         emit(f"screen: {status}" + (f" - {'; '.join(reasons)}" if reasons else ""))
         if check.get("unchecked"):
             emit(f"not checked against the record: {', '.join(check['unchecked'])} (the decision itself was)")
