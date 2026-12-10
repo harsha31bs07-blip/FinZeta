@@ -1,6 +1,9 @@
 """Accessibility checks on the static web UI: landmarks, names, live regions, focus styles and colour contrast."""
 
+import json
 import re
+import shutil
+import subprocess
 from html.parser import HTMLParser
 from pathlib import Path
 
@@ -183,6 +186,39 @@ def test_voice_and_hindi_summary_are_client_side_and_never_automatic():
     assert "speechSynthesis.speak(" not in company and ".onclick = () => speak(" in company  # only on a click
     assert "No ${lang} voice was found" in JS and "This browser cannot read aloud" in JS
     assert "fetch(" not in JS.split("function speak", 1)[1].split("// A trigger or objection", 1)[0]
+    assert "${esc(hindiSummary(f, c))}" in company
+    assert 'speak(hindiSummary(f, c), "hi-IN", note)' in company
+
+
+@pytest.fixture
+def hindi_summary():
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("Node.js is required to execute the Hindi template")
+    template = "function hindiSummary" + JS.split("function hindiSummary", 1)[1].split("\n}", 1)[0] + "\n}"
+
+    def render(forecast):
+        script = f"{template}\nconst f = {json.dumps(forecast)};\nconsole.log(hindiSummary(f, f.company));"
+        return subprocess.run([node], input=script, encoding="utf-8", capture_output=True, check=True).stdout.strip()
+
+    return render
+
+
+def test_hindi_summary_keeps_model_estimate_without_inventing_reason(hindi_summary):
+    forecasts = json.loads((STATIC.parent.parent / "outputs" / "forecasts.json").read_text(encoding="utf-8"))
+    f = next(row["forecast"] for row in forecasts if row["forecast"]["company"] == "AXISBANK")
+    assert f["adjustment"] == 0 and f["adjustment_cap"] == 0.30
+
+    summary = hindi_summary(f)
+
+    assert "डेस्क ने सांख्यिकीय मॉडल का अनुमान बरकरार रखा।" in summary
+    assert "सबूत" not in summary
+
+
+def test_hindi_summary_uses_forecast_trading_days(hindi_summary):
+    f = {"company": "S03", "p_base": 0.52, "p_final": 0.52, "adjustment": 0, "horizon_days": 10}
+
+    assert "अगले 10 कारोबारी दिनों में" in hindi_summary(f)
 
 
 def test_only_latest_company_request_updates_panel():

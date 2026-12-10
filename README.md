@@ -130,7 +130,7 @@ the next 20 trading days). The numbers are honest, including the unflattering on
 
 ```bash
 pip install -r requirements-dev.txt
-python -m pytest -q                                  # 165 tests (synthetic test market and UI checks), no API key
+python -m pytest -q                                  # 175 tests (synthetic test market and UI checks), no API key
 
 python -m desk fetch --out data                      # refresh the snapshot from the live sources (about 10 minutes)
 python -m desk fetch --out data --only news rbi      # or only some sources: universe prices nse rbi news

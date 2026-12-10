@@ -9,6 +9,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from desk import app as webapp
+from desk import quant
 from desk.agents import _ADVICE
 from desk.llm import LLM
 from desk.pipeline import Desk
@@ -60,6 +61,49 @@ def test_empty_trigger_and_objection_get_a_computed_fallback(monkeypatch):
                 assert set(re.split(r"[\s,]+", ref)) <= known, (company, ref)
     one = saved.get("/api/company/ADANIENT").json()["forecast"]
     assert "48.5%" in one["what_would_change"] and "52.0%" in one["what_would_change"]
+
+
+def test_computed_trigger_reports_uncorroborated_news_cap(monkeypatch):
+    outputs = Path(__file__).resolve().parents[1] / "outputs"
+    monkeypatch.setattr(webapp, "DESK", None)
+    monkeypatch.setattr(webapp.app.state, "saved", webapp._read_saved(outputs, None))
+    f = TestClient(webapp.app).get("/api/company/BAJAJ-AUTO").json()["forecast"]
+
+    assert (f["p_base"], f["p_final"], f["adjustment_cap"]) == (0.5208, 0.4834, 0.15)
+    trigger = f["what_would_change"]
+    assert "0.15 on the log-odds scale" in trigger
+    assert "48.3% and 55.8%" in trigger
+    assert f["adjustment_reason"] == "Decisive news lacks independent corroboration"
+    assert f["adjustment_reason"] in trigger
+    assert "only on a verified filing or corroborated news" not in trigger
+
+
+def test_computed_trigger_does_not_claim_sensitivity_at_zero_shrink(client):
+    body = client.get("/api/company/S03").json()
+    desk = webapp.DESK
+    original = quant.base_forecasts(desk.panel, desk.labels, desk.h, k=0).loc["S03", "p_base"]
+    panel = desk.panel.copy()
+    panel.loc[(desk.as_of, "S03"), "rel_20d"] *= -1
+    reversed_base = quant.base_forecasts(panel, desk.labels, desk.h, k=0).loc["S03", "p_base"]
+    assert reversed_base == original
+
+    forecast = {**body["forecast"], "p_base": original, "p_final": original, "what_would_change": ""}
+    f = webapp._gap_fill(forecast, body["claims"], body["metrics"])
+
+    assert "The desk records the 20-day return against the index [S03:rel_20d]." in f["what_would_change"]
+    assert "a reversal there changes its base number" not in f["what_would_change"]
+
+
+def test_computed_objection_opposes_stored_direction_at_rounded_even_odds():
+    forecast = {"p_base": 0.49996, "p_final": round(0.49996, 4), "direction": "underperform"}
+    claims = [
+        {"claim_id": "S01:C1", "text": "Costs rose.", "verified": True, "polarity": "negative", "materiality": 2},
+        {"claim_id": "S01:C2", "text": "Sales rose.", "verified": True, "polarity": "positive", "materiality": 1},
+    ]
+
+    f = webapp._gap_fill(forecast, claims, [])
+
+    assert f["strongest_objection"] == "Sales rose. [S01:C2]"
 
 
 def test_live_feed_poisoned_item(client):
