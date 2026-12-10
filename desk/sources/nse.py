@@ -48,10 +48,12 @@ class Nse:
     """Client for the NSE corporate announcements API, with a cookie handshake."""
 
     def __init__(self):
+        """Create an NSE session and prime its cookies."""
         self.s = session(HOME + "/companies-listing/corporate-filings-announcements")
         self._prime()
 
     def _prime(self) -> None:
+        """Prime the NSE session by requesting its home page."""
         get(HOME, self.s, retries=1)
 
     def announcements(self, symbol: str, frm: dt.date, to: dt.date) -> list[dict]:
@@ -162,6 +164,7 @@ def build(companies: pd.DataFrame, days: int = 400, only: list[str] | None = Non
         docs += [d for d in (to_doc(x, fetched_at) for x in rows) if d is not None]
 
     def age(d: Document) -> int:
+        """Return the document age in days relative to today."""
         return (today - d.date).days
 
     want = [i for i, d in enumerate(docs) if age(d) <= PDF_DAYS or (d.kind == Kind.RESULT and age(d) <= RESULT_DAYS)]

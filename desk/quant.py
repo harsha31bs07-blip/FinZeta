@@ -103,6 +103,7 @@ def labels(close: pd.DataFrame, idx: pd.Series, horizon: int) -> pd.DataFrame:
 
 
 def _model():
+    """Create the standardized logistic regression pipeline."""
     return make_pipeline(StandardScaler(), LogisticRegression(C=0.05, max_iter=500))
 
 
@@ -240,4 +241,5 @@ def metrics_for(company: str, row: pd.Series, close: pd.DataFrame, as_of: pd.Tim
 
 
 def _d(x) -> str:
+    """Format a date-like value as an ISO calendar date."""
     return pd.Timestamp(x).strftime("%Y-%m-%d")

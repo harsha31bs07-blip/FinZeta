@@ -114,6 +114,7 @@ class Desk:
     """Runs the research pipeline for every company and re-runs it when a feed item arrives."""
 
     def __init__(self, market: Market, llm: LLM, horizon: int = HORIZON, rounds: int = 2, workers: int = 4):
+        """Initialize market state, document screening, and forecast bookkeeping."""
         self.m, self.llm, self.h, self.rounds, self.workers = market, llm, horizon, rounds, workers
         self.store = Store(market.docs)
         self.screening = _warm(guard.screen, market.docs)
@@ -138,6 +139,7 @@ class Desk:
 
     # ---------- numbers ----------
     def _quant(self) -> None:
+        """Build quant features, labels, forecasts, and calibration from market data."""
         prices = self.m.prices if "volume" in self.m.prices else self.m.prices.assign(volume=0.0)
         close, vol = quant.wide(prices, "close"), quant.wide(prices, "volume")
         self.close = close
@@ -174,6 +176,7 @@ class Desk:
         return list(self.base.index)
 
     def _evidence(self, company: str) -> tuple[list[tuple[Document, Passage]], str]:
+        """Return current company evidence and its revision key."""
         with self.lock:
             ev = self.store.evidence(company, self.screening, as_of=self.as_of.date())
         key = hashlib.sha256(json.dumps([p.passage_id for _, p in ev] + [self.rounds]).encode()).hexdigest()[:16]
@@ -229,6 +232,7 @@ class Desk:
             dropped: list[str] = []
 
             def display(text: str) -> str:
+                """Keep faithful explanation text and record removed content."""
                 clean, removed = agents.faithful_text(text, verified, mets)
                 dropped.extend(removed)
                 return clean
@@ -318,9 +322,11 @@ class Desk:
             r.explanation_drops = len(removed)
 
     def _current(self, r: CompanyResult) -> bool:
+        """Check that a result is still the current company revision."""
         return r is self.results.get(r.company) and r.revision == self._revisions.get(r.company, 0)
 
     def _finish_analyses(self, results: list[CompanyResult | None]) -> list[CompanyResult]:
+        """Keep current results and rebuild the portfolio when needed."""
         with self.lock:
             current = []
             for r in results:
@@ -379,6 +385,7 @@ class Desk:
 
     # ---------- live feed ----------
     def _rate_reactions(self, records: list[Document], direction: str) -> tuple[dict[str, float], int]:
+        """Estimate company reactions for matching rate decisions."""
         dates = {dt.date.fromisoformat(d) for d in HIKES_2022_23} if direction == "hike" else set()
         for record in records:
             bps = record.meta.get("repo_bps")
@@ -462,6 +469,7 @@ class Desk:
         before: dict[str, float],
         weights: pd.Series,
     ) -> dict:
+        """Build forecast changes for a rate scenario."""
         p = pd.Series(before, dtype=float)
         sector = self.m.sector
         vol = self.base["vol_20d"].reindex(p.index).fillna(0.3)
@@ -526,7 +534,10 @@ class Desk:
         return job
 
     def _run_item(self, job: str, doc: Document) -> None:
+        """Run a live item job and store its result or error."""
+
         def emit(message: str) -> None:
+            """Append a progress message to the live job events."""
             with self._jobs_lock:
                 self.jobs[job]["events"].append(message)
 
@@ -547,6 +558,7 @@ class Desk:
             return {**record, "events": record["events"].copy()}
 
     def _official(self, doc: Document) -> list[Document]:
+        """Return accepted official documents matching the item."""
         return [
             d
             for d in official_docs(doc, list(self.store.docs.values()))
@@ -554,6 +566,7 @@ class Desk:
         ]
 
     def _fetch_item(self, doc: Document, emit: Callable[[str], None]) -> tuple[list[Document], dict | None]:
+        """Check official records first, then fetch live evidence if needed."""
         deadline = live_deadline()
         with self.lock:
             official = self._official(doc)
@@ -626,6 +639,7 @@ class Desk:
         return doc, []
 
     def _duplicate(self, doc: Document) -> Document | None:
+        """Find an existing document matching the live item's identity and text."""
         title, body = guard.normalize(doc.title), guard.normalize(doc.text)
         account = guard.normalize(doc.author or doc.source)
         return next(
@@ -901,6 +915,7 @@ class Desk:
         return entry
 
     def _refresh(self, names: list[str]) -> None:
+        """Reanalyze companies, explain current results, and clear the refresh count."""
         try:
             current = self._finish_analyses([self.analyse(c) for c in names])
             for r in current:

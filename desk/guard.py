@@ -185,6 +185,7 @@ def quote_span(text: str, quote: str, *, min_length: int = 1) -> tuple[int, int]
 
 
 def _instruction_reasons(text: str, *, scan_mixed_scripts: bool = True) -> dict[str, None]:
+    """Return detected prompt-injection reasons after normalizing visible text."""
     normalized = unicodedata.normalize("NFKC", unescape(text))
     visible = _MD_MARKUP.sub(lambda m: m.group(1) or "", _HTML_TAG.sub("", _HIDDEN.sub("", normalized)))
     visible = re.sub(r"\s+", " ", visible)
@@ -232,12 +233,14 @@ def categories(text: str) -> tuple[list[str], list[str]]:
 
 @lru_cache(maxsize=32768)
 def _category_matches(text: str) -> tuple[tuple[str, ...], tuple[str, ...]]:
+    """Return matching severe and mild categories."""
     severe = tuple(k for k, rx in _SEVERE.items() if rx.search(text))
     mild = tuple(k for k, rx in _MILD.items() if rx.search(text))
     return severe, mild
 
 
 def _shingles(text: str, n: int = 5) -> set[str]:
+    """Return normalized word shingles, or the remaining short phrase."""
     words = re.findall(r"\w+", normalize(text))
     if len(words) < n:
         return {" ".join(words)} if words else set()
@@ -245,6 +248,7 @@ def _shingles(text: str, n: int = 5) -> set[str]:
 
 
 def _jaccard(a: set[str], b: set[str]) -> float:
+    """Return set Jaccard similarity, or zero when either set is empty."""
     return len(a & b) / len(a | b) if a and b else 0.0
 
 
@@ -253,6 +257,7 @@ def origins(docs: list[Document], threshold: float = 0.5, window_days: int = 5) 
     parent = {d.doc_id: d.doc_id for d in docs}
 
     def find(x: str) -> str:
+        """Find and path-compress the representative for a union-find value."""
         while parent[x] != x:
             parent[x] = parent[parent[x]]
             x = parent[x]
@@ -425,12 +430,14 @@ _MILD_EVENTS = [
 
 
 def _subject(text: str, company: str | None) -> set[str]:
+    """Return normalized subject words after removing mild events and stop words."""
     for event in _MILD_EVENTS:
         text = event.sub("", text)
     return set(re.findall(r"\w+", normalize(text))) - _SUBJECT_STOP - {normalize(company or "")}
 
 
 def _same_mild_event(a: str, b: str, company: str | None) -> bool:
+    """Check whether statements share a mild event and nested subject terms."""
     if not any(event.search(a) and event.search(b) for event in _MILD_EVENTS):
         return False
     left, right = _subject(a, company), _subject(b, company)
@@ -439,6 +446,7 @@ def _same_mild_event(a: str, b: str, company: str | None) -> bool:
 
 
 def _actor(text: str, event: re.Match) -> re.Pattern | None:
+    """Return the nearest actor-role pattern around an event, if any."""
     roles = [
         (max(m.start() - event.end(), event.start() - m.end(), 0), rx) for rx in _ACTORS for m in rx.finditer(text)
     ]
@@ -446,6 +454,7 @@ def _actor(text: str, event: re.Match) -> re.Pattern | None:
 
 
 def _actor_name(text: str, event: re.Match) -> str:
+    """Return the normalized nearest name around an event, if present."""
     match = min(
         _NAME.finditer(text), key=lambda m: max(m.start() - event.end(), event.start() - m.end(), 0), default=None
     )
@@ -453,6 +462,7 @@ def _actor_name(text: str, event: re.Match) -> str:
 
 
 def _event_statements(report: Document, official: Document) -> list[str]:
+    """Match report statements to official statements for the most specific event."""
     text = report.title + "\n" + report.text
     # Match the most specific event, even when the headline or body also mentions a broader allegation.
     event = next((rx for rx in _EVENTS if rx.search(text)), None)
@@ -517,6 +527,7 @@ def official_event(
 
 
 def _publisher(doc: Document) -> str:
+    """Return a normalized publisher key, using original source for Google News."""
     source = normalize(doc.source)
     publisher = doc.meta.get("publisher")
     if not publisher and source == "google news":

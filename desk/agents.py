@@ -95,10 +95,12 @@ MAX_EVIDENCE_TIER = 2  # decisive claims must rest on tier-1 (official) or tier-
 
 
 def _metric_table(metrics: list[Metric]) -> str:
+    """Format metrics as a prompt-ready bullet list."""
     return "\n".join(f"- {m.metric_id}: {m.value:+.4f} ({m.formula}; {m.window})" for m in metrics) or "- none"
 
 
 def _claim_table(claims: list[Claim]) -> str:
+    """Format claims as a prompt-ready bullet list."""
     return (
         "\n".join(f"- [{c.claim_id}] ({c.polarity}, materiality {c.materiality}) {c.text}" for c in claims) or "- none"
     )

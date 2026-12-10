@@ -90,6 +90,7 @@ def repo_decision(doc: Document) -> RepoDecision | None:
 
 
 def _text(node) -> str:
+    """Extract nonempty text lines and replace the Unicode replacement character."""
     return "\n".join(line.strip() for line in node.get_text("\n").splitlines() if line.strip()).replace("�", "'")
 
 

@@ -82,6 +82,7 @@ class _Limiter:
     """Pace each model across processes sharing one key and recheck pacing at dispatch."""
 
     def __init__(self, rpm: float, state_path: Path | None = None):
+        """Initialize the rate limiter and its optional persistent state."""
         self.gap = 60.0 / rpm
         self.path = state_path
         self.lock = threading.Lock()
@@ -89,6 +90,7 @@ class _Limiter:
 
     @contextmanager
     def _transaction(self):
+        """Yield mutable limiter state and persist changes under a file lock."""
         if self.path is None:
             with self.lock:
                 yield self.state
@@ -115,6 +117,7 @@ class _Limiter:
 
     @staticmethod
     def _model(state: dict, model: str, now: float) -> tuple[float, float]:
+        """Return model timing state, resetting it after a monotonic clock reset."""
         reserved, ready, updated = state.get(model, (0.0, 0.0, 0.0))
         return (reserved, ready) if updated <= now else (0.0, 0.0)  # monotonic clock reset on reboot
 
@@ -173,6 +176,7 @@ class LLM:
         cache_path: Path | str | None = None,
         fake: Callable[[str, str, str, type[BaseModel]], dict] | None = None,
     ):
+        """Initialize the rate limiter and its optional persistent state."""
         self.mode = mode or os.environ.get("DESK_LLM", "live")
         self.fake = fake
         self.cache_path = Path(cache_path) if cache_path else DEFAULT_CACHE
@@ -195,6 +199,7 @@ class LLM:
                         self.cache[rec["key"]] = rec
 
     def _key(self, model: str, system: str, prompt: str, schema: type[BaseModel], temperature: float) -> str:
+        """Hash the request inputs and schema into a cache key."""
         blob = json.dumps([model, system, prompt, schema.model_json_schema(), temperature], sort_keys=True)
         return hashlib.sha256(blob.encode()).hexdigest()
 
@@ -239,6 +244,7 @@ class LLM:
     def _call(
         self, model: str, system: str, prompt: str, schema: type[BaseModel], temperature: float
     ) -> tuple[dict, int, int, str]:
+        """Call a model with retries and fallbacks, returning output and model usage."""
         models, last = [model, *FALLBACKS.get(model, [])], None
         for _ in range(8):
             m, wait = self.limiter.reserve(models)
@@ -259,6 +265,7 @@ class LLM:
     def _call_once(
         self, model: str, system: str, prompt: str, schema: type[BaseModel], temperature: float
     ) -> tuple[dict, int, int]:
+        """Make one structured generation request and return parsed output and usage."""
         from google.genai import types
 
         cfg = types.GenerateContentConfig(

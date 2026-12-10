@@ -166,6 +166,7 @@ NO_BARE_NAME = {"BSE", "ITC", "NTPC", "TRENT", "TITAN", "ETERNAL"}
 
 
 def _alias(rx: str, case: bool = False) -> str:
+    """Wrap a regex in case-insensitive mode unless case-sensitive matching is requested."""
     return rx if case else f"(?i:{rx})"
 
 
@@ -208,6 +209,7 @@ def norm_title(t: str) -> str:
 
 
 def _when(e) -> dt.datetime | None:
+    """Return the feed publication or update time in IST, if available."""
     for k in ("published_parsed", "updated_parsed"):
         if e.get(k):
             return dt.datetime(*e[k][:6], tzinfo=dt.timezone.utc).astimezone(IST)
@@ -215,6 +217,7 @@ def _when(e) -> dt.datetime | None:
 
 
 def _clean(summary: str, publisher: str) -> str:
+    """Extract plain summary text, remove a trailing publisher, and cap its length."""
     txt = html.unescape(BeautifulSoup(summary or "", "lxml").get_text(" "))
     txt = " ".join(txt.replace("\xa0", " ").split())
     return re.sub(rf"\s*{re.escape(publisher)}$", "", txt)[:600]

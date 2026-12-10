@@ -90,6 +90,7 @@ def split_passages(doc: Document, max_chars: int = 600) -> list[Passage]:
 
 
 def _passage(doc: Document, i: int, start: int, end: int) -> Passage:
+    """Build a passage with an id and text slice from its source document."""
     return Passage(
         passage_id=f"{doc.doc_id}#p{i + 1}", doc_id=doc.doc_id, start=start, end=end, text=doc.text[start:end]
     )
@@ -99,6 +100,7 @@ class Store:
     """Documents split into citable passages, indexed by document."""
 
     def __init__(self, docs: list[Document]):
+        """Index documents and create their passage lookup structures."""
         self.docs: dict[str, Document] = {}
         self.passages: dict[str, Passage] = {}
         self.by_doc: dict[str, list[str]] = {}
@@ -131,6 +133,7 @@ class Store:
         market-wide items. Screened-out documents never reach an agent."""
 
         def ok(d: Document) -> bool:
+            """Accept only screened, non-social documents not added live."""
             s = screening.get(d.doc_id)
             return (
                 s is not None

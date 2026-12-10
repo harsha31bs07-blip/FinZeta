@@ -46,6 +46,7 @@ def write_docs(path: Path, docs: list[Document]) -> None:
 
 
 def _file_info(path: Path) -> dict:
+    """Return a file name, byte count, and SHA-256 digest."""
     b = path.read_bytes()
     return {"file": path.name, "bytes": len(b), "sha256": hashlib.sha256(b).hexdigest()}
 
@@ -55,6 +56,7 @@ def _publish(writes: dict[Path, Callable[[Path], None]]) -> list[dict]:
     with ExitStack() as cleanup:
 
         def temp(path: Path) -> Path:
+            """Create a temporary staging path and register it for cleanup."""
             fd, name = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.", suffix=path.suffix)
             os.close(fd)
             staged = Path(name)
@@ -95,6 +97,7 @@ def fetch(out: str | Path, only: list[str] | None = None, period: str = "5y", da
     manifest = json.loads(mpath.read_text(encoding="utf-8")) if mpath.exists() else {}
 
     def run(step: str, fn) -> None:
+        """Run a selected fetch step and record its success or failure."""
         if step not in only:
             return
         log.info("[fetch] %s ...", step)
@@ -112,6 +115,7 @@ def fetch(out: str | Path, only: list[str] | None = None, period: str = "5y", da
             log.exception("[fetch] %s FAILED: %s", step, e)
 
     def universe() -> dict:
+        """Fetch and publish the company universe; reject an empty result."""
         from .sources.universe import fetch_universe
 
         uni, meta = fetch_universe()
@@ -121,6 +125,7 @@ def fetch(out: str | Path, only: list[str] | None = None, period: str = "5y", da
         return {**meta, "files": files}
 
     def prices() -> dict:
+        """Fetch and publish company prices and index data."""
         from .sources.prices import fetch_prices
 
         px, nifty, meta = fetch_prices(list(companies()["company"]), period=period)
@@ -130,9 +135,11 @@ def fetch(out: str | Path, only: list[str] | None = None, period: str = "5y", da
         return {**meta, "files": files}
 
     def companies() -> pd.DataFrame:
+        """Read the fetched company list as strings."""
         return pd.read_csv(out / "companies.csv", dtype=str)
 
     def docs_step(name: str, build) -> dict:
+        """Fetch and publish documents, rejecting empty or wholly failed feeds."""
         docs, meta = build(companies(), days=days)
         if not docs:
             raise ValueError(f"{name} returned no documents")
@@ -145,16 +152,19 @@ def fetch(out: str | Path, only: list[str] | None = None, period: str = "5y", da
         return {**meta, "docs": len(docs), "files": files}
 
     def nse() -> dict:
+        """Fetch and publish NSE filing documents."""
         from .sources.nse import build
 
         return docs_step("nse", build)
 
     def rbi() -> dict:
+        """Fetch and publish RBI documents."""
         from .sources.rbi import build
 
         return docs_step("rbi", build)
 
     def news() -> dict:
+        """Fetch and publish news documents."""
         from .sources.news import build
 
         return docs_step("news", build)

@@ -117,6 +117,7 @@ def checks(w: pd.Series, sector: pd.Series, lim: dict | None = None) -> dict:
 
 
 def _brake_scale(drawdown: float, scale: float, lim: dict) -> float:
+    """Apply the drawdown brake or release threshold to the portfolio scale."""
     if drawdown <= -lim["dd_brake"] + 1e-12:
         return lim["brake_scale"]
     if drawdown > -lim["dd_brake"] / 2:

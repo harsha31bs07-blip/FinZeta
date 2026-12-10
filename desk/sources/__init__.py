@@ -24,6 +24,7 @@ FETCH_DEADLINE: ContextVar[float | None] = ContextVar("fetch_deadline", default=
 
 
 def _remaining() -> float:
+    """Return remaining fetch time, raising when the deadline has passed."""
     deadline = FETCH_DEADLINE.get()
     if deadline is None:
         return float("inf")

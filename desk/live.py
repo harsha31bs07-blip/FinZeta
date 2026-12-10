@@ -163,6 +163,7 @@ def fetch_official(
     result: Future[list[Document]] = Future()
 
     def run() -> None:
+        """Fetch live documents in a worker and deliver the result or exception."""
         token = FETCH_DEADLINE.set(deadline)
         try:
             docs = fetch(company)
@@ -223,6 +224,7 @@ def is_rate_item(doc: Document) -> bool:
 
 
 def _parse_date(text: str, as_of: dt.date) -> dt.date | None:
+    """Parse a date relative to as_of, choosing the latest year not after it."""
     for word, days in (("today", 0), ("yesterday", -1), ("tomorrow", 1)):
         if text.lower() == word:
             return as_of + dt.timedelta(days=days)
@@ -256,11 +258,13 @@ def official_docs(doc: Document, pool: list[Document]) -> list[Document]:
 
 
 def _filing_key(text: str) -> str:
+    """Normalize filing text into a word-based comparison key."""
     text = _FILING_PREFIX.sub("", guard.normalize(_DATE.sub("", text)).strip(" ,.:"))
     return " ".join(re.findall(r"\w+", text))
 
 
 def _parse_rate_date(match: re.Match, cutoff: dt.date) -> dt.date | None:
+    """Parse a rate date and reject invalid first-day range bounds."""
     text = match.group()
     if first := match["first"]:
         text = re.sub(rf"{first}\s*(?:-|to)\s*", "", text, count=1)
@@ -322,6 +326,7 @@ def _verbatim_excerpt(text: str, record: Document, decision: RepoDecision) -> bo
 
 
 def _rate_number(value: str) -> float:
+    """Convert a rate string to float, normalizing the Unicode minus sign."""
     return float(value.replace("−", "-"))
 
 

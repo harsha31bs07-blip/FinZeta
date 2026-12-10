@@ -104,6 +104,7 @@ _SYN = {
 
 
 def _topics(text: str) -> set[str]:
+    """Return normalized topic stems expanded through the synonym map."""
     out: set[str] = set()
     for w in _WORD.findall(text.lower()):
         s = w[:5]

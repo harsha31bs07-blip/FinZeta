@@ -43,6 +43,7 @@ def main() -> None:
         return
 
     def make_desk() -> Desk:
+        """Build and report the desk from the configured data."""
         desk = Desk(load(a.data), LLM(), rounds=a.rounds, workers=a.workers)
         print(f"as of {desk.as_of.date()}: {len(desk.companies)} companies; calibration k={desk.calibration['k']}")
         return desk
@@ -51,6 +52,7 @@ def main() -> None:
         from .app import serve
 
         def initialize() -> Desk:
+            """Build the desk and enable live checks unless offline mode is set."""
             desk = make_desk()
             if not os.environ.get("DESK_OFFLINE"):
                 from .fetch import live_check
