@@ -13,7 +13,7 @@ risk-managed **paper** portfolio, then explains it in plain language.
 RBI policy releases, news feeds and five years of NIFTY 50 prices, kept in a compressed snapshot under `data/`
 (`python -m desk fetch` rebuilds it; while the app runs, items added to the live feed are checked against NSE and RBI
 live, and prices stay as of the snapshot). `outputs/` holds the batch run over all 50 companies, and `python -m pytest`
-runs 232 tests (the Market Shock drills and the web UI accessibility checks among them), mostly on a small **synthetic
+runs 242 tests (the Market Shock drills and the web UI accessibility checks among them), mostly on a small **synthetic
 test market** under `tests/` (made-up companies, used only by the tests and never reported as results), plus checks over
 the shipped snapshot and results (every verified citation must highlight its passage).
 
@@ -47,7 +47,7 @@ feed (filings, results, calls, macro, news, social)
 | 4 | Cites everything | `desk/verify.py` `check_claim`; UI opens the passage with the quote highlighted | `outputs/citations_report.json` |
 | 5 | Rejects manipulation | `desk/guard.py` `screen` (injection, origin dedup, corroboration, hype) | `outputs/manipulation_log.json` |
 | 6 | Manages risk | `desk/portfolio.py` `build`, `checks`, `stress`, `backtest` | `outputs/portfolio.csv`, `outputs/portfolio.json` |
-| 7 | Explains simply, with voice and Hindi | `desk/agents.py` `explain`, web app (`hindiSummary`, `speak`) | company pages: plain-English text, a fixed-template Hindi summary built from the forecast's own numbers, and Listen / सुनें buttons that use the browser's voices (no server call, no model call, never automatic) |
+| 7 | Explains simply, with voice and Indian languages | `desk/agents.py` `explain`, web app (`hindiSummary`, `tamilSummary`, `kannadaSummary`, `speak`) | company pages: plain-English text, fixed-template Hindi, Tamil and Kannada summaries (a three-button language switch) built from the forecast's own numbers, and Listen buttons in en-IN, hi-IN, ta-IN and kn-IN that use the browser's voices (no server call, no model call, never automatic) |
 | 8 | Stays within guardrails | guardrail prompt, advice-language filter in `faithful_text`, paper-only portfolio | banner on every page |
 
 ## Why the forecasts are honest (calibration)
@@ -130,7 +130,7 @@ the next 20 trading days). The numbers are honest, including the unflattering on
 
 ```bash
 pip install -r requirements-dev.txt
-python -m pytest -q                                  # 232 tests (synthetic test market and UI checks), no API key
+python -m pytest -q                                  # 242 tests (synthetic test market and UI checks), no API key
 
 python -m desk fetch --out data                      # refresh the snapshot from the live sources (about 10 minutes)
 python -m desk fetch --out data --only news rbi      # or only some sources: universe prices nse rbi news
@@ -168,6 +168,8 @@ python -m ruff check desk tests          # lint, rules in pyproject.toml
 python -m ruff format --check desk tests
 python -m pytest                         # every test runs offline, no API key
 ```
+
+Code map: `desk/pipeline.py` is the engine (`Desk.add_item` is a short sequence of named steps: duplicate check, admit, verdict, rate scenario, refresh); `desk/app.py` serves it; `desk/static/app.js` is the page, with one function per panel (`companyHtml`, `renderFeedResult`, `renderScenario`, `renderReflected`).
 
 `.github/workflows/ci.yml` runs the same checks on pushes to `main` and on pull requests, in replay mode with no key.
 

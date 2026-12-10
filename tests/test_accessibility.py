@@ -399,3 +399,9 @@ def test_source_dialog_waits_for_computed_values_during_startup():
     result = json.loads(out)
     assert result["loading"].startswith("Loading the computed values") and result["calls"] == 3
     assert result["left"] == ["JIOFIN:rel_20d = 0.05 (0.05)\n20d return\nto 2026-12-04"]
+
+
+def test_forecast_rows_show_why_the_agents_moved_a_forecast_without_hovering():
+    row = JS.split("function forecastRow", 1)[1].split("function renderForecasts", 1)[0]
+    assert '<span class="why-moved hide-sm">${esc(f.adjustment_reason)}</span>' in row
+    assert "f.adjustment_reason ?" in row  # a row without a reason shows nothing

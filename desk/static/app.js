@@ -80,7 +80,7 @@ function forecastRow(f) {
         ${f.error ? `<span class="pill warn" title="${esc(f.error_detail)}">Re-run failed</span>` : ""}</th>
       <td class="hide-sm">${esc(f.sector)}</td>
       <td><span class="prob">${bar(f.p)} <b>${pct(f.p)}</b></span></td>
-      <td>${f.adj ? `<span data-adjustment class="pill ${f.adj > 0 ? "ok" : "bad"}"><span aria-hidden="true">${f.adj > 0 ? "▲" : "▼"}</span><span class="sr-only">agents ${f.adj > 0 ? "raised" : "lowered"} by</span> ${move.replace("-", "−")} pts</span>` : `<span class="pill" title="The desk kept the statistical estimate">model only</span>`}</td>
+      <td>${f.adj ? `<span data-adjustment class="pill ${f.adj > 0 ? "ok" : "bad"}"><span aria-hidden="true">${f.adj > 0 ? "▲" : "▼"}</span><span class="sr-only">agents ${f.adj > 0 ? "raised" : "lowered"} by</span> ${move.replace("-", "−")} pts</span>${f.adjustment_reason ? `<span class="why-moved hide-sm">${esc(f.adjustment_reason)}</span>` : ""}` : `<span class="pill" title="The desk kept the statistical estimate">model only</span>`}</td>
       <td class="num">${f.weight ? pct(f.weight) : "<span class='sub'>not held</span>"}</td></tr>`;
 }
 
