@@ -139,6 +139,7 @@ TEXT_PAIRS = [  # WCAG 1.4.3: normal text needs 4.5:1
     ("warn", "ochre-bg"),
     ("alarm", "card"),
     ("proof", "card"),  # links and the verified stamp
+    ("proof", "paper"),  # "What does this mean?" toggles and nav links on the page background
     ("ink", "line"),  # the neutral stamp
 ]
 UI_PAIRS = [("edge", "card"), ("edge", "#ffffff"), ("proof", "card")]  # 1.4.11: borders and focus ring need 3:1
@@ -465,3 +466,50 @@ def test_forecast_rows_show_why_the_agents_moved_a_forecast_without_hovering():
     row = JS.split("function forecastRow", 1)[1].split("function renderForecasts", 1)[0]
     assert '<span class="why-moved hide-sm">${esc(f.adjustment_reason)}</span>' in row
     assert "f.adjustment_reason ?" in row  # a row without a reason shows nothing
+
+
+def _sections(page: Page) -> list[str]:
+    """Each <section>'s label target, in page order."""
+    return [a.get("aria-labelledby", "") for t, a in page.tags if t == "section"]
+
+
+def test_forecasts_come_first_for_visitors(page):
+    assert _sections(page) == ["h-intro", "h-company", "h-forecasts", "h-blocked", "h-feed", "h-portfolio", "h-calib"]
+
+
+def test_section_nav_targets_exist(page):
+    ids = {a.get("id") for _, a in page.tags}
+    nav = HTML.split('<nav class="sections"', 1)[1].split("</nav>", 1)[0]
+    targets = re.findall(r'href="#([\w-]+)"', nav)
+    assert targets and all(t in ids for t in targets)
+    assert "scroll-padding-top" in CSS  # 2.4.11: the sticky nav never hides a linked or focused heading
+    intro = HTML.split('aria-labelledby="h-intro"', 1)[1].split("</section>", 1)[0]
+    assert 'href="#h-forecasts"' in intro and 'href="#h-feed"' in intro and "frozen snapshot" in intro
+
+
+def test_plain_language_explanations():
+    assert HTML.count('<details class="explain">') >= 5 and "<summary>What does this mean?</summary>" in HTML
+    assert "It is not the chance of making a profit" in HTML and "Brier score" in HTML
+    assert '<details class="explain"><summary>What does this mean?</summary>' in JS and "tier-1" in JS
+    assert '$("#forecast-plain").textContent' in JS and 'id="forecast-plain"' in HTML
+
+
+def test_visitor_trust_and_privacy(page):
+    notice = HTML.split('<aside class="notice"', 1)[1].split("</aside>", 1)[0]
+    assert "not a SEBI-registered research analyst" in notice and "not investment advice" in notice
+    privacy = "kept only in this server's memory (never saved to disk)"
+    assert HTML.count(privacy) == 2  # under the feed box and in About
+    textarea = next(a for t, a in page.tags if t == "textarea")
+    assert "privacy-note" in textarea.get("aria-describedby", "").split()
+    about = next(a for t, a in page.tags if a.get("id") == "about")
+    assert about.get("aria-labelledby") == "about-title" and 'id="about-title"' in HTML
+    assert HTML.count("data-open-about") == 2 and '$("#about").showModal()' in JS
+    for _, a in page.tags:
+        if a.get("target") == "_blank":
+            assert a.get("rel") == "noopener"
+
+
+def test_empty_source_is_sent_as_visitor(page):
+    source = next(a for t, a in page.tags if t == "input" and a.get("name") == "source")
+    assert source.get("value") == "" and source.get("placeholder")
+    assert 'source: f.source.value.trim() || "visitor"' in JS

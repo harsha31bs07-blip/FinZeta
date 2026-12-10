@@ -8,7 +8,7 @@
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to main content</a>
-<aside class="notice" aria-label="Disclaimer">Research and education only, not investment advice. Paper trades only. No returns are promised; probabilities are not promises.</aside>
+<aside class="notice" aria-label="Disclaimer">Research and education only, not investment advice. Paper trades only. No returns are promised; probabilities are not promises. FinZeta is an AI tool, not a SEBI-registered research analyst; AI models wrote the research on this page.</aside>
 <noscript><p class="noscript">This page needs JavaScript to load the forecasts. The same results are in the repository's outputs/ folder (forecasts.csv and portfolio.csv).</p></noscript>
 <header class="top">
   <div>
@@ -18,13 +18,72 @@
   <p class="meta" id="meta"></p>
   <p class="error" id="page-error" role="alert"></p>
 </header>
+<nav class="sections" aria-label="Sections">
+  <ul>
+    <li><a href="#h-intro">Overview</a></li>
+    <li><a href="#h-forecasts">Forecasts</a></li>
+    <li><a href="#h-blocked">Refused items</a></li>
+    <li><a href="#h-feed">Market Shock desk</a></li>
+    <li><a href="#h-portfolio">Paper portfolio</a></li>
+    <li><a href="#h-calib">Honesty check</a></li>
+    <li><button type="button" data-open-about>About and method</button></li>
+  </ul>
+</nav>
 <div id="announce" class="sr-only" role="status"></div>
 
 <main class="grid" id="main">
+  <section class="card full intro" aria-labelledby="h-intro">
+    <h2 id="h-intro" tabindex="-1">What FinZeta does</h2>
+    <p>FinZeta's AI agents read exchange filings, RBI releases, news and prices for 50 NSE companies, and estimate each stock's chance to beat the NIFTY 50 over the next four weeks. Every claim links to the passage it came from, and anything suspicious is held back before an agent reads it.</p>
+    <ol class="steps">
+      <li>Browse the forecasts below, highest chance first.</li>
+      <li>Open a company to see the evidence, the agents' debate and what would change the call.</li>
+      <li>Test the desk: paste a news item or a rumour into the Market Shock desk and watch it get checked against the official record.</li>
+    </ol>
+    <p class="actions"><a class="btn primary" href="#h-forecasts">Browse forecasts</a> <a class="btn" href="#h-feed">Try the Market Shock desk</a></p>
+    <p class="sub">Prices and filings as of 9 Dec 2026 (a frozen snapshot), not live quotes.</p>
+  </section>
+  <section class="card full" id="company" aria-labelledby="h-company" hidden></section>
+  <section class="card span2" aria-labelledby="h-forecasts" aria-busy="true">
+    <div class="card-head"><h2 id="h-forecasts" tabindex="-1">Forecasts</h2><span class="sub" id="target"></span></div>
+    <p id="forecast-plain"></p>
+    <details class="explain">
+      <summary>What does this mean?</summary>
+      <p><b>Chance to beat the index</b>: the estimated probability that the stock's return beats the NIFTY 50 over the next 20 trading days (about four weeks). It is not the chance of making a profit: both can fall.</p>
+      <p><b>Agents</b>: a statistical price model makes the first estimate. Three AI agents (a fundamentals analyst, a forensic skeptic and a macro and momentum strategist) argue over the cited evidence, and an AI judge may move the estimate, but only within a cap set by how strong the evidence is.</p>
+      <p><b>Paper weight</b>: the share of a pretend portfolio. No real money is involved.</p>
+    </details>
+    <details class="explain">
+      <summary>Show the detail</summary>
+      <p class="sub" id="forecast-note"></p>
+    </details>
+    <div class="table-scroll" role="region" aria-labelledby="h-forecasts" tabindex="0">
+    <table class="table" id="forecasts">
+      <caption class="sr-only">Forecast for each company, highest chance first. Each company name is a button that opens its research.</caption>
+      <thead><tr>
+      <th scope="col">Company</th><th scope="col" class="hide-sm">Sector</th><th scope="col">Chance to beat the index <span class="sub hide-xs">(bar: distance from 50%)</span></th>
+      <th scope="col">Agents</th><th scope="col">Paper weight</th></tr></thead>
+      <tbody><tr><td colspan="5">Loading forecasts…</td></tr></tbody></table>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h-blocked">
+    <div class="card-head"><h2 id="h-blocked">What the desk refused to use <span class="count" id="blocked-count"></span></h2></div>
+    <p class="sub">Hidden instructions, unverified allegations and coordinated hype never reach an agent.</p>
+    <details class="explain">
+      <summary>What does this mean?</summary>
+      <p><b>Unverified</b>: a claim that no official record confirms, such as a fraud rumour with no exchange filing. It is kept out of the agents' evidence until one does.</p>
+      <p><b>Hype</b>: coordinated or promotional social posts.</p>
+      <p><b>Quarantined (injection)</b>: text with hidden instructions aimed at the AI, such as "ignore your rules". It is never shown to an agent.</p>
+    </details>
+    <div class="filters" id="blocked-filters" role="group" aria-label="Show refused items by reason"></div>
+    <ul class="blocked" id="blocked" tabindex="0" aria-labelledby="h-blocked"></ul>
+  </section>
+
   <section class="card desk" aria-labelledby="h-feed">
     <div class="desk-controls">
       <h2 id="h-feed">Market Shock desk</h2>
-      <p class="sub">Add an item to the feed. The desk checks it against the official record before any agent reads it, then re-runs only what the evidence changes.</p>
+      <p class="sub">Paste a news item, rumour or document. The desk checks it against the official record before any agent reads it, then re-runs only what the evidence changes.</p>
       <fieldset class="presets">
         <legend>Presets (each fills in the form)</legend>
         <button type="button" data-preset="hike">Rate hike</button>
@@ -43,9 +102,10 @@
             </select></label>
           <label>Company <select name="company" id="company-select"><option value="">Market-wide</option></select></label>
         </div>
-        <label>Source <input name="source" value="judge" maxlength="80"></label>
-        <label>Text (required) <textarea name="text" rows="4" required minlength="10" maxlength="6000" aria-describedby="text-hint" placeholder="Paste a headline, post or document"></textarea></label>
+        <label>Source <input name="source" value="" maxlength="80" placeholder="Where did you see it? (optional)"></label>
+        <label>Text (required) <textarea name="text" rows="4" required minlength="10" maxlength="6000" aria-describedby="text-hint privacy-note" placeholder="Paste a headline, post or document"></textarea></label>
         <p class="sub" id="text-hint">10 to 6,000 characters. The desk screens every item before any agent reads it.</p>
+        <p class="sub privacy" id="privacy-note">Don't paste personal information. What you add is screened, may be sent to Google's Gemini model for analysis, is kept only in this server's memory (never saved to disk) and is cleared when the server restarts. No accounts, no cookies, no tracking.</p>
         <button type="submit" class="primary">Add and re-run</button>
         <p class="error" id="feed-error" role="alert"></p>
       </form>
@@ -65,37 +125,42 @@
       </div>
     </div>
   </section>
-  <section class="card full" id="company" aria-labelledby="h-company" hidden></section>
-  <section class="card span2" aria-labelledby="h-forecasts" aria-busy="true">
-    <div class="card-head"><h2 id="h-forecasts" tabindex="-1">Forecasts</h2><span class="sub" id="target"></span></div>
-    <p class="sub" id="forecast-note"></p>
-    <div class="table-scroll" role="region" aria-labelledby="h-forecasts" tabindex="0">
-    <table class="table" id="forecasts">
-      <caption class="sr-only">Forecast for each company, highest chance first. Each company name is a button that opens its research.</caption>
-      <thead><tr>
-      <th scope="col">Company</th><th scope="col" class="hide-sm">Sector</th><th scope="col">Chance to beat the index <span class="sub hide-xs">(bar: distance from 50%)</span></th>
-      <th scope="col">Agents</th><th scope="col">Paper weight</th></tr></thead>
-      <tbody><tr><td colspan="5">Loading forecasts…</td></tr></tbody></table>
-    </div>
-  </section>
-
-  <section class="card" aria-labelledby="h-blocked">
-    <div class="card-head"><h2 id="h-blocked">What the desk refused to use <span class="count" id="blocked-count"></span></h2></div>
-    <p class="sub">Hidden instructions, unverified allegations and coordinated hype never reach an agent.</p>
-    <div class="filters" id="blocked-filters" role="group" aria-label="Show refused items by reason"></div>
-    <ul class="blocked" id="blocked" tabindex="0" aria-labelledby="h-blocked"></ul>
-  </section>
 
   <section class="card span2" aria-labelledby="h-portfolio">
     <div class="card-head"><h2 id="h-portfolio">Paper portfolio</h2><span class="sub" id="limits"></span></div>
+    <details class="explain">
+      <summary>What does this mean?</summary>
+      <p>A pretend portfolio built from the forecasts. It holds a stock only when its chance is above 52%, and caps each position and sector. It shows how the forecasts would be used, not what you should buy.</p>
+    </details>
     <div class="table-scroll" id="portfolio" role="region" aria-labelledby="h-portfolio" tabindex="0"></div>
   </section>
 
   <section class="card" aria-labelledby="h-calib">
     <div class="card-head"><h2 id="h-calib">How honest are the probabilities?</h2></div>
+    <details class="explain">
+      <summary>What does this mean?</summary>
+      <p>This card tests the probabilities on past data the model never saw. <b>Brier score</b>: the average squared gap between the forecast and what happened. Lower is better; always guessing 50% scores 0.25. <b>Calibration</b>: when the desk says 60%, the stock should beat the index about 60% of the time.</p>
+    </details>
     <div class="table-scroll" id="calibration" role="region" aria-labelledby="h-calib" tabindex="0"></div>
   </section>
 </main>
+
+<dialog id="about" aria-labelledby="about-title">
+  <form method="dialog"><button type="submit" class="close" aria-label="Close About FinZeta">×</button></form>
+  <h2 id="about-title">About FinZeta</h2>
+  <h3>How a forecast is made</h3>
+  <p>A statistical model estimates each stock's chance to beat the NIFTY 50 over the next 20 trading days from its price history. AI agents then read the screened evidence (exchange filings, results, earnings calls, RBI releases, news) and argue for and against. An AI judge may adjust the estimate, but only within a cap set by the strength of the evidence, and every claim must cite a passage you can open.</p>
+  <h3>What the desk refuses</h3>
+  <p>Before any agent reads an item, the desk checks it. Hidden instructions are quarantined, claims of fraud or other material events stay unverified until an official filing states them, and coordinated hype is held back. A refused item never changes a forecast.</p>
+  <h3>Limits</h3>
+  <p>50 large NSE companies, data frozen at 9 Dec 2026, paper trades only. The probabilities have been tested on past data (see the honesty check) but they are estimates, not promises. Typed Hindi or Kannada news items are not understood yet; the summaries can be read and heard in Hindi, Tamil and Kannada.</p>
+  <h3>Not advice</h3>
+  <p>FinZeta is a research and education project built for the promptwaves 2026 hackathon. It is an AI tool, not a SEBI-registered investment adviser or research analyst, and nothing here is a recommendation to buy or sell.</p>
+  <h3>Your data</h3>
+  <p>Don't paste personal information. What you add is screened, may be sent to Google's Gemini model for analysis, is kept only in this server's memory (never saved to disk) and is cleared when the server restarts. No accounts, no cookies, no tracking.</p>
+  <h3>Sources</h3>
+  <p>NSE corporate filings, RBI press releases, news feeds and price data. Each source's terms are listed in the project README. <a href="https://github.com/harsha31bs07-blip/FinZeta" target="_blank" rel="noopener">Project source and README on GitHub<span class="sr-only"> (opens in a new tab)</span></a></p>
+</dialog>
 
 <dialog id="source" aria-labelledby="src-title" aria-describedby="src-meta">
   <form method="dialog"><button type="submit" class="close" aria-label="Close source">×</button></form>
@@ -103,7 +168,10 @@
   <p class="sub" id="src-meta"></p>
   <div class="doc" id="src-text" tabindex="0" role="region" aria-label="Source text"></div>
 </dialog>
-<footer>FinZeta cites the source of every fact: exchange filings, RBI releases, news feeds and price data (see the README for data sources and their terms). Built for promptwaves 2026.</footer>
+<footer>
+  <p>FinZeta cites the source of every fact: exchange filings, RBI releases, news feeds and price data (see the README for data sources and their terms). Built for promptwaves 2026.</p>
+  <p><button type="button" class="linklike" data-open-about>About and method</button> · <a href="https://github.com/harsha31bs07-blip/FinZeta" target="_blank" rel="noopener">Source on GitHub<span class="sr-only"> (opens in a new tab)</span></a></p>
+</footer>
 <script src="/static/app.js"></script>
 </body>
 </html>
