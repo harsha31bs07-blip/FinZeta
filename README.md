@@ -1,5 +1,7 @@
 # FinZeta: an AI research desk that shows its proof
 
+**6th place at promptwaves 2026** (Top 10 of the final round, results announced Dec 12 by jsmyn.labs).
+
 FinZeta is a multi-agent research desk for first-time investors
 that is **right, sourced and hard to fool**. It researches companies, makes analysts with different views argue,
 commits to calibrated probabilities, cites every verified claim to its source passage or price metric, refuses manipulation, and builds a
