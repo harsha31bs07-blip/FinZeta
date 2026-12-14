@@ -9,6 +9,7 @@ from urllib.request import urlopen
 
 import pytest
 import uvicorn
+from fastapi.datastructures import State
 from fastapi.testclient import TestClient
 from pydantic import BaseModel
 
@@ -72,8 +73,7 @@ def test_serve_opens_port_and_serves_saved_state_before_refresh(desk, monkeypatc
     monkeypatch.setattr(uvicorn.Server, "run", register)
     monkeypatch.setattr(pipeline.Desk, "run_all", refresh)
     monkeypatch.setattr(webapp, "DESK", None)
-    monkeypatch.setattr(webapp.app.state, "saved", None)
-    monkeypatch.setattr(webapp.app.state, "refreshing", False)
+    monkeypatch.setattr(webapp.app, "state", State({"saved": None, "refreshing": False}))
 
     worker = Thread(target=cli.main, daemon=True)
     worker.start()
